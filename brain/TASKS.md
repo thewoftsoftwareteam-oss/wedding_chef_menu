@@ -119,6 +119,24 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Developer report: Added `jspdf` lazy dynamic import (`package.json`), `src/features/handoff/pdfSummary.ts` (single-source `buildPdfDocumentContent`, multi-page high-DPI `<canvas>` A4 renderer using `Kantumruy Pro` + grapheme-safe Khmer wrapping, solid light design with title «សន្លឹកមុខម្ហូប»), `src/features/handoff/pdfActions.ts` (download & `canSharePdfFile` / `sharePdfFile` with `AbortError` handling), `HandoffSection` PDF controls + `App.tsx` wiring, and PDF/integration tests. Verified `typecheck`, `vitest` (41/41), `build` (lazy `jspdf` chunk), 20 RIFF/WEBP files, zero gradients/secrets, Chrome 320–1440px + 200% zoom, and real 1-page (12 dishes) & 3-page (76 dishes) `%PDF-` outputs rendered via `pdftoppm`.
 - Reviewer verdict: APPROVED (T005 and full MVP spec.md §7 #1–#16 passed; 41/41 tests, lazy jspdf chunk, zero gradients/secrets/prices, 20 RIFF/WEBP assets, real 3-page Khmer PDF inspected via pdftoppm, and Chrome 320–1440px + 200% zoom verified).
 
+## T006 — GitHub Pages deployment workflow and subpath `BASE_URL` support
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Update `vite.config.ts` with `normalizeBasePath(process.env.VITE_BASE_PATH)` defaulting to `'/'` locally and normalizing subpaths like `/wedding_chef_menu/`.
+  - Update `index.html` favicon link to `%BASE_URL%images/favicon.webp`.
+  - Add `src/utils/assetUrl.ts` (`resolvePublicAssetUrl`) and wire `src/components/FallbackImage/FallbackImage.tsx` so `src`, `src960`, `srcSet`, and `fallbackSrc` respect `import.meta.env.BASE_URL` cleanly under both `/` and `/wedding_chef_menu/`.
+  - Create `.github/workflows/deploy-pages.yml` (`push` to `main` + `workflow_dispatch`, `permissions: contents: read, pages: write, id-token: write`, `concurrency: pages`, running `typecheck`, `test`, `VITE_BASE_PATH=/wedding_chef_menu/ npm run build`, `actions/configure-pages@v5`, `actions/upload-pages-artifact@v3`, `actions/deploy-pages@v4`).
+  - Add tests: `src/utils/assetUrl.test.ts` and `src/components/FallbackImage/FallbackImage.test.tsx`.
+- Spec reference: `spec.md` §6 (static hosting), §7 (#13)
+- Acceptance criteria:
+  - `npm run typecheck`, `npm test`, and `npm run build` pass with zero errors (preserving default `/` behavior).
+  - `VITE_BASE_PATH=/wedding_chef_menu/ npm run build` builds `dist/index.html` referencing `/wedding_chef_menu/images/favicon.webp` and `/wedding_chef_menu/assets/...`; serving under `/wedding_chef_menu/` via `vite preview` in headless Chrome loads all images, fonts, favicon, and lazy `jspdf` chunk with HTTP 200 and zero 404s, and broken image fallback resolves to `/wedding_chef_menu/images/fallback.webp`.
+  - `.github/workflows/deploy-pages.yml` is valid YAML with required GitHub Pages permissions and build/deploy steps.
+- Developer report: Added `src/utils/basePath.ts` (`normalizeBasePath`), `src/utils/assetUrl.ts` (`resolvePublicAssetUrl`), `vite.config.ts` (`VITE_BASE_PATH` support), `index.html` (`%BASE_URL%images/favicon.webp`), `FallbackImage` baseUrl resolution, `.github/workflows/deploy-pages.yml` (Pages build & deploy workflow), and 6 new Vitest tests. Verified YAML syntax, `typecheck`, `vitest` (47/47), both `/` and `/wedding_chef_menu/` builds, and headless Chrome at `http://127.0.0.1:4174/wedding_chef_menu/` (79/79 images loaded, HTTP 200 across favicon/fonts/lazy `jspdf`, fallback `/wedding_chef_menu/images/fallback.webp`, zero 404s or console errors).
+- Reviewer verdict: APPROVED (T006 passed; 47/47 tests, YAML check, default & /wedding_chef_menu/ subpath builds, and Chrome subpath preview with 79/79 images, fonts, favicon, and lazy jspdf chunk verified).
+
 ## Task template
 
 ```md
@@ -130,6 +148,6 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Spec reference: relevant section of `spec.md`
 - Acceptance criteria:
   - Observable result
-- Developer report: pending
-- Reviewer verdict: pending
+- Developer report: Added `src/utils/basePath.ts` (`normalizeBasePath`), `src/utils/assetUrl.ts` (`resolvePublicAssetUrl`), `vite.config.ts` (`VITE_BASE_PATH` support), `index.html` (`%BASE_URL%images/favicon.webp`), `FallbackImage` baseUrl resolution, `.github/workflows/deploy-pages.yml` (Pages build & deploy workflow), and 6 new Vitest tests. Verified YAML syntax, `typecheck`, `vitest` (47/47), both `/` and `/wedding_chef_menu/` builds, and headless Chrome at `http://127.0.0.1:4174/wedding_chef_menu/` (79/79 images loaded, HTTP 200 across favicon/fonts/lazy `jspdf`, fallback `/wedding_chef_menu/images/fallback.webp`, zero 404s or console errors).
+- Reviewer verdict: APPROVED (T006 passed; 47/47 tests, YAML check, default & /wedding_chef_menu/ subpath builds, and Chrome subpath preview with 79/79 images, fonts, favicon, and lazy jspdf chunk verified).
 ```
