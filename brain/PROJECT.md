@@ -34,4 +34,5 @@ A clean, modern, Khmer-first menu that works well on phone, tablet, and desktop.
 - [x] Seed contact details and menu items from `menus/menu_and_services_list.md` (provisional categories, sample packages, and sample `.webp` images await final owner confirmation).
 - [x] Build the React + TypeScript + Vite menu, wedding packages, local basket, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», and optimized WebP assets (`T001`–`T005`).
 - [x] Verify responsive layouts (320–1440px, portrait/landscape, 200% zoom), accessibility, real Khmer PDF output, and production build locally.
-- [ ] Replace provisional brand/packages/sample photos with final owner-supplied assets and deploy to production QR URL.
+- [x] Configure GitHub Pages workflow (`T006`) and deploy public site to `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/`.
+- [ ] Replace provisional brand/packages/sample photos with final owner-supplied assets and print QR code.
