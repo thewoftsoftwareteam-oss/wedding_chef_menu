@@ -1,0 +1,53 @@
+:root {
+  --color-bg-canvas: #faf8f5;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f3efe9;
+  --color-bg-subtle-hover: #eae3da;
+  --color-border: #e5ded5;
+  --color-border-strong: #d4cabf;
+
+  --color-text-primary: #1c1917;
+  --color-text-muted: #57534e;
+  --color-text-on-accent: #ffffff;
+
+  --color-accent: #9a3412;
+  --color-accent-hover: #7c2d12;
+  --color-accent-active: #62220d;
+  --color-accent-tint: #fff7ed;
+
+  --color-danger: #991b1b;
+  --color-danger-hover: #7f1d1d;
+  --color-danger-tint: #fef2f2;
+
+  --color-scrim: rgba(28, 25, 23, 0.62);
+
+  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.06), 0 4px 12px rgba(28, 25, 23, 0.04);
+  --shadow-card-hover: 0 4px 16px rgba(28, 25, 23, 0.1);
+  --shadow-dialog: 0 16px 40px rgba(28, 25, 23, 0.22);
+
+  --font-sans: 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Siemreap', system-ui, -apple-system, sans-serif;
+
+  --text-xs: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+  --text-sm: clamp(0.875rem, 0.84rem + 0.2vw, 0.9375rem);
+  --text-base: clamp(0.9375rem, 0.9rem + 0.25vw, 1.0625rem);
+  --text-lg: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  --text-xl: clamp(1.375rem, 1.2rem + 0.85vw, 1.875rem);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 9999px;
+
+  --container-max: 75rem;
+  --transition-fast: 150ms ease;
+}

@@ -1,0 +1,76 @@
+import { useMemo } from 'react';
+import { PackageCard } from '../../components/PackageCard/PackageCard';
+import { PackageDialog } from '../../components/PackageDialog/PackageDialog';
+import type { Category, Dish, WeddingPackage } from '../../types/menu';
+import { toKhmerDigits } from '../../utils/khmer';
+import { useDialogReturnFocus } from '../../utils/useDialogReturnFocus';
+import {
+  resolvePublishedPackages,
+  type ResolvedWeddingPackage,
+} from './resolvePackages';
+import styles from './PackagesSection.module.css';
+
+type PackagesSectionProps = {
+  categories: readonly Category[];
+  dishes: readonly Dish[];
+  packages: readonly WeddingPackage[];
+  fallbackImage?: string;
+};
+
+export function PackagesSection({
+  categories,
+  dishes,
+  packages,
+  fallbackImage = '/images/fallback.webp',
+}: PackagesSectionProps) {
+  const {
+    selectedItem: selectedPackage,
+    open: handleOpenDetail,
+    close: handleCloseDetail,
+  } = useDialogReturnFocus<ResolvedWeddingPackage>();
+
+  const resolvedPackages = useMemo(
+    () => resolvePublishedPackages(packages, dishes),
+    [packages, dishes],
+  );
+
+  const categoryNameById = useMemo(
+    () => new Map(categories.map((category) => [category.id, category.name])),
+    [categories],
+  );
+
+  return (
+    <section className={styles.section} aria-labelledby="packages-section-heading">
+      <div className={styles.headerRow}>
+        <h2 id="packages-section-heading" className={styles.heading}>
+          កញ្ចប់ម្ហូបរោងការ
+        </h2>
+        <p className={styles.count}>{toKhmerDigits(resolvedPackages.length)} កញ្ចប់</p>
+      </div>
+
+      {resolvedPackages.length === 0 ? (
+        <div className={styles.emptyState} role="status">
+          <p className={styles.emptyText}>មិនទាន់មានកញ្ចប់ម្ហូបសម្រាប់បង្ហាញ</p>
+        </div>
+      ) : (
+        <div className={styles.grid}>
+          {resolvedPackages.map((pkg) => (
+            <PackageCard
+              key={pkg.id}
+              pkg={pkg}
+              fallbackImage={fallbackImage}
+              onOpenDetail={handleOpenDetail}
+            />
+          ))}
+        </div>
+      )}
+
+      <PackageDialog
+        pkg={selectedPackage}
+        categoryNameById={categoryNameById}
+        fallbackImage={fallbackImage}
+        onClose={handleCloseDetail}
+      />
+    </section>
+  );
+}

@@ -1,0 +1,152 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App';
+import { STORAGE_KEY } from './basketStorage';
+
+describe('Basket integration', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('toggles dishes across DishCard and DishDialog without nested buttons and persists across reload', async () => {
+    const user = userEvent.setup();
+    const { container, unmount } = render(<App />);
+
+    expect(container.querySelectorAll('article button button')).toHaveLength(0);
+
+    const selectCardBtn = screen.getByRole('button', {
+      name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្រ្តក',
+    });
+    expect(selectCardBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(selectCardBtn);
+    expect(
+      screen.getByRole('button', { name: 'ដក ប្រហិតស្រួយ ចេញពីកន្រ្តក' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'មើលកន្រ្តកម្ហូប (១ មុខ)' })).toBeInTheDocument();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
+
+    // Open DishDialog for a second dish and select it from inside the dialog
+    const secondDetailBtn = screen.getByRole('button', {
+      name: 'មើលរូប និងព័ត៌មាន ភ្លាបង្គា',
+    });
+    await user.click(secondDetailBtn);
+    const dialog = screen.getByRole('dialog');
+    const dialogToggle = within(dialog).getByRole('button', { name: 'រើសម្ហូបដាក់កន្រ្តក' });
+    await user.click(dialogToggle);
+    expect(
+      within(dialog).getByRole('button', { name: '✓ បានរើសក្នុងកន្រ្តក' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (២ មុខ)' })).toBeInTheDocument();
+
+    // Simulate reload with stale unpublished dish-75 injected into localStorage
+    unmount();
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ dishIds: ['dish-01', 'dish-75', 'dish-04', 'unknown'] }),
+    );
+
+    render(<App />);
+    expect(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (២ មុខ)' })).toBeInTheDocument();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01","dish-04"]}');
+  });
+
+  it('supports copy list with success/error feedback, single removal, clear-all confirmation, and focus management', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ dishIds: ['dish-01', 'dish-04'] }),
+    );
+
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    render(<App />);
+
+    const floatingBtn = screen.getByRole('button', { name: 'មើលកន្រ្តកម្ហូប (២ មុខ)' });
+    await user.click(floatingBtn);
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('១. ប្រហិតស្រួយ')).toBeInTheDocument();
+    expect(within(dialog).getByText('២. ភ្លាបង្គា')).toBeInTheDocument();
+
+    // Test broken thumbnail fallback inside BasketDialog
+    const firstThumb = within(dialog).getByAltText('ប្រហិតស្រួយ');
+    fireEvent.error(firstThumb);
+    expect(firstThumb).toHaveAttribute('src', '/images/fallback.webp');
+
+    // Copy list success
+    await user.click(within(dialog).getByRole('button', { name: 'ចម្លងបញ្ជីម្ហូប' }));
+    expect(writeTextMock).toHaveBeenCalledTimes(1);
+    expect(writeTextMock.mock.calls[0][0]).toContain('ប្រហិតស្រួយ');
+    expect(writeTextMock.mock.calls[0][0]).toContain('ភ្លាបង្គា');
+    expect(within(dialog).getByRole('status')).toHaveTextContent('បានចម្លងបញ្ជីម្ហូបរួចរាល់');
+
+    // Single-item removal keeps dialog active & updates count
+    await user.click(within(dialog).getByRole('button', { name: 'ដក ប្រហិតស្រួយ ចេញ' }));
+    expect(within(dialog).queryByText('១. ប្រហិតស្រួយ')).not.toBeInTheDocument();
+    expect(within(dialog).getByText('១. ភ្លាបង្គា')).toBeInTheDocument();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-04"]}');
+
+    // Copy failure fallback when clipboard rejects and execCommand is unavailable
+    writeTextMock.mockRejectedValueOnce(new Error('NotAllowedError'));
+    document.execCommand = vi.fn().mockReturnValue(false);
+    await user.click(within(dialog).getByRole('button', { name: 'ចម្លងបញ្ជីម្ហូប' }));
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      'មិនអាចចម្លងដោយស្វ័យប្រវត្តិបានទេ',
+    );
+
+    // Inline clear-all confirmation -> cancel keeps item, confirm clears & focuses return button
+    await user.click(within(dialog).getByRole('button', { name: 'លុបបញ្ជីទាំងមូល' }));
+    const cancelBtn = within(dialog).getByRole('button', { name: 'បោះបង់' });
+    expect(cancelBtn).toHaveFocus();
+    await user.click(cancelBtn);
+    expect(within(dialog).getByText('១. ភ្លាបង្គា')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'លុបបញ្ជីទាំងមូល' }));
+    await user.click(within(dialog).getByRole('button', { name: 'បញ្ជាក់ការលុប' }));
+
+    expect(
+      within(dialog).getByText('មិនទាន់មានម្ហូបក្នុងកន្រ្តកនៅឡើយទេ'),
+    ).toBeInTheDocument();
+    const returnBtn = within(dialog).getByRole('button', { name: 'ត្រឡប់ទៅមីនុយ' });
+    expect(returnBtn).toHaveFocus();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":[]}');
+
+    // Closing after clearing when opened from unmounted floating button returns focus safely to header basket trigger
+    await user.click(returnBtn);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (០ មុខ)' })).toHaveFocus();
+  });
+
+  it('traps Tab and restores focus to Header basket button on Escape', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const headerBtn = screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (០ មុខ)' });
+    await user.click(headerBtn);
+
+    const dialog = screen.getByRole('dialog');
+    const emptyMsg = within(dialog).getByText('មិនទាន់មានម្ហូបក្នុងកន្រ្តកនៅឡើយទេ');
+    const closeBtn = within(dialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' });
+
+    await user.click(emptyMsg);
+    await user.tab();
+    expect(closeBtn).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(headerBtn).toHaveFocus();
+  });
+});

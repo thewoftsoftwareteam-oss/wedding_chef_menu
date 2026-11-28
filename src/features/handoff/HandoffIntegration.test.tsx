@@ -1,0 +1,212 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../app/App';
+import { STORAGE_KEY } from '../basket/basketStorage';
+import * as pdfActions from './pdfActions';
+import * as pdfSummary from './pdfSummary';
+
+describe('Handoff integration', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    Object.defineProperty(navigator, 'canShare', {
+      value: undefined,
+      configurable: true,
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: undefined,
+      configurable: true,
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('hides handoff when basket is empty and renders live preview + Telegram @vannceo link when populated', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (០ មុខ)' }));
+    const emptyDialog = screen.getByRole('dialog');
+    expect(within(emptyDialog).queryByText('ព័ត៌មានកម្មវិធី និងការផ្ញើទៅម្ចាស់')).not.toBeInTheDocument();
+    expect(within(emptyDialog).queryByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្រ្តក' }));
+    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('ព័ត៌មានកម្មវិធី និងការផ្ញើទៅម្ចាស់')).toBeInTheDocument();
+    expect(within(dialog).getByText(/ត្រូវចុច Send នៅក្នុង Telegram/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/បានផ្ញើជោគជ័យ/)).not.toBeInTheDocument();
+
+    // Blank optional fields allow navigation & populate Telegram URL accurately
+    const telegramLink = within(dialog).getByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' });
+    const href = telegramLink.getAttribute('href') ?? '';
+    expect(href.startsWith('https://t.me/vannceo?text=')).toBe(true);
+    expect(decodeURIComponent(href.split('?text=')[1])).toContain('ប្រហិតស្រួយ');
+
+    // Fill optional guest inquiry fields and verify live summary updates while localStorage remains dishIds-only
+    await user.type(within(dialog).getByLabelText(/ឈ្មោះភ្ញៀវ/), 'សុខ ចាន់ដា');
+    await user.type(within(dialog).getByLabelText(/លេខទំនាក់ទំនង/), '092 98 23 00');
+    await user.type(within(dialog).getByLabelText(/កំណត់សម្គាល់/), 'សូមធ្វើរសជាតិស្រាល');
+
+    const updatedHref = telegramLink.getAttribute('href') ?? '';
+    const decoded = decodeURIComponent(updatedHref.split('?text=')[1]);
+    expect(decoded).toContain('ឈ្មោះភ្ញៀវ៖ សុខ ចាន់ដា');
+    expect(decoded).toContain('លេខទំនាក់ទំនង៖ 092 98 23 00');
+    expect(decoded).toContain('កំណត់សម្គាល់៖ សូមធ្វើរសជាតិស្រាល');
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
+
+    // Direct chat fallback points to @vannceo without @ in URL
+    const directChatLink = within(dialog).getByRole('link', { name: 'បើក chat @vannceo' });
+    expect(directChatLink).toHaveAttribute('href', 'https://t.me/vannceo');
+
+    // Ensure clicking valid Telegram link does not call preventDefault (prevent actual browser nav cleanly at document)
+    let defaultPrevented = true;
+    const guardNav = (e: MouseEvent) => {
+      defaultPrevented = e.defaultPrevented;
+      e.preventDefault();
+    };
+    document.addEventListener('click', guardNav);
+    fireEvent.click(telegramLink);
+    document.removeEventListener('click', guardNav);
+    expect(defaultPrevented).toBe(false);
+  });
+
+  it('blocks invalid optional contact on Telegram click, focuses first invalid field, and copies fallback message', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ dishIds: ['dish-01'] }));
+
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    const { unmount } = render(<App />);
+    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' }));
+    const dialog = screen.getByRole('dialog');
+
+    const contactInput = within(dialog).getByLabelText(/លេខទំនាក់ទំនង/);
+    await user.type(contactInput, '12');
+
+    const telegramLink = within(dialog).getByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' });
+    let wasPrevented = false;
+    const guardNav = (e: MouseEvent) => {
+      wasPrevented = e.defaultPrevented;
+      e.preventDefault();
+    };
+    document.addEventListener('click', guardNav);
+    fireEvent.click(telegramLink);
+    document.removeEventListener('click', guardNav);
+
+    expect(wasPrevented).toBe(true);
+    expect(contactInput).toHaveAttribute('aria-invalid', 'true');
+    expect(contactInput).toHaveFocus();
+    const describedById = contactInput.getAttribute('aria-describedby');
+    expect(describedById).toBeTruthy();
+    expect(document.getElementById(describedById!)?.textContent).toContain('៨–១៥ ខ្ទង់');
+
+    // Fixing contact clears error cleanly
+    await user.clear(contactInput);
+    expect(contactInput).toHaveAttribute('aria-invalid', 'false');
+
+    // Copy message fallback
+    await user.click(within(dialog).getByRole('button', { name: 'ចម្លងសារសម្រាប់ Telegram' }));
+    expect(writeTextMock).toHaveBeenCalledTimes(1);
+    expect(writeTextMock.mock.calls[0][0]).toContain('សន្លឹកមុខម្ហូប');
+    expect(within(dialog).getByRole('status')).toHaveTextContent('បានចម្លងសាររួចរាល់');
+
+    // Verify inquiry state is ephemeral (not persisted across reload)
+    unmount();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' }));
+    expect(screen.getByLabelText(/លេខទំនាក់ទំនង/)).toHaveValue('');
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
+  });
+
+  it('validates inquiry before PDF download, downloads PDF when valid, and hides Share when unsupported', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ dishIds: ['dish-01'] }));
+
+    let resolveBlob!: (blob: Blob) => void;
+    const pendingBlob = new Promise<Blob>((resolve) => {
+      resolveBlob = resolve;
+    });
+    const pdfSpy = vi
+      .spyOn(pdfSummary, 'generateMenuSummaryPdfBlob')
+      .mockReturnValueOnce(pendingBlob);
+    const downloadSpy = vi.spyOn(pdfActions, 'downloadPdfBlob').mockImplementation(() => {});
+
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' }));
+    const dialog = screen.getByRole('dialog');
+
+    expect(
+      within(dialog).queryByRole('button', { name: 'ចែករំលែក PDF' }),
+    ).not.toBeInTheDocument();
+
+    // Invalid optional contact blocks PDF generation & focuses first invalid field
+    const contactInput = within(dialog).getByLabelText(/លេខទំនាក់ទំនង/);
+    await user.type(contactInput, 'bad');
+    await user.click(within(dialog).getByRole('button', { name: 'ទាញយកសន្លឹកមុខម្ហូប (PDF)' }));
+    expect(pdfSpy).not.toHaveBeenCalled();
+    expect(contactInput).toHaveAttribute('aria-invalid', 'true');
+    expect(contactInput).toHaveFocus();
+
+    // Clear invalid field -> blank optional inquiry permits PDF download
+    await user.clear(contactInput);
+    const pdfButton = within(dialog).getByRole('button', {
+      name: 'ទាញយកសន្លឹកមុខម្ហូប (PDF)',
+    });
+    await user.click(pdfButton);
+
+    expect(pdfSpy).toHaveBeenCalledTimes(1);
+    expect(pdfButton).toBeDisabled();
+    expect(pdfButton).toHaveAttribute('aria-busy', 'true');
+    expect(pdfButton).toHaveTextContent('កំពុងបង្កើត PDF...');
+
+    resolveBlob(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+    await waitFor(() => {
+      expect(downloadSpy).toHaveBeenCalledTimes(1);
+      expect(within(dialog).getByRole('status')).toHaveTextContent('សន្លឹកមុខម្ហូប.pdf');
+    });
+    expect(pdfButton).not.toBeDisabled();
+  });
+
+  it('shows Web Share PDF button only when supported and handles AbortError without error banner', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ dishIds: ['dish-01'] }));
+
+    Object.defineProperty(navigator, 'canShare', {
+      value: vi.fn().mockReturnValue(true),
+      configurable: true,
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: vi
+        .fn()
+        .mockRejectedValueOnce(Object.assign(new Error('Cancelled'), { name: 'AbortError' })),
+      configurable: true,
+    });
+
+    vi.spyOn(pdfSummary, 'generateMenuSummaryPdfBlob').mockResolvedValue(
+      new Blob(['%PDF-1.4'], { type: 'application/pdf' }),
+    );
+
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' }));
+    const dialog = screen.getByRole('dialog');
+
+    const shareButton = within(dialog).getByRole('button', { name: 'ចែករំលែក PDF' });
+    await user.click(shareButton);
+
+    await waitFor(() => {
+      const status = within(dialog).getByRole('status');
+      expect(status).toHaveTextContent('បានបោះបង់ការចែករំលែក');
+      expect(status).not.toHaveTextContent('មិនអាច');
+    });
+  });
+});

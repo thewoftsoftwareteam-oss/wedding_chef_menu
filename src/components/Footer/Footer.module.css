@@ -1,0 +1,110 @@
+.footer {
+  background-color: var(--color-bg-subtle);
+  border-top: 1px solid var(--color-border);
+  margin-top: auto;
+}
+
+.footerWithFloatingSpace {
+  padding-bottom: 5rem;
+}
+
+.inner {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.heading {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  line-height: 1.45;
+}
+
+.owner,
+.addressItem,
+.noteItem {
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  line-height: 1.65;
+}
+
+.label {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.phones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.phoneList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.phoneLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
+.addressList,
+.noteList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.noteItem {
+  position: relative;
+  padding-inline-start: var(--space-4);
+}
+
+.noteItem::before {
+  content: '•';
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+@media (min-width: 640px) {
+  .inner {
+    padding: var(--space-8) var(--space-6);
+  }
+}
+
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+  }
+}
+
+@media (min-width: 1024px) {
+  .inner {
+    padding: var(--space-10) var(--space-8);
+  }
+}

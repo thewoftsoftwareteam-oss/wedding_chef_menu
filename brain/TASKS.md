@@ -1,0 +1,135 @@
+# Task board
+
+For Gemini CLI, the main session records the task proposed by `coordinator`, assigns implementation to `developer`, and invokes `reviewer` before marking it done. Gemini subagents return findings to the main session and do not invoke one another.
+
+Statuses: `backlog` → `assigned` → `ready for review` → `changes requested` or `done`.
+
+## T001 — Project foundation, menu data, WebP assets, and category menu UI
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Initialize React + TypeScript + Vite (`package.json`, `tsconfig*.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, Vitest + Testing Library setup).
+  - Create global solid-color design tokens (`src/app/tokens.css`), base styles (`src/app/global.css`), and app shell (`src/app/App.tsx`, `src/app/App.module.css`) with zero CSS gradients.
+  - Add domain types (`src/types/menu.ts`), shop/menu seed data (`src/data/site.ts`, `src/data/categories.ts`, `src/data/dishes.ts`) using `menus/menu_and_services_list.md` (`175-8` marked `isPublished: false`).
+  - Prepare genuine optimized `.webp` images in `public/images/` (`fallback.webp` and multi-size `480w`/`960w` category placeholder dish photos).
+  - Implement `src/features/menu/` (`filterDishes.ts`, `MenuSection.tsx`) and reusable UI in `src/components/` (`Header`, `Footer`, `CategoryFilter`, `DishCard`, `DishDialog`) plus tests (`filterDishes.test.ts`, `MenuSection.test.tsx`).
+- Spec reference: `spec.md` §1, §3.1–§3.3, §3.5–§3.7, §4, §5, §6, §7 (#1–#3, #5–#6, #10–#13)
+- Acceptance criteria:
+  - `npm run build` and `npx tsc --noEmit` succeed with zero errors; zero CSS gradients exist in `.css` files.
+  - Changing `src/data/dishes.ts` or `src/data/categories.ts` updates displayed menu without touching UI components.
+  - Only `isPublished: true` dishes render (`175-8` hidden); «ទាំងអស់» shows all published dishes sorted by `order`; category chips filter immediately without reload and show «មិនមានម្ហូបក្នុងប្រភេទនេះ» when empty.
+  - Clicking a dish opens `DishDialog` with enlarged `.webp` photo, name, and category; closes on button, `Escape`, and backdrop click; restores focus to the triggering button.
+  - Every image in `public/images/` is a genuine RIFF/WEBP binary (`srcset`/`sizes` used for card vs dialog), and image error falls back to `/images/fallback.webp`.
+  - Rendered UI verified across 320px, 375px, 768px, 1024px, 1440px (portrait & landscape) and 200% zoom with zero horizontal page overflow and clean Khmer wrapping.
+  - Vitest tests in `src/features/menu/*.test.ts(x)` pass.
+- Developer report: Implemented React + TypeScript + Vite foundation, CSS Modules + design tokens, `src/types/menu.ts`, `src/data/` seeded from `menus/menu_and_services_list.md` (`175-8` unpublished), 14 genuine optimized `.webp` files in `public/images/`, `src/features/menu/`, `src/components/`, and Vitest tests; resolved all 4 review findings (`DishDialog.module.css` `flex-shrink: 0`, `DishDialog.tsx` Tab trap, `DishCard.tsx` span title, `src/utils/khmer.ts` + `Footer.tsx` dynamic Khmer numerals) and verified 11/11 tests, build, zero gradients, and Chrome 320px/200% zoom.
+- Reviewer verdict: APPROVED (re-review verified all 4 fixes; 11/11 tests pass, build passes, zero gradients, Chrome 320–1440px + 200% zoom verified).
+
+## T002 — Wedding food packages section, resolution logic, and package detail dialog
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Add `WeddingPackage` type in `src/types/menu.ts` (`dishIds` referencing `Dish.id`, `isPublished`, `order`, optional `image960`, `description`) and `ResolvedWeddingPackage` in `src/features/packages/resolvePackages.ts`.
+  - Add provisional sample `WEDDING_PACKAGES` in `src/data/packages.ts` referencing real published `Dish.id` values from `src/data/dishes.ts` (never duplicating dish text/images, no prices, never referencing unpublished `dish-75`).
+  - Create 3 pairs of genuine optimized `.webp` package images in `public/images/packages/` (`*-480.webp` and `*-960.webp` at 4:3, RIFF/WEBP binaries, with fallback to `/images/fallback.webp`).
+  - Implement `src/features/packages/` (`resolvePackages.ts`, `PackagesSection.tsx`, `PackagesSection.module.css`), extract shared accessible modal infrastructure (`src/components/Modal/` or `useModalDialog` used by both `DishDialog` and `PackageDialog`), add `src/components/PackageCard/` and `src/components/PackageDialog/`, and render `PackagesSection` above `MenuSection` in `src/app/App.tsx`.
+  - Add tests: `src/features/packages/resolvePackages.test.ts` and `src/features/packages/PackagesSection.test.tsx`.
+- Spec reference: `spec.md` §3.4, §4 (`WeddingPackage`), §5 (page structure & zero gradients), §6, §7 (#4–#6, #10–#12)
+- Acceptance criteria:
+  - `npm run typecheck` and `npm run build` pass; zero CSS gradients across `.css` files; zero prices/checkout controls.
+  - `src/data/packages.ts` references dishes solely via `dishIds`; `resolvePublishedPackages` hides unpublished packages, sorts by `order`, deduplicates `dishIds`, and excludes missing/unpublished `dishIds` (e.g. `dish-75`).
+  - `App.tsx` renders `Header` → `PackagesSection` («កញ្ចប់ម្ហូបរោងការ») → `MenuSection` → `Footer`; each published package card shows `.webp` image, package name, and included dish list.
+  - Clicking a package opens `PackageDialog` with enlarged `.webp` image, package name, optional description, and full dish list (thumbnail, dish name, category name); closes via close button, `Escape`, or backdrop click; traps `Tab`/`Shift+Tab`; returns focus to triggering button (`DishDialog` behavior remains intact).
+  - All `public/images/packages/*.webp` pass RIFF/WEBP binary validation, use `srcset`/`sizes`, and broken images fall back cleanly to `/images/fallback.webp`.
+  - Rendered UI verified across 320px, 375px, 768px, 1024px, 1440px (portrait & landscape) and 200% text zoom with zero horizontal page overflow and clean Khmer wrapping.
+  - All `T001` + `T002` Vitest tests pass.
+- Developer report: Added `WeddingPackage` (`src/types/menu.ts`), provisional `WEDDING_PACKAGES` (`src/data/packages.ts` referencing published `Dish.id` values only, zero prices), 6 genuine 4:3 `.webp` files in `public/images/packages/`, shared `Modal`, `FallbackImage`, and `useDialogReturnFocus` primitives, `PackageCard`, `PackageDialog`, `src/features/packages/` (`resolvePackages.ts`, `PackagesSection.tsx`), and integrated `PackagesSection` above `MenuSection` in `App.tsx`. Verified `typecheck`, `vitest` (17/17), `build`, zero gradients, 20 RIFF/WEBP files, and Chrome 320–1440px + 200% zoom (`PackageDialog` + `DishDialog`).
+- Reviewer verdict: APPROVED (all acceptance criteria passed; 17/17 tests, build, zero gradients, 20 RIFF/WEBP files, and Chrome 320–1440px + 200% zoom verified).
+
+## T003 — Selection basket, browser persistence, and copy-list UI
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Add `SelectionBasket` (`{ dishIds: string[] }`) to `src/types/menu.ts`.
+  - Implement `src/features/basket/`:
+    - `basketLogic.ts` (`normalizeBasketDishIds`, `toggleDishInBasket`, `removeDishFromBasket`, `resolveBasketDishes`, `formatBasketAsText`).
+    - `basketStorage.ts` (`loadBasketDishIds`, `saveBasketDishIds` using `localStorage`, storing only `dishIds`, safely handling unavailable/corrupted storage and pruning stale/unpublished IDs including `dish-75`).
+    - `useSelectionBasket.ts` hook exposing state and basket actions.
+    - `BasketDialog.tsx` & `.module.css` (using shared `Modal` `size="lg"`, chef-readable numbered list with `.webp` thumbnails + fallback, single-item remove, inline clear-all confirmation, empty state «មិនទាន់មានម្ហូបក្នុងកន្រ្តកនៅឡើយទេ» + «ត្រឡប់ទៅមីនុយ», «ចម្លងបញ្ជីម្ហូប» clipboard copy with fallback and `role="status"` feedback, and optional `handoffSlot?: ReactNode` for `T004`/`T005`).
+    - `BasketFloatingButton.tsx` & `.module.css` (persistent reachable trigger when items are selected, with safe bottom padding so it never covers cards or footer links).
+  - Update `Header` (accessible basket button + live Khmer count), `DishCard` (sibling «រើសម្ហូប» / «✓ បានរើស» button with `aria-pressed`, zero nested buttons), `DishDialog` (synchronized select/deselect button), `MenuSection` (passing selection state/callbacks + `aria-live="polite"` selection feedback), and `App.tsx`.
+  - Add tests: `src/features/basket/basketLogic.test.ts`, `src/features/basket/basketStorage.test.ts`, `src/features/basket/BasketIntegration.test.tsx`.
+- Spec reference: `spec.md` §3.8–§3.10, §4 (`SelectionBasket`), §5, §6, §7 (#7–#10)
+- Acceptance criteria:
+  - `npm run typecheck` and `npm run build` pass; zero CSS gradients; zero prices, checkout, or website ordering buttons.
+  - Clicking «រើសម្ហូប» on `DishCard` or `DishDialog` toggles selection without duplicates; `DishCard` has zero nested `<button>` elements; live Khmer count updates across header and floating triggers.
+  - `localStorage` stores ONLY `{ dishIds }`; reload restores published selections; corrupted JSON, unavailable storage, or stale/unpublished IDs (like `dish-75`) are safely pruned without crashing.
+  - `BasketDialog` displays thumbnails (with fallback), dish names, and category names; supports single-item removal, inline confirmation before clearing all, empty state with «ត្រឡប់ទៅមីនុយ», and «ចម្លងបញ្ជីម្ហូប» with accessible success/failure feedback.
+  - `BasketDialog` traps `Tab`/`Shift+Tab`, closes on button / `Escape` / backdrop click, manages focus cleanly after clearing all items, and restores focus to whichever trigger opened it.
+  - Rendered UI verified across 320px, 375px, 768px, 1024px, 1440px (portrait & landscape) and 200% text zoom: zero horizontal page overflow, zero content obscured by floating/header basket controls, and clean Khmer wrapping.
+  - All `T001`–`T003` Vitest tests pass (`npm test`).
+- Developer report: Added `SelectionBasket` (`src/types/menu.ts`), `src/features/basket/` (`basketLogic.ts`, `basketStorage.ts`, `useSelectionBasket.ts`, `BasketDialog.tsx`, `BasketFloatingButton.tsx`), `DishCard` & `DishDialog` selection toggles, `Header` basket trigger, `useDialogReturnFocus` fallback ref, `Footer` clearance, `MenuSection` live selection announcements, and 10 new Vitest tests. Verified `typecheck`, `vitest` (27/27), `build`, zero gradients, data separation, and Chrome 320–1440px + 200% zoom including reload persistence, stale/unpublished `dish-75` pruning, and clearance above `BasketFloatingButton`.
+- Reviewer verdict: APPROVED (all acceptance criteria passed; 27/27 tests, build, zero gradients, data separation, and Chrome 320–1440px + 200% zoom including reload persistence, pruning, and floating button clearance verified).
+
+## T004 — Event inquiry form, single-source summary, and Telegram handoff
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Add `EventInquiry` (`guestName?`, `contact?`, `eventDate?`, `eventLocation?`, `note?`) to `src/types/menu.ts`.
+  - Extract shared `copyTextToClipboard` into `src/utils/clipboard.ts` and reuse it in `BasketDialog` and `HandoffSection`.
+  - Implement `src/features/handoff/`:
+    - `handoffSummary.ts` (`HandoffSummary`, `buildHandoffSummary`, `formatHandoffMessage` — returning `null` when empty, trimming/omitting blank inquiry fields, single-source summary for Telegram and `T005` PDF, zero prices/payment/receipt text).
+    - `validateInquiry.ts` (`validateEventInquiry` — all fields optional, validates only non-empty fields: phone/Telegram `@username` contact, valid local `YYYY-MM-DD` non-past date, length limits, clear Khmer errors).
+    - `telegramLink.ts` (`buildTelegramChatUrl`, `buildTelegramShareUrl` stripping `@`, building `https://t.me/vannceo?text=...`, flagging oversized URLs `isUrlTooLong`, zero bot tokens/secrets).
+    - `HandoffSection.tsx` & `.module.css` (mounted via `BasketDialog` `handoffSlot` only when basket non-empty, ephemeral `EventInquiry` state in `App.tsx`, accessible form inputs with `aria-invalid`/`aria-describedby`, pre-send summary preview, «ផ្ញើទៅម្ចាស់តាម Telegram» link opening `t.me/vannceo?text=...`, explicit reminder that guest must press Send in Telegram and site cannot verify delivery, «ចម្លងសារសម្រាប់ Telegram» + direct «បើក chat @vannceo» fallback, optional `pdfActionSlot?: ReactNode` reserved for `T005`).
+  - Add tests: `src/features/handoff/handoffSummary.test.ts`, `validateInquiry.test.ts`, `telegramLink.test.ts`, `HandoffIntegration.test.tsx`.
+- Spec reference: `spec.md` §3.11–§3.12, §4 (`EventInquiry`), §5, §6, §7 (#14–#15)
+- Acceptance criteria:
+  - `npm run typecheck` and `npm run build` pass; zero CSS gradients; zero bot tokens/secrets; zero prices or receipt/payment wording.
+  - `EventInquiry` stays ephemeral in React state and is NEVER stored in `localStorage` (`localStorage` stores ONLY `{ dishIds }`).
+  - Empty basket hides/blocks handoff; leaving all 5 optional inquiry fields blank permits Telegram handoff; invalid optional input blocks Telegram link navigation, shows inline Khmer errors (`aria-invalid`/`aria-describedby`), and focuses the first invalid control.
+  - Preview text matches `https://t.me/vannceo?text=...` (URL-encoded, no `@` in path); UI explicitly states guest must press Send inside Telegram (never claims delivery); copy-message fallback and direct `https://t.me/vannceo` link work with `role="status"` feedback. No real Telegram message sent during tests.
+  - Rendered UI verified across 320px, 375px, 768px, 1024px, 1440px (portrait & landscape) and 200% text zoom: zero horizontal overflow in page or `BasketDialog`, clean wrapping on long Khmer notes/preview.
+  - All `T001`–`T004` Vitest tests pass (`npm test`).
+- Developer report: Added `EventInquiry` (`src/types/menu.ts`), shared `src/utils/clipboard.ts`, `src/features/handoff/` (`handoffSummary.ts`, `validateInquiry.ts`, `telegramLink.ts`, `HandoffSection.tsx/.module.css`), ephemeral inquiry state + handoff wiring in `src/app/App.tsx`, and 4 new test files. Verified `typecheck`, `vitest` (36/36), `build`, zero gradients/secrets/prices, `localStorage` storing only `dishIds`, and Chrome 320–1440px + 200% zoom without sending real Telegram messages.
+- Reviewer verdict: APPROVED (all acceptance criteria passed; 36/36 tests, build, zero gradients/secrets/prices, ephemeral inquiry state, and Chrome 320–1440px + 200% zoom verified).
+
+## T005 — Khmer-readable PDF («សន្លឹកមុខម្ហូប»), Web Share, and full MVP verification
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Add `jspdf` dependency (`package.json`) loaded dynamically (`await import('jspdf')`) so PDF assembly lives in a lazy chunk without bloating initial menu load.
+  - Implement `src/features/handoff/pdfSummary.ts` (pure layout/content builder `buildPdfDocumentContent` + multi-page A4 high-DPI `<canvas>` renderer awaiting `document.fonts.ready` with bundled `Kantumruy Pro`, grapheme-safe Khmer wrapping via `Intl.Segmenter('km', { granularity: 'grapheme' })`, solid light styling with zero gradients, title «សន្លឹកមុខម្ហូប», shop & owner contact info, populated optional guest/event inquiry fields, numbered dishes + categories, total count, consultation disclaimer, zero prices/payment/receipt text, PDF metadata title «សន្លឹកមុខម្ហូប», output filename `សន្លឹកមុខម្ហូប.pdf`).
+  - Implement `src/features/handoff/pdfActions.ts` (`downloadPdfBlob`, `canSharePdfFile`, `sharePdfFile` handling `AbortError` cleanly without false error messages).
+  - Integrate «ទាញយកសន្លឹកមុខម្ហូប (PDF)» and conditional «ចែករំលែក PDF» (shown only when `canSharePdfFile()` is true) into `HandoffSection.tsx` / `App.tsx` with shared validation (`validateEventInquiry` blocking invalid inquiry and focusing first invalid field), loading state (`កំពុងបង្កើត PDF...`, `aria-busy`), and accessible `role="status"` feedback.
+  - Add `src/features/handoff/pdfSummary.test.ts` and expand `src/features/handoff/HandoffIntegration.test.tsx`.
+  - Run full MVP verification (`spec.md` §7 #1–#16): real rendered PDF check (`%PDF-` header + multi-page Khmer text rendering inspection), `typecheck`, `test`, `build` (confirming lazy `jspdf` chunk), zero CSS gradients, all `.webp` headers, responsive 320–1440px + 200% zoom, `localStorage` hygiene, zero real Telegram sends.
+- Spec reference: `spec.md` §3.13, §4, §5, §6, §7 (#1–#16)
+- Acceptance criteria:
+  - `npm run typecheck`, `npm test`, and `npm run build` pass; `jspdf` is bundled in a separate async chunk; zero CSS gradients across `.css` files.
+  - Clicking «ទាញយកសន្លឹកមុខម្ហូប (PDF)» builds a valid `%PDF-` file named `សន្លឹកមុខម្ហូប.pdf` from the active `HandoffSummary`, visually verified as readable Khmer («សន្លឹកមុខម្ហូប», subscripts/vowels, inquiry fields, numbered dishes + categories, multi-page pagination, zero prices/receipt wording).
+  - Empty basket cannot trigger PDF; invalid optional fields block PDF download/share, show Khmer errors, and focus the first invalid input; blank optional fields allow immediate download/share.
+  - «ចែករំលែក PDF» renders only when `navigator.canShare({ files })` returns true; cancelling native share (`AbortError`) avoids misleading errors; download always remains available.
+  - Full MVP audit passes across `320`, `375`, `768`, `1024`, `1440`px (portrait & landscape) + `200%` text zoom with zero horizontal overflow, verified WebP binaries, keyboard/focus accessibility, and clean `localStorage` (`{ dishIds }` only).
+- Developer report: Added `jspdf` lazy dynamic import (`package.json`), `src/features/handoff/pdfSummary.ts` (single-source `buildPdfDocumentContent`, multi-page high-DPI `<canvas>` A4 renderer using `Kantumruy Pro` + grapheme-safe Khmer wrapping, solid light design with title «សន្លឹកមុខម្ហូប»), `src/features/handoff/pdfActions.ts` (download & `canSharePdfFile` / `sharePdfFile` with `AbortError` handling), `HandoffSection` PDF controls + `App.tsx` wiring, and PDF/integration tests. Verified `typecheck`, `vitest` (41/41), `build` (lazy `jspdf` chunk), 20 RIFF/WEBP files, zero gradients/secrets, Chrome 320–1440px + 200% zoom, and real 1-page (12 dishes) & 3-page (76 dishes) `%PDF-` outputs rendered via `pdftoppm`.
+- Reviewer verdict: APPROVED (T005 and full MVP spec.md §7 #1–#16 passed; 41/41 tests, lazy jspdf chunk, zero gradients/secrets/prices, 20 RIFF/WEBP assets, real 3-page Khmer PDF inspected via pdftoppm, and Chrome 320–1440px + 200% zoom verified).
+
+## Task template
+
+```md
+## T000 — Short task title
+
+- Status: backlog
+- Assignee: developer
+- Scope: exact files/features to change
+- Spec reference: relevant section of `spec.md`
+- Acceptance criteria:
+  - Observable result
+- Developer report: pending
+- Reviewer verdict: pending
+```
