@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T007`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with social link preview metadata (`og-thumbnail.webp`). Ready for owner confirmation of provisional brand, packages, raw dish entries, and real photography.
+MVP application (`T001`–`T008`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with the owner's 7 confirmed categories (`បាយស បាយឆា` and `បង្អែម` ready as empty categories for dishes later). Ready for owner confirmation of brand name/logo, raw dish entries, packages, and real photography.
 
 ## Last session
 
-Completed and verified `T001`–`T007`: full Wedding Chef Menu MVP, subpath `BASE_URL` asset support, GitHub Actions Pages workflow (`.github/workflows/deploy-pages.yml`), social preview thumbnail (`public/images/og-thumbnail.webp`, `1200x630` `.webp`) + Open Graph / Twitter metadata, push to `thewoftsoftwareteam-oss/wedding_chef_menu`, and live public verification at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/`.
+Completed and verified `T001`–`T008`: full Wedding Chef Menu MVP, subpath `BASE_URL` asset support, GitHub Actions Pages workflow, social link preview thumbnail (`og-thumbnail.webp`), and owner's 7 confirmed menu categories (`អាហារសាមគ្គី`, `ញាំ ភ្លា`, `ដុត ចំហុយ អាំង`, `ឆា`, `សម្ល ស៊ុប`, `បាយស បាយឆា`, `បង្អែម`).
 
 ## Next steps
 

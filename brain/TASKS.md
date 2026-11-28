@@ -155,6 +155,32 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Developer report: Created `public/images/og-thumbnail.webp` (`1200x630`, `RIFF...WEBP` 77,650 B, zero gradients, `Kantumruy Pro` Khmer text + banquet photo), `src/utils/siteMeta.ts`, `vite.config.ts` (`siteMetaHtmlPlugin`), Open Graph/Twitter/canonical tags in `index.html`, `.github/workflows/deploy-pages.yml` (`VITE_SITE_URL`), and `src/utils/siteMeta.test.ts` (DOMParser meta assertions). Verified `webpinfo`, YAML, `typecheck`, `vitest` (50/50), subpath build & HTTP 200 on `/wedding_chef_menu/images/og-thumbnail.webp`.
 - Reviewer verdict: APPROVED (T007 passed; 50/50 tests, `1200x630` RIFF/WEBP verified visually & structurally, zero gradients, static absolute OG/Twitter/canonical URLs, and subpath HTTP 200 verified).
 
+## T008 — Confirm 7-category menu structure, remap former `sides` dishes, and add category/empty-state integrity tests
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Update `src/data/categories.ts` to the owner's exact 7 confirmed categories in exact order:
+    1. `appetizers` → `អាហារសាមគ្គី` (`order: 1`)
+    2. `salads` → `ញាំ ភ្លា` (`order: 2`)
+    3. `specials` → `ដុត ចំហុយ អាំង` (`order: 3`)
+    4. `stir-fries` → `ឆា` (`order: 4`)
+    5. `soups` → `សម្ល ស៊ុប` (`order: 5`)
+    6. `rice` → `បាយស បាយឆា` (`order: 6`, empty pending owner dishes)
+    7. `desserts` → `បង្អែម` (`order: 7`, empty pending owner dishes)
+  - Update `src/data/dishes.ts`: replace `'sides'` in `CategorySlug` with `'rice' | 'desserts'`, remap `dish-67` (`ខគោនំប៉័ង`) → `'soups'`, `dish-74` (`បានគាត់ត្រ`), `dish-extra-khtei` (`ខ្ទី`), `dish-extra-roti` (`រ៉ូទី`), and unpublished `dish-75` (`175-8`, `isPublished: false`) → `'appetizers'` (commenting provisional assignments clearly).
+  - Expand `src/features/menu/filterDishes.test.ts` and `src/features/menu/MenuSection.test.tsx` to assert all 7 categories in exact order, zero orphan dishes / zero `'sides'` references, `76` published dishes + `175-8` hidden, and empty state «មិនមានម្ហូបក្នុងប្រភេទនេះ» for `បាយស បាយឆា` and `បង្អែម`.
+  - Keep `src/components/*`, `src/features/menu/MenuSection.tsx`, `src/features/menu/filterDishes.ts`, `src/data/packages.ts`, and `src/data/site.ts` untouched (`spec.md` §7 #11).
+- Spec reference: `spec.md` §3.3, §3.7, §4, §5, §7 (#2, #3, #6, #10, #11)
+- Acceptance criteria:
+  - `npm run typecheck`, `npm test`, and `npm run build` (plus `VITE_BASE_PATH=/wedding_chef_menu/ VITE_SITE_URL=https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/ npm run build`) pass with zero errors.
+  - Only `src/data/categories.ts`, `src/data/dishes.ts`, `src/features/menu/filterDishes.test.ts`, and `src/features/menu/MenuSection.test.tsx` are edited in code/tests.
+  - Category bar displays «ទាំងអស់» + the 7 owner-confirmed categories in order `1`–`7`.
+  - Every published dish (`76` total; `dish-75` hidden) maps to a valid active category; `'sides'` is removed; clicking `បាយស បាយឆា` or `បង្អែម` displays `0 មុខ` and «មិនមានម្ហូបក្នុងប្រភេទនេះ»; `WEDDING_PACKAGES` continues resolving cleanly (`dish-67` now labeled `សម្ល ស៊ុប`).
+  - Rendered headless Chrome verification across `320`, `375`, `768`, `1024`, `1440`px + `200%` zoom passes with zero horizontal overflow and `79/79` loaded `.webp` images.
+- Developer report: Updated only `src/data/categories.ts`, `src/data/dishes.ts`, `src/features/menu/filterDishes.test.ts`, and `src/features/menu/MenuSection.test.tsx`. Set the 7 exact owner categories in order (`1`–`7`), remapped former `sides` dishes (`dish-67` → `soups`, `dish-74`/`dish-75`/`dish-extra-khtei`/`dish-extra-roti` → `appetizers`, keeping `175-8` unpublished), and verified `typecheck`, `vitest` (51/51), default & subpath builds, and Chrome `320`–`1440`px + `200%` zoom (`79/79` images loaded, empty states for `បាយស បាយឆា` and `បង្អែម`).
+- Reviewer verdict: APPROVED (T008 passed; zero UI code touched, 51/51 tests, default & /wedding_chef_menu/ builds, and Chrome 320–1440px + 200% zoom with 79/79 images and empty states verified).
+
 ## Task template
 
 ```md
