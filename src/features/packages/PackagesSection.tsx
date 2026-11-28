@@ -48,6 +48,15 @@ export function PackagesSection({
         <p className={styles.count}>{toKhmerDigits(resolvedPackages.length)} កញ្ចប់</p>
       </div>
 
+      <div className={styles.mobileHelpers}>
+        {resolvedPackages.length > 1 ? (
+          <p className={styles.swipeHint}>អូសឆ្វេង/ស្ដាំ ដើម្បីមើលកញ្ចប់ផ្សេងទៀត</p>
+        ) : null}
+        <a className={styles.jumpLink} href="#menu-section-heading">
+          ទៅស្វែងរកមុខម្ហូប ↓
+        </a>
+      </div>
+
       {resolvedPackages.length === 0 ? (
         <div className={styles.emptyState} role="status">
           <p className={styles.emptyText}>មិនទាន់មានកញ្ចប់ម្ហូបសម្រាប់បង្ហាញ</p>

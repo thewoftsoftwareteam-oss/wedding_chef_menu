@@ -229,6 +229,27 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Developer report: Created genuine `RIFF...WEBP` files `rice-480/960.webp` and `desserts-480/960.webp` (`25` WebP files total, `webpinfo` valid), updated `src/data/categories.ts`, appended `dish-78`–`dish-83` in `src/data/dishes.ts` (`83` total, `82` published, `175-8` hidden), updated `pkg-traditional` `dishIds` in `src/data/packages.ts` to the 8 exact confirmed dishes in order, and updated `filterDishes.test.ts`, `MenuSection.test.tsx`, `resolvePackages.test.ts`, and `PackagesSection.test.tsx` (zero UI code edits). Verified `typecheck`, `vitest` (52/52), default & subpath builds, and headless Chrome across `320`–`1440`px + `200%` zoom (`85/85` images loaded, `pkg-traditional` card/dialog, `DishDialog`, basket, Telegram, and PDF).
 - Reviewer verdict: APPROVED (T010 passed; zero UI code touched, 52/52 tests, 25 RIFF/WEBP verified visually & structurally, default & /wedding_chef_menu/ builds, and Chrome 320–1440px + 200% zoom with 85/85 loaded images verified).
 
+## T011 — Dish search bar, sticky search + category toolbar, and mobile-friendly package/menu layout refinements
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Update `spec.md` to promote dish search by name into confirmed scope (§3, §5, §6, §7) alongside sticky search + category toolbar and mobile horizontal-snap package layout.
+  - Create reusable `src/components/SearchInput/SearchInput.tsx` and `.module.css` (solid light surface, zero gradients, explicit `font-size: 1rem` preventing iOS auto-zoom, `>= 44px` tap target, accessible label, clear button «សម្អាតការស្វែងរក» returning focus to the input).
+  - Add `normalizeSearchQuery` and `filterDishes({ dishes, categoryId, searchQuery })` in `src/features/menu/filterDishes.ts` (preserving `filterDishesByCategory`).
+  - Update `src/features/menu/MenuSection.tsx` & `.module.css`: place `<SearchInput>` directly above `<CategoryFilter>` inside a `.stickyControls` wrapper (`position: sticky; top: 0; z-index: 20;`, solid `#faf8f5` background, `@media (max-height: 480px)` static fallback for short landscape screens), add `#menu-section-heading` `scroll-margin-top`, preserve «មិនមានម្ហូបក្នុងប្រភេទនេះ» when search is empty, and add search-empty message + «សម្អាតការស្វែងរក» / «បង្ហាញប្រភេទទាំងអស់» reset buttons when search matches 0 dishes.
+  - Mobile UX (`< 640px`): update `PackagesSection.tsx` / `.module.css` to render a horizontal snap strip (`84%` card width, subtle mobile swipe hint, quick-jump link `ទៅស្វែងរកមុខម្ហូប ↓`, keeping desktop `>= 640px` 3-column grid intact), tighten `PackageCard.module.css` (`16/10` media aspect on `< 640px`, `4/3` on `>= 640px`), and tighten `< 640px` padding/gaps in `Header.module.css` & `App.module.css`.
+  - Expand `src/features/menu/filterDishes.test.ts` and `src/features/menu/MenuSection.test.tsx`.
+- Spec reference: `spec.md` §3.2–§3.4, §3.7, §5, §6, §7 (#1, #3, #4, #6, #10, #11)
+- Acceptance criteria:
+  - `npm run typecheck`, `npm test`, and `npm run build` (plus subpath build) pass; zero CSS gradients across `.css` files.
+  - `SearchInput` renders above `CategoryFilter` with `font-size >= 16px`, `>= 44px` height/clear target, and clear button returning focus to input; `filterDishes` combines normalized Khmer search + active category without leaking `dish-75`.
+  - Empty category (without search) keeps «មិនមានម្ហូបក្នុងប្រភេទនេះ»; empty search shows no-match Khmer text and working «សម្អាតការស្វែងរក» / «បង្ហាញប្រភេទទាំងអស់» reset actions.
+  - In headless Chrome at `375x812` and `1280x800`, scrolling down to mid-page AND to the bottom of the page keeps `.stickyControls` (`SearchInput` + `CategoryFilter`) pinned at `top: 0` (`z-index: 20`, below `BasketFloatingButton` and `Modal`), while `568x320` short landscape switches to `position: static`.
+  - On `< 640px` (`320px`, `375px`), `PackagesSection` scrolls horizontally inside `.grid` with Card 1 + peek of Card 2, zero page-level horizontal overflow (`scrollWidth <= innerWidth`), while `>= 640px` (`768px`, `1024px`, `1440px`) keeps the multi-column grid; all `85/85` `.webp` images load and `200%` text zoom passes with zero overflow.
+- Developer report: Updated `spec.md`, created reusable `src/components/SearchInput/` (`fontSize: 1rem`, `>= 44px`, clear button returning focus), added `normalizeSearchQuery` + `filterDishes` in `src/features/menu/filterDishes.ts`, wrapped `SearchInput` + `CategoryFilter` inside `.stickyControls` in `MenuSection`, updated `< 640px` `PackagesSection` to `84%` horizontal snap cards + swipe hint + `#menu-section-heading` quick jump, tightened mobile padding/card ratio (`16/10` `< 640px`), and resolved both Major review findings (`scroll-padding-top: var(--menu-sticky-offset, 0px)` + `ResizeObserver` height/viewport guard `<= 34%`, physical `44px` tap targets, and single-row horizontal chips `< 1280px` keeping `.stickyControls` at `13.9%`–`24.8%` under `200%` zoom and `0` obscured `Shift+Tab` focus states). Verified `typecheck`, `vitest` (56/56), builds, zero gradients, and Chrome `320`–`1440`px + `200%` zoom.
+- Reviewer verdict: APPROVED (re-review verified both sticky focus clearance and 200%-zoom sticky height fixes; 56/56 tests, builds, zero gradients, and Chrome 320–1440px + 200% zoom with 85/85 images and 0 obscured focus states verified).
+
 ## Task template
 
 ```md
@@ -241,5 +262,5 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Acceptance criteria:
   - Observable result
 - Developer report: pending
-- Reviewer verdict: pending
+- Reviewer verdict: CHANGES REQUESTED — (1) Major: upward `Shift+Tab` scrolls focused dish controls behind `.stickyControls` (`top: 0`) at `375x812`; (2) Major: under `200%` root font zoom, `.stickyControls` inflates to `44%`–`60%` of viewport height (`561px` at `768x1024`, `457px` at `1024x768`, `249px` at `320x568`).
 ```

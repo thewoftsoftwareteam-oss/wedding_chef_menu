@@ -1,13 +1,15 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CategoryFilter } from '../../components/CategoryFilter/CategoryFilter';
 import { DishCard } from '../../components/DishCard/DishCard';
 import { DishDialog } from '../../components/DishDialog/DishDialog';
+import { SearchInput } from '../../components/SearchInput/SearchInput';
 import type { Category, Dish } from '../../types/menu';
 import { useDialogReturnFocus } from '../../utils/useDialogReturnFocus';
 import {
   ALL_CATEGORY_ID,
-  filterDishesByCategory,
+  filterDishes,
   getPublishedCategories,
+  normalizeSearchQuery,
 } from './filterDishes';
 import styles from './MenuSection.module.css';
 
@@ -29,12 +31,50 @@ export function MenuSection({
   onToggleDish,
 }: MenuSectionProps) {
   const [activeCategoryId, setActiveCategoryId] = useState<string>(ALL_CATEGORY_ID);
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectionAnnouncement, setSelectionAnnouncement] = useState('');
+  const [isStickyEnabled, setIsStickyEnabled] = useState(true);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const stickyControlsRef = useRef<HTMLDivElement>(null);
   const {
     selectedItem: selectedDish,
     open: handleOpenDetail,
     close: handleCloseDetail,
   } = useDialogReturnFocus<Dish>();
+
+  useEffect(() => {
+    const controlsEl = stickyControlsRef.current;
+    const rootStyle = document.documentElement.style;
+    if (!controlsEl) {
+      return;
+    }
+
+    const updateStickyState = () => {
+      const viewportHeight = window.innerHeight;
+      const controlsHeight = controlsEl.getBoundingClientRect().height;
+      const fitsComfortably =
+        viewportHeight > 480 && controlsHeight <= viewportHeight * 0.34;
+      setIsStickyEnabled(fitsComfortably);
+      if (fitsComfortably && controlsHeight > 0) {
+        rootStyle.setProperty('--menu-sticky-offset', `${Math.ceil(controlsHeight) + 12}px`);
+      } else {
+        rootStyle.setProperty('--menu-sticky-offset', '0px');
+      }
+    };
+
+    updateStickyState();
+
+    const resizeObserver =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(updateStickyState) : null;
+    resizeObserver?.observe(controlsEl);
+    window.addEventListener('resize', updateStickyState);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', updateStickyState);
+      rootStyle.removeProperty('--menu-sticky-offset');
+    };
+  }, []);
 
   const sortedCategories = useMemo(() => getPublishedCategories(categories), [categories]);
 
@@ -48,10 +88,17 @@ export function MenuSection({
     [dishes],
   );
 
+  const hasActiveSearch = normalizeSearchQuery(searchQuery).length > 0;
+
   const visibleDishes = useMemo(
-    () => filterDishesByCategory(dishes, activeCategoryId),
-    [dishes, activeCategoryId],
+    () => filterDishes({ dishes, categoryId: activeCategoryId, searchQuery }),
+    [dishes, activeCategoryId, searchQuery],
   );
+
+  const handleClearSearch = useCallback(() => {
+    setSearchQuery('');
+    searchInputRef.current?.focus();
+  }, []);
 
   const handleToggleSelect = useCallback(
     (dishId: string) => {
@@ -91,16 +138,52 @@ export function MenuSection({
         {selectionAnnouncement}
       </p>
 
-      <CategoryFilter
-        categories={sortedCategories}
-        activeCategoryId={activeCategoryId}
-        onSelectCategory={setActiveCategoryId}
-        allCategoryId={ALL_CATEGORY_ID}
-      />
+      <div
+        ref={stickyControlsRef}
+        className={styles.stickyControls}
+        data-sticky={isStickyEnabled ? 'true' : 'false'}
+      >
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          inputRef={searchInputRef}
+        />
+
+        <CategoryFilter
+          categories={sortedCategories}
+          activeCategoryId={activeCategoryId}
+          onSelectCategory={setActiveCategoryId}
+          allCategoryId={ALL_CATEGORY_ID}
+        />
+      </div>
 
       {visibleDishes.length === 0 ? (
         <div className={styles.emptyState} role="status">
-          <p className={styles.emptyText}>មិនមានម្ហូបក្នុងប្រភេទនេះ</p>
+          {hasActiveSearch ? (
+            <>
+              <p className={styles.emptyText}>មិនមានមុខម្ហូបត្រូវនឹង «{searchQuery.trim()}»</p>
+              <div className={styles.emptyActions}>
+                <button
+                  type="button"
+                  className={styles.resetButton}
+                  onClick={handleClearSearch}
+                >
+                  សម្អាតការស្វែងរក
+                </button>
+                {activeCategoryId !== ALL_CATEGORY_ID ? (
+                  <button
+                    type="button"
+                    className={styles.resetButtonSecondary}
+                    onClick={() => setActiveCategoryId(ALL_CATEGORY_ID)}
+                  >
+                    បង្ហាញប្រភេទទាំងអស់
+                  </button>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <p className={styles.emptyText}>មិនមានម្ហូបក្នុងប្រភេទនេះ</p>
+          )}
         </div>
       ) : (
         <div className={styles.grid}>

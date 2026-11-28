@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T010`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with 82 published dishes (`175-8` hidden), 8 categories, and owner-confirmed dishes for `កញ្ចប់មង្គលការប្រពៃណី` (`pkg-traditional`). Ready for confirmation of the remaining two sample packages (`pkg-special`, `pkg-family`), brand name/logo, raw dish proofreading, and real photography.
+MVP application (`T001`–`T011`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with dish search, sticky Search + Category toolbar, mobile horizontal-snap package cards, 82 published dishes (`175-8` hidden), 8 categories, and confirmed dishes for `កញ្ចប់មង្គលការប្រពៃណី`. Ready for owner confirmation of the remaining two sample packages (`pkg-special`, `pkg-family`), brand name/logo, raw dish proofreading, and real photography.
 
 ## Last session
 
-Completed and verified `T001`–`T010`: full Wedding Chef Menu MVP, subpath `BASE_URL` asset support, GitHub Actions Pages workflow, social link preview thumbnail (`og-thumbnail.webp`), 8-category menu (`អាហារសាមគ្គី`, `ញាំ និងភ្លា`, `ម្ហូបឆា`, `ម្ហូបពិសេស និងដុត/ចំហុយ`, `សម្ល និងស៊ុប`, `ម្ហូបបន្ថែម និងនំ`, `បាយស បាយឆា`, `បង្អែម`), `rice` + `desserts` `.webp` images (`25` WebP files total), and the 8 confirmed dishes for `pkg-traditional`.
+Completed and verified `T001`–`T011`: full Wedding Chef Menu MVP, subpath `BASE_URL` asset support, GitHub Actions Pages workflow, social link preview thumbnail (`og-thumbnail.webp`), 8-category menu, confirmed dishes for `pkg-traditional`, dish search (`SearchInput`), sticky Search + Categories toolbar (with keyboard focus-clearance & 200%-zoom height guards), and mobile `< 640px` horizontal package snap layout.
 
 ## Next steps
 

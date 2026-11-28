@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CATEGORIES } from '../../data/categories';
 import { DISHES } from '../../data/dishes';
 import type { Category, Dish } from '../../types/menu';
@@ -245,5 +245,115 @@ describe('MenuSection', () => {
     expect(screen.getByText('រ៉ូទី')).toBeInTheDocument();
     expect(screen.getByText('បង្កងខ្ទិះនំប៉័ង')).toBeInTheDocument();
     expect(screen.queryByText('175-8')).not.toBeInTheDocument();
+  });
+
+  it('filters dishes via SearchInput with CategoryFilter, handles empty search state, and restores input focus on clear', async () => {
+    const user = userEvent.setup();
+    render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
+
+    const searchInput = screen.getByRole('searchbox', { name: 'ស្វែងរកតាមឈ្មោះម្ហូប' });
+    await user.type(searchInput, 'បង្គារ');
+    expect(screen.getByText('1 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('តុងយ៉ាំបង្គារ')).toBeInTheDocument();
+    expect(screen.queryByText('ប្រហិតស្រួយ')).not.toBeInTheDocument();
+
+    // Clear button next to the input clears query and returns focus to the search input.
+    await user.click(screen.getByRole('button', { name: 'សម្អាតការស្វែងរក' }));
+    expect(searchInput).toHaveValue('');
+    expect(searchInput).toHaveFocus();
+    expect(screen.getByText('5 មុខ')).toBeInTheDocument();
+
+    // Search with no results under ALL hides the category-reset button, showing clear search only.
+    await user.type(searchInput, 'គ្មានមុខម្ហូប');
+    const emptyStatus = screen.getByRole('status');
+    expect(within(emptyStatus).getByText('មិនមានមុខម្ហូបត្រូវនឹង «គ្មានមុខម្ហូប»')).toBeInTheDocument();
+    expect(within(emptyStatus).queryByRole('button', { name: 'បង្ហាញប្រភេទទាំងអស់' })).not.toBeInTheDocument();
+    await user.click(within(emptyStatus).getByRole('button', { name: 'សម្អាតការស្វែងរក' }));
+    expect(searchInput).toHaveValue('');
+    expect(searchInput).toHaveFocus();
+    expect(screen.getByText('5 មុខ')).toBeInTheDocument();
+
+    // Search matching another category while filtered offers «បង្ហាញប្រភេទទាំងអស់» to widen results.
+    await user.click(screen.getByRole('button', { name: 'ម្ហូបបំពង' }));
+    await user.type(searchInput, 'ស៊ុប');
+    expect(screen.getByText('0 មុខ')).toBeInTheDocument();
+    const categoryEmptyStatus = screen.getByRole('status');
+    await user.click(within(categoryEmptyStatus).getByRole('button', { name: 'បង្ហាញប្រភេទទាំងអស់' }));
+    expect(screen.getByRole('button', { name: 'ទាំងអស់' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('1 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('ស៊ុបក្តាម')).toBeInTheDocument();
+  });
+
+  it('syncs --menu-sticky-offset and disables sticky pinning on short viewports or oversized toolbars', () => {
+    const originalInnerHeight = window.innerHeight;
+    let mockControlsHeight = 112;
+
+    const searchInput = () => screen.getByRole('searchbox', { name: 'ស្វែងរកតាមឈ្មោះម្ហូប' });
+    const getStickyEl = () => {
+      let node: HTMLElement | null = searchInput();
+      while (node && !node.hasAttribute('data-sticky')) {
+        node = node.parentElement;
+      }
+      return node;
+    };
+
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.hasAttribute('data-sticky')) {
+          return {
+            width: 375,
+            height: mockControlsHeight,
+            top: 0,
+            left: 0,
+            bottom: mockControlsHeight,
+            right: 375,
+            x: 0,
+            y: 0,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        return {
+          width: 0,
+          height: 0,
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+
+    try {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+      const { unmount } = render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
+
+      const stickyEl = getStickyEl();
+      expect(stickyEl).toHaveAttribute('data-sticky', 'true');
+      expect(document.documentElement.style.getPropertyValue('--menu-sticky-offset')).toBe('124px');
+
+      act(() => {
+        Object.defineProperty(window, 'innerHeight', { configurable: true, value: 400 });
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(stickyEl).toHaveAttribute('data-sticky', 'false');
+      expect(document.documentElement.style.getPropertyValue('--menu-sticky-offset')).toBe('0px');
+
+      act(() => {
+        Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+        mockControlsHeight = 300;
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(stickyEl).toHaveAttribute('data-sticky', 'false');
+      expect(document.documentElement.style.getPropertyValue('--menu-sticky-offset')).toBe('0px');
+
+      unmount();
+      expect(document.documentElement.style.getPropertyValue('--menu-sticky-offset')).toBe('');
+    } finally {
+      rectSpy.mockRestore();
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+    }
   });
 });

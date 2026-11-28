@@ -17,12 +17,36 @@
   font-weight: 700;
   color: var(--color-text-primary);
   line-height: 1.45;
+  scroll-margin-top: var(--space-3);
 }
 
 .count {
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-text-muted);
+}
+
+.stickyControls {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block: 6px 8px;
+  background-color: var(--color-bg-canvas);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.stickyControls[data-sticky='false'] {
+  position: static;
+}
+
+/* Disable sticky pinning on short landscape screens so dish cards stay visible. */
+@media (max-height: 480px) {
+  .stickyControls {
+    position: static;
+  }
 }
 
 .grid {
@@ -43,6 +67,53 @@
   font-size: var(--text-base);
   font-weight: 500;
   color: var(--color-text-muted);
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.resetButton,
+.resetButtonSecondary {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.resetButton {
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.resetButton:hover {
+  background-color: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+
+.resetButtonSecondary {
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+}
+
+.resetButtonSecondary:hover {
+  background-color: var(--color-bg-subtle);
+  border-color: var(--color-accent);
 }
 
 .srOnly {
