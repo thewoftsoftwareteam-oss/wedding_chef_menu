@@ -269,8 +269,12 @@ describe('PackagesSection', () => {
         within(dialogItems[index]).getByText(`${khmerNumbers[index]}. ${name}`),
       ).toBeInTheDocument();
       const thumbImg = within(dialogItems[index]).getByRole('img');
-      expect(thumbImg).toHaveAttribute('src', '/images/fallback.webp');
-      expect(thumbImg).not.toHaveAttribute('srcset');
+      if (name === 'ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)') {
+        expect(thumbImg).toHaveAttribute('src', '/images/dishes/dish-24-480.webp');
+      } else {
+        expect(thumbImg).toHaveAttribute('src', '/images/fallback.webp');
+        expect(thumbImg).not.toHaveAttribute('srcset');
+      }
     });
     expect(within(dialog).getByText('បាយស បាយឆា')).toBeInTheDocument();
     expect(within(dialog).getByText('បង្អែម')).toBeInTheDocument();

@@ -195,10 +195,20 @@ describe('filterDishes helpers', () => {
         uniqueCount += 1;
       }
     }
-    expect(uniqueCount).toBe(0);
-    expect(placeholderCount).toBe(83);
-    expect(publishedPlaceholderCount).toBe(81);
-    expect(placeholderCount).toBe(DISHES.length);
+    expect(uniqueCount).toBe(5);
+    expect(placeholderCount).toBe(78);
+    expect(publishedPlaceholderCount).toBe(76);
+    expect(uniqueCount + placeholderCount).toBe(DISHES.length);
+
+    const photographedIds = ['dish-14', 'dish-24', 'dish-34', 'dish-51', 'dish-73'];
+    expect(DISHES.filter((dish) => dish.image !== '/images/fallback.webp').map((dish) => dish.id)).toEqual(
+      photographedIds,
+    );
+    for (const id of photographedIds) {
+      const dish = DISHES.find((item) => item.id === id);
+      expect(dish?.image).toBe(`/images/dishes/${id}-480.webp`);
+      expect(dish?.image960).toBe(`/images/dishes/${id}-960.webp`);
+    }
 
     expect(filterDishesByCategory(DISHES, 'sides').map((dish) => dish.id)).toEqual([
       'dish-67',
