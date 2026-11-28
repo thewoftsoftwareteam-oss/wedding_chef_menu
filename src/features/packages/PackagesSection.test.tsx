@@ -233,6 +233,12 @@ describe('PackagesSection', () => {
     ];
     const khmerNumbers = ['១', '២', '៣', '៤', '៥', '៦', '៧', '៨'];
 
+    for (const pkgName of ['កញ្ចប់មង្គលការប្រពៃណី', 'កញ្ចប់មង្គលការពិសេស', 'កញ្ចប់ជប់លៀងគ្រួសារ']) {
+      const cardImg = screen.getByAltText(pkgName);
+      expect(cardImg).toHaveAttribute('src', '/images/fallback.webp');
+      expect(cardImg).not.toHaveAttribute('srcset');
+    }
+
     const traditionalList = screen.getByRole('list', {
       name: 'មុខម្ហូបក្នុង កញ្ចប់មង្គលការប្រពៃណី',
     });
@@ -251,6 +257,10 @@ describe('PackagesSection', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('៨ មុខម្ហូប')).toBeInTheDocument();
 
+    const dialogHero = within(dialog).getByAltText('កញ្ចប់មង្គលការប្រពៃណី');
+    expect(dialogHero).toHaveAttribute('src', '/images/fallback.webp');
+    expect(dialogHero).not.toHaveAttribute('srcset');
+
     const dialogList = within(dialog).getByRole('list');
     const dialogItems = within(dialogList).getAllByRole('listitem');
     expect(dialogItems).toHaveLength(8);
@@ -258,6 +268,9 @@ describe('PackagesSection', () => {
       expect(
         within(dialogItems[index]).getByText(`${khmerNumbers[index]}. ${name}`),
       ).toBeInTheDocument();
+      const thumbImg = within(dialogItems[index]).getByRole('img');
+      expect(thumbImg).toHaveAttribute('src', '/images/fallback.webp');
+      expect(thumbImg).not.toHaveAttribute('srcset');
     });
     expect(within(dialog).getByText('បាយស បាយឆា')).toBeInTheDocument();
     expect(within(dialog).getByText('បង្អែម')).toBeInTheDocument();

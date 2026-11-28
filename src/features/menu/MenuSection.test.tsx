@@ -234,28 +234,25 @@ describe('MenuSection', () => {
     expect(screen.getByText('ឆាបិស្ទឹក')).toBeInTheDocument();
     expect(screen.getByText('ម្ជូរព្រៃបង្គារ សាច់មាន់')).toBeInTheDocument();
 
-    const unknownCardImg = screen.getByAltText('សាច់គោទ្រនួច');
-    expect(unknownCardImg).toHaveAttribute('src', '/images/fallback.webp');
-    expect(unknownCardImg).not.toHaveAttribute('srcset');
+    const placeholderDishNames = [
+      'ប្រហិតស្រួយ',
+      'គ្រឿងក្លែមសាមគ្គី',
+      'បាយស + បាយឆា',
+      'បង្អែមលោតឆិត',
+      'បានគាត់ត្រ',
+    ];
+    for (const dishName of placeholderDishNames) {
+      const cardImg = screen.getByAltText(dishName);
+      expect(cardImg).toHaveAttribute('src', '/images/fallback.webp');
+      expect(cardImg).not.toHaveAttribute('srcset');
 
-    const knownCardImg = screen.getByAltText('ប្រហិតស្រួយ');
-    expect(knownCardImg).toHaveAttribute('src', '/images/dishes/appetizers-480.webp');
-    expect(knownCardImg).toHaveAttribute('srcset');
-
-    await user.click(screen.getByRole('button', { name: /ប្រហិតស្រួយ/ }));
-    const knownDialog = screen.getByRole('dialog');
-    expect(within(knownDialog).getByRole('img')).toHaveAttribute(
-      'src',
-      '/images/dishes/appetizers-960.webp',
-    );
-    await user.click(within(knownDialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
-
-    await user.click(screen.getByRole('button', { name: /សាច់គោទ្រនួច/ }));
-    const unknownDialog = screen.getByRole('dialog');
-    const unknownDialogImg = within(unknownDialog).getByRole('img');
-    expect(unknownDialogImg).toHaveAttribute('src', '/images/fallback.webp');
-    expect(unknownDialogImg).not.toHaveAttribute('srcset');
-    await user.click(within(unknownDialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
+      await user.click(screen.getByRole('button', { name: new RegExp(dishName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }));
+      const dialog = screen.getByRole('dialog');
+      const dialogImg = within(dialog).getByRole('img');
+      expect(dialogImg).toHaveAttribute('src', '/images/fallback.webp');
+      expect(dialogImg).not.toHaveAttribute('srcset');
+      await user.click(within(dialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
+    }
 
     await user.click(within(categoryNav).getByRole('button', { name: 'បាយស បាយឆា' }));
     expect(screen.getByText('1 មុខ')).toBeInTheDocument();

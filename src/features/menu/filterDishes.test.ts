@@ -178,32 +178,27 @@ describe('filterDishes helpers', () => {
     expect(DISHES.find((dish) => dish.id === 'dish-22')?.name).toBe('ឆាបិស្ទឹក');
     expect(DISHES.find((dish) => dish.id === 'dish-54')?.name).toBe('ម្ជូរព្រៃបង្គារ សាច់មាន់');
 
-    const placeholderIds = new Set([
-      'dish-08',
-      'dish-11',
-      'dish-39',
-      'dish-63',
-      'dish-64',
-      'dish-66',
-      'dish-74',
-      'dish-75',
-      'dish-extra-khtei',
-    ]);
-    let knownCount = 0;
+    let uniqueCount = 0;
+    let placeholderCount = 0;
+    let publishedPlaceholderCount = 0;
 
     for (const dish of DISHES) {
       expect(categoryIds.has(dish.categoryId)).toBe(true);
       expect(dish.image.endsWith('.webp')).toBe(true);
-      if (placeholderIds.has(dish.id)) {
-        expect(dish.image).toBe('/images/fallback.webp');
+      if (dish.image === '/images/fallback.webp') {
+        placeholderCount += 1;
+        if (dish.isPublished) {
+          publishedPlaceholderCount += 1;
+        }
         expect(dish.image960).toBeUndefined();
       } else {
-        knownCount += 1;
-        expect(dish.image).toBe(`/images/dishes/${dish.categoryId}-480.webp`);
-        expect(dish.image960).toBe(`/images/dishes/${dish.categoryId}-960.webp`);
+        uniqueCount += 1;
       }
     }
-    expect(knownCount).toBe(74);
+    expect(uniqueCount).toBe(0);
+    expect(placeholderCount).toBe(83);
+    expect(publishedPlaceholderCount).toBe(81);
+    expect(placeholderCount).toBe(DISHES.length);
 
     expect(filterDishesByCategory(DISHES, 'sides').map((dish) => dish.id)).toEqual([
       'dish-67',

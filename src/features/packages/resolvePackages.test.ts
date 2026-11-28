@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DISHES } from '../../data/dishes';
-import { WEDDING_PACKAGES } from '../../data/packages';
+import { resolvePackageImages, WEDDING_PACKAGES } from '../../data/packages';
 import type { Dish, WeddingPackage } from '../../types/menu';
 import { resolvePublishedPackages } from './resolvePackages';
 
@@ -80,9 +80,15 @@ describe('resolvePublishedPackages', () => {
     expect(packageIds.size).toBe(WEDDING_PACKAGES.length);
     expect(WEDDING_PACKAGES.length).toBeGreaterThanOrEqual(3);
 
+    expect(resolvePackageImages('pkg-traditional')).toEqual({ image: '/images/fallback.webp' });
+    expect(resolvePackageImages('pkg-traditional', 'unique')).toEqual({
+      image: '/images/packages/pkg-traditional-480.webp',
+      image960: '/images/packages/pkg-traditional-960.webp',
+    });
+
     for (const pkg of WEDDING_PACKAGES) {
-      expect(pkg.image.endsWith('.webp')).toBe(true);
-      expect(pkg.image960?.endsWith('.webp')).toBe(true);
+      expect(pkg.image).toBe('/images/fallback.webp');
+      expect(pkg.image960).toBeUndefined();
       expect(pkg.dishIds.includes('dish-11')).toBe(false);
       expect(pkg.dishIds.includes('dish-75')).toBe(false);
       expect(new Set(pkg.dishIds).size).toBe(pkg.dishIds.length);

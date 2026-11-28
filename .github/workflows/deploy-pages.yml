@@ -34,6 +34,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Verify images
+        run: npm run verify:images
+
       - name: Run tests
         run: npm test
 

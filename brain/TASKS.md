@@ -271,9 +271,9 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 
 ## T013 — Supply unique per-dish photorealistic `.webp` photos for remaining 66 known dishes
 
-- Status: blocked
+- Status: skipped
 - Assignee: none
-- Blocker: `image-generator` quota exhausted (`HTTP 429 RESOURCE_EXHAUSTED`, resets after ~4h 21m from 2026-11-29T01:15+07:00) or awaiting owner kitchen photography.
+- Blocker: Superseded by `T015` per direct user instruction («ធ្វើការដករូបចេញទាំងអស់ ជំនួសដោយរូបតំណាងវិញ ត្រៀមដាក់រូបពិតចូល») to replace all sample/AI food photos with `/images/fallback.webp` pending real owner photography.
 - Scope:
   - Generate or convert unique 4:3 `.webp` pairs (`480x360` and `960x720`) in `public/images/dishes/` for the 66 known published dishes currently sharing category placeholder photos (reusing the 8 existing 1-to-1 food photos cleanly for `dish-02`, `dish-03`, `dish-24`, `dish-29`, `dish-52`, `dish-extra-roti`, `dish-82`, `dish-83` so all 74 known dishes have distinct images).
   - Update `src/data/dishes.ts` to reference unique per-dish `.webp` files and keep unknown dishes on `/images/fallback.webp` until clarified/photographed; expand `filterDishes.test.ts` and `MenuSection.test.tsx` to assert zero duplicate image paths across the 74 known dishes.
@@ -305,6 +305,65 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
   - Headless Chrome across `320`–`1440`px (portrait & landscape) + `200%` text zoom confirms zero horizontal overflow, clean wrapping inside mobile `84%` snap strip and desktop cards/dialogs, and all images loading (`HTTP 200`).
 - Developer report: Updated `spec.md` (§3.8–§3.10, §4, §7 #7–#9, §8 #4), `SelectionBasket` (`{ dishIds, packageIds? }`), `resolvePackages.ts`, `basketLogic.ts` / `basketStorage.ts` / `useSelectionBasket.ts` (backward-compatible legacy JSON load, omit empty `packageIds`, prune stale/unpublished IDs, smart Khmer count labels), `PackageCard` / `PackageDialog` / `PackagesSection` (`រើសឈុតនេះ` / `✓ បានរើសឈុត`, `aria-pressed`, `aria-live="polite"`, zero nested buttons), `Header` / `BasketFloatingButton` / `BasketDialog` (cross-section remove focus safety), `handoffSummary.ts` (`@vannceo`), `pdfSummary.ts` (multi-page package + extra dish PDF «សន្លឹកមុខម្ហូប»), `App.tsx`, and 7 test suites. Verified `typecheck`, `vitest` (`18` files, `64/64` tests), zero CSS gradients, subpath build + Chrome responsive (`320`–`1440`px & `200%` zoom, `84/84` images loaded), and real `pdftoppm` 1-page package-only & 2-page mixed PDF renders.
 - Reviewer verdict: APPROVED (`0` Critical, `0` Major, `0` Minor; verified shared helper reuse, legacy/stale pruning, focus safety across mixed removals, `typecheck`, `vitest` `64/64`, zero CSS gradients, `25` genuine WebP files, subpath Chrome checks across `320`–`1440`px + `200%` zoom, and `pdftoppm` 1-page & 2-page Khmer PDF renders).
+
+## T013a — Phase 0: Per-dish image routing (`photoSource`), 8-dish re-homing, local WebP optimizer/verifier scripts, and CI/test guardrails
+
+- Status: done
+- Assignee: none
+- Scope:
+  - **`src/data/dishes.ts`** (zero edits to any UI component, `MenuSection.tsx`, `filterDishes.ts`, `categories.ts`, `packages.ts`, or `site.ts` per `spec.md` §7 #11):
+    - Replace `usePlaceholder?: boolean` on `CreateDishOptions` with `photoSource?: 'unique' | 'category-temp' | 'placeholder'` (defaulting transitional pending dishes to `'category-temp'` until `T013b`–`T013g` complete; mark `'unique'` for `/images/dishes/${id}-{480,960}.webp`; `'placeholder'` for `/images/fallback.webp` with no `image960`).
+    - Mark the 8 matching dishes as `'unique'`: `dish-02` (`appetizers`), `dish-03` (`salads`), `dish-24` (`stir-fries`), `dish-29` (`specials`), `dish-51` (`soups`), `dish-extra-roti` (`sides`), `dish-82` (`rice`), `dish-83` (`desserts`).
+    - Keep the 7 unknown published dishes (`dish-08`, `dish-39`, `dish-63`, `dish-64`, `dish-66`, `dish-74`, `dish-extra-khtei`) and 2 unpublished dishes (`dish-11`, `dish-75`) as `'placeholder'`; keep the remaining 66 known published dishes as `'category-temp'`.
+  - **`public/images/dishes/`**: copy the 8 existing `.webp` pairs to their exact per-dish filenames (`dish-02-*`, `dish-03-*`, `dish-24-*`, `dish-29-*`, `dish-51-*`, `dish-extra-roti-*`, `dish-82-*`, `dish-83-*` = `16` files) while keeping existing category files intact for the transitional `'category-temp'` entries until `T013g`.
+  - **`scripts/optimize-dish-image.mjs`** & **`scripts/verify-dish-images.mjs`**:
+    - `optimize-dish-image.mjs`: accepts `<input-image> <dish-id>`, uses `python3` (Pillow EXIF transpose + center `4:3` crop) + `cwebp -metadata none` to write `<dish-id>-480.webp` (`480x360`, `<= 60 KB` targeting `<= 45 KB`) & `<dish-id>-960.webp` (`960x720`, `<= 150 KB` targeting `<= 120 KB`), and validates WebP dimensions.
+    - `verify-dish-images.mjs`: loads `src/data/{dishes,packages,site}.ts` using bundled TypeScript CommonJS transpilation, parses `RIFF...WEBP` binary headers & `VP8`/`VP8L`/`VP8X` dimensions natively in Node (`>= 22`, portable across macOS and Ubuntu CI), checks existence, byte budgets (`480w <= 60 KB`, `960w <= 150 KB`, `og-thumbnail` `1200x630`), and enforces zero duplicate image paths or SHA-256 hashes across `'unique'` dishes.
+  - **`package.json`**, **`.github/workflows/deploy-pages.yml`**, **`brain/OWNER_IMAGE_GUIDE.md`**, and **tests (`filterDishes.test.ts`, `MenuSection.test.tsx`)**.
+- Spec reference: `spec.md` §4, §6, §7 (#2, #6, #10–#12), `brain/RULES.md`
+- Acceptance criteria:
+  - `npm run typecheck`, `npm test`, `npm run verify:images`, default `npm run build`, and subpath `/wedding_chef_menu/` build pass cleanly with zero UI component edits; `.github/workflows/deploy-pages.yml` YAML validates cleanly.
+  - All 8 `'unique'` dishes resolve to `/images/dishes/${id}-{480,960}.webp` (`16` genuine `RIFF...WEBP` files with 8 distinct 480w and 8 distinct 960w hashes); `7` unknown + `2` unpublished resolve to `/images/fallback.webp`; `66` transitional dishes stay valid.
+  - `npm run optimize:dish-image` verified end-to-end on a temporary sample image (`480x360`, `960x720`, WebP budgets) and temp artifacts cleaned up afterward.
+  - Headless Chrome under `/wedding_chef_menu/` preview confirms `84/84` rendered images load (`HTTP 200`), `dish-02`/`dish-82`/`dish-83` load per-dish `.webp` & `960w` in `DishDialog`, unknown dishes load `fallback.webp`, and `320`–`1440`px + `200%` zoom passes cleanly.
+- Developer report: Updated `src/data/dishes.ts` (`DishPhotoSource` `'unique' | 'category-temp' | 'placeholder'`, 8 `'unique'`, 9 `'placeholder'` including 7 published unknowns + 2 unpublished, 66 transitional `'category-temp'`), copied 16 re-homed `.webp` files into `public/images/dishes/`, created `scripts/lib/webp.mjs`, `scripts/optimize-dish-image.mjs`, `scripts/verify-dish-images.mjs`, and `brain/OWNER_IMAGE_GUIDE.md`, updated `package.json` & `.github/workflows/deploy-pages.yml` (`verify:images`), and updated `filterDishes.test.ts` + `MenuSection.test.tsx`. Zero UI component files modified. Verified `typecheck`, `vitest` (`18` files, `64/64`), `npm run verify:images` (`37` WebP assets, `8` distinct 480w/960w hashes), YAML validation, end-to-end `optimize:dish-image` test, subpath Chrome preview (`84/84` HTTP 200, `0` overflow across `320`–`1440`px + `200%` zoom), and default `npm run build`.
+- Reviewer verdict: APPROVED (`0` Critical, `0` Major, `0` Minor; verified zero UI component edits, `typecheck`, `vitest` `64/64`, `verify:images`, YAML, native `VP8`/`VP8L`/`VP8X` parser checks, `optimize:dish-image` EXIF+4:3 smoke & invalid-ID rejection, subpath Chrome `84/84` HTTP 200 + `0` overflow across `320`–`1440`px & `200%` zoom).
+
+## T013b — Phase 1: Open-license Wikimedia Commons / CC0 real dish sourcing + authentic Khmer visual specs
+
+- Status: skipped
+- Assignee: none
+- Scope:
+  - Query Wikimedia Commons MediaWiki API (`commons.wikimedia.org/w/api.php`) strictly for verified `CC0` / `Public Domain` (`PD-*`) high-resolution authentic photographs matching `'category-temp'` dishes (rejecting `CC-BY`, `CC-BY-SA`, `NC`, watermarks, text overlays, AI-generated Commons uploads, `< 480px`, and wrong regional lookalikes).
+  - Process accepted raw downloads (from `/tmp`) with `npm run optimize:dish-image -- <raw> <dish-id>`, inspect converted `480x360` & `960x720` `.webp` visually via `read_file`, flip matched dishes to `{ photoSource: 'unique' }` in `src/data/dishes.ts`, and log URL, author, exact license string, dimensions, and SHA-256 hashes in `brain/IMAGE_SOURCES.md`. Leave zero raw scratch files in workspace or `/tmp`.
+  - Author `brain/DISH_VISUAL_SPECS.md` covering authentic Cambodian culinary visuals (ingredients, cuts, broth clarity, herbs, banquet plating/tableware, natural daylight, anti-CGI negatives) for all remaining `'category-temp'` dishes across `T013c`–`T013g`, plus the `3` researched clarification candidates (`dish-08`, `dish-63`, `dish-66`), remaining placeholders (`dish-39`, `dish-64`, `dish-74`, `dish-extra-khtei`), and provisional spelling notes (`dish-46`, `dish-64`) without modifying dish names in `src/data/dishes.ts`.
+  - Update `src/features/menu/filterDishes.test.ts` (and `MenuSection.test.tsx` only if needed for transitional IDs) to match exact updated `'unique'` (`8 + N`), `'category-temp'` (`66 - N`), `'placeholder'` (`9` / `7` published), and `Set.size` uniqueness assertions; zero UI component edits (`spec.md` §7 #11) and zero `image-generator` calls.
+- Spec reference: `spec.md` §3.2, §3.5, §4, §6, §7 (#2, #6, #10–#12), `brain/RULES.md`
+- Acceptance criteria:
+  - Every new `'unique'` dish added in `T013b` is backed by a verified `CC0` or `Public Domain` source in `brain/IMAGE_SOURCES.md` and visually verified via `read_file`; zero `image-generator` calls and zero non-`.webp` assets in the repo.
+  - `brain/DISH_VISUAL_SPECS.md` completely covers every remaining `'category-temp'` dish for `T013c`–`T013g` plus placeholder/spelling notes.
+  - `npm run typecheck`, `npm test`, `npm run verify:images`, default + subpath `/wedding_chef_menu/` builds, and headless Chrome (`84/84` HTTP `200`, `0` overflow across `320`–`1440`px + `200%` zoom) pass cleanly with zero UI component edits.
+- Developer report: Canceled in progress by direct user instruction (`T015`) prioritizing placeholder icons over external/generated images until real owner photography is supplied; `/tmp/t013b` scratch workspace cleaned up.
+- Reviewer verdict: pending
+
+## T015 — Remove all sample dish and package photos, route all items to `/images/fallback.webp`, and keep one-command real-photo readiness
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Delete all `32` `.webp` files in `public/images/dishes/` and all `6` `.webp` files in `public/images/packages/` (removing those empty dirs) while keeping ONLY `public/images/fallback.webp`, `public/images/favicon.webp`, and `public/images/og-thumbnail.webp`.
+  - **`src/data/dishes.ts`**: simplify `DishPhotoSource` to `'unique' | 'placeholder'` (default `'placeholder'`), remove `'category-temp'`, and route all `83/83` dishes (`81` published + `2` unpublished) to `/images/fallback.webp` with `image960: undefined`.
+  - **`src/data/packages.ts`**: add `PackagePhotoSource` (`'unique' | 'placeholder'`, default `'placeholder'`) + `resolvePackageImages`, and route all `3/3` packages (`pkg-traditional`, `pkg-special`, `pkg-family`) to `/images/fallback.webp` with `image960: undefined`.
+  - **`scripts/optimize-dish-image.mjs`**, **`scripts/verify-dish-images.mjs`**, and **`brain/OWNER_IMAGE_GUIDE.md`**: support both `dish-*` (`public/images/dishes/`) and `pkg-*` (`public/images/packages/`), remove `'category-temp'` verifier logic, add strict orphan-file guard in `public/images/`, and update the Khmer guide for adding real photos for dishes and packages.
+  - **Tests (`filterDishes.test.ts`, `MenuSection.test.tsx`, `resolvePackages.test.ts`, `PackagesSection.test.tsx`)**: update seeded-data assertions to `83/83` dish placeholders & `3/3` package placeholders (`/images/fallback.webp`, no `image960`). Zero UI component/CSS edits unless Chrome reveals `fallback.webp` clipping.
+- Spec reference: `spec.md` §3.2, §3.4, §3.5, §4, §5, §6, §7 (#2, #4, #6, #10–#12), `brain/RULES.md`
+- Acceptance criteria:
+  - `public/images/` contains ONLY `fallback.webp`, `favicon.webp`, and `og-thumbnail.webp` (zero `dishes/` or `packages/` sample `.webp` leftovers).
+  - All `83` dishes and `3` packages resolve to `/images/fallback.webp` with `image960 === undefined` while preserving all IDs, names, categories, descriptions, and `isPublished` flags.
+  - `npm run optimize:dish-image` smoke-tested temporarily for both a `dish-*` ID and a `pkg-*` ID (`480x360 <= 60 KB`, `960x720 <= 150 KB`, cleaned afterward); `npm run verify:images` passes and enforces zero orphan files.
+  - `npm run typecheck`, `npm test`, `npm run verify:images`, default + subpath `/wedding_chef_menu/` builds, and headless Chrome (`320`–`1440`px + `200%` zoom, `84/84` `/wedding_chef_menu/images/fallback.webp` HTTP `200`, `0` console/overflow errors, unclipped lotus-platter icon on cards/dialogs, Telegram `@vannceo` & Khmer PDF «សន្លឹកមុខម្ហូប» intact) pass cleanly.
+- Developer report: Deleted all 32 sample dish `.webp` files (`public/images/dishes/`) and 6 sample package `.webp` files (`public/images/packages/`), leaving only `fallback.webp`, `favicon.webp`, and `og-thumbnail.webp` in `public/images/`. Updated `src/data/dishes.ts` (`83/83` `'placeholder'`, removed `'category-temp'`) and `src/data/packages.ts` (`PackagePhotoSource`, `resolvePackageImages`, `3/3` `'placeholder'`). Extended `scripts/optimize-dish-image.mjs` for `dish-*` & `pkg-*`, added shared `validateCatalogImages` + recursive orphan-file guard in `scripts/verify-dish-images.mjs`, updated `brain/OWNER_IMAGE_GUIDE.md`, and updated 4 test suites (`filterDishes.test.ts`, `MenuSection.test.tsx`, `resolvePackages.test.ts`, `PackagesSection.test.tsx`). Zero UI/CSS/component edits. Verified `typecheck`, `vitest` (`18` files, `64/64`), `verify:images`, zero CSS gradients, `optimize:dish-image` smoke (`dish-*` & `pkg-*`) + invalid-ID + orphan failure checks, subpath build + Playwright Chromium (`84/84` `/wedding_chef_menu/images/fallback.webp` `HTTP 200`, `0` overflow across `320`–`1440`px + `200%` zoom, unclipped lotus icon visual screenshot check, Telegram `@vannceo` & `%PDF-` download), and restored default `npm run build`.
+- Reviewer verdict: APPROVED (`0` Critical, `0` Major, `0` Minor; verified 38 sample `.webp` files deleted, zero UI/CSS edits, `83/83` dishes & `3/3` packages routed to `/images/fallback.webp` with identical catalog metadata, `typecheck`, `vitest` `64/64`, `verify:images` with orphan guard, `optimize:dish-image` smoke on `dish-*` & `pkg-*`, subpath build + Chrome `84/84` `HTTP 200`, unclipped lotus icon screenshots across mobile/desktop/basket, and `@vannceo` / `%PDF-` flow).
 
 ## Task template
 
