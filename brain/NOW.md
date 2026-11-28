@@ -1,14 +1,14 @@
 # NOW — current state
 
-**Last updated:** 2026-11-28
+**Last updated:** 2026-11-29
 
 ## Current focus
 
-MVP application (`T001`–`T012`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with 81 published dishes (`ចែយ៉ពពា`, deduplicated `ចាបបំពង`, `ឆាបិស្ទឹក`, `ម្ជូរព្រៃបង្គារ សាច់មាន់`; `dish-11` & `dish-75` hidden), 7 unknown dishes using `/images/fallback.webp` placeholder, dish search, sticky toolbar, and mobile horizontal-snap packages. `T013` (unique per-dish photorealistic `.webp` generation for the remaining 66 known dishes) is blocked until `image-generator` quota resets (~4h 21m from `2026-11-29T01:15+07:00`) or real owner kitchen photos are provided.
+MVP application (`T001`–`T012`, `T014`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with 81 published dishes, dish search, sticky toolbar, mobile horizontal-snap packages, and selecting both wedding food packages (`packageIds`) and individual dishes (`dishIds`) into the basket, `@vannceo` Telegram handoff, and Khmer PDF «សន្លឹកមុខម្ហូប». `T013` (unique per-dish photorealistic `.webp` generation for the remaining 66 known dishes) remains blocked until `image-generator` quota resets (~4h 21m from `2026-11-29T01:15+07:00`) or real owner kitchen photos are provided.
 
 ## Last session
 
-Completed and verified `T001`–`T012` (fixed 4 dish spellings/duplicate and assigned `/images/fallback.webp` to unknown dishes in `T012`); recorded `T013` as `blocked` in `brain/TASKS.md` due to `image-generator` HTTP 429 quota exhaustion.
+Completed, reviewed (`APPROVED`), and verified `T014` (`packageIds` selection on `PackageCard` / `PackageDialog`, synchronized `aria-pressed` / `aria-live`, backward-compatible `localStorage`, smart Khmer counts, combined `@vannceo` Telegram handoff, and multi-page Khmer PDF «សន្លឹកមុខម្ហូប»); kept `T013` marked `blocked` in `brain/TASKS.md`.
 
 ## Next steps
 

@@ -4,14 +4,21 @@ import { Modal } from '../../components/Modal/Modal';
 import type { ShopInfo } from '../../types/menu';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { toKhmerDigits } from '../../utils/khmer';
-import { formatBasketAsText, type BasketDishItem } from './basketLogic';
+import type { ResolvedWeddingPackage } from '../packages/resolvePackages';
+import {
+  formatBasketAsText,
+  formatSelectionCountLabel,
+  type BasketDishItem,
+} from './basketLogic';
 import styles from './BasketDialog.module.css';
 
 type BasketDialogProps = {
   isOpen: boolean;
   items: readonly BasketDishItem[];
+  packages?: readonly ResolvedWeddingPackage[];
   shopInfo: ShopInfo;
   onRemoveDish: (dishId: string) => void;
+  onRemovePackage?: (packageId: string) => void;
   onClearAll: () => void;
   onClose: () => void;
   handoffSlot?: ReactNode;
@@ -25,8 +32,10 @@ type CopyFeedback = {
 export function BasketDialog({
   isOpen,
   items,
+  packages = [],
   shopInfo,
   onRemoveDish,
+  onRemovePackage,
   onClearAll,
   onClose,
   handoffSlot,
@@ -36,8 +45,11 @@ export function BasketDialog({
   const [copyFeedback, setCopyFeedback] = useState<CopyFeedback | null>(null);
   const returnToMenuRef = useRef<HTMLButtonElement>(null);
   const cancelClearRef = useRef<HTMLButtonElement>(null);
-  const itemListRef = useRef<HTMLUListElement>(null);
-  const prevCountRef = useRef(items.length);
+  const selectionListRef = useRef<HTMLDivElement>(null);
+
+  const totalSelectedCount = items.length + packages.length;
+  const isEmpty = totalSelectedCount === 0;
+  const prevCountRef = useRef(totalSelectedCount);
   const pendingRemoveFocusRef = useRef(false);
 
   useEffect(() => {
@@ -45,20 +57,20 @@ export function BasketDialog({
       setIsConfirmingClear(false);
       setCopyFeedback(null);
       pendingRemoveFocusRef.current = false;
-      prevCountRef.current = items.length;
+      prevCountRef.current = totalSelectedCount;
       return;
     }
 
-    if (prevCountRef.current > 0 && items.length === 0) {
+    if (prevCountRef.current > 0 && totalSelectedCount === 0) {
       pendingRemoveFocusRef.current = false;
       setIsConfirmingClear(false);
       returnToMenuRef.current?.focus();
     } else if (pendingRemoveFocusRef.current) {
       pendingRemoveFocusRef.current = false;
-      itemListRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
+      selectionListRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
     }
-    prevCountRef.current = items.length;
-  }, [isOpen, items.length]);
+    prevCountRef.current = totalSelectedCount;
+  }, [isOpen, totalSelectedCount]);
 
   useEffect(() => {
     if (isConfirmingClear) {
@@ -68,10 +80,10 @@ export function BasketDialog({
 
   useEffect(() => {
     setCopyFeedback(null);
-  }, [items]);
+  }, [items, packages]);
 
   async function handleCopyList() {
-    const text = formatBasketAsText(items, shopInfo);
+    const text = formatBasketAsText(items, shopInfo, packages);
     if (!text) {
       return;
     }
@@ -91,10 +103,20 @@ export function BasketDialog({
     onRemoveDish(dishId);
   }
 
+  function handleRemovePackageItem(packageId: string) {
+    if (!onRemovePackage) {
+      return;
+    }
+    pendingRemoveFocusRef.current = true;
+    onRemovePackage(packageId);
+  }
+
   function handleConfirmClear() {
     setIsConfirmingClear(false);
     onClearAll();
   }
+
+  const countLabel = formatSelectionCountLabel(items.length, packages.length);
 
   return (
     <Modal
@@ -102,14 +124,14 @@ export function BasketDialog({
       labelledBy={titleId}
       onClose={onClose}
       size="lg"
-      headerBadge={<span className={styles.countBadge}>{toKhmerDigits(items.length)} មុខ</span>}
+      headerBadge={<span className={styles.countBadge}>{countLabel}</span>}
     >
       <div className={styles.content}>
         <h2 id={titleId} className={styles.title}>
           កន្រ្តកម្ហូបដែលបានរើស
         </h2>
 
-        {items.length === 0 ? (
+        {isEmpty ? (
           <div className={styles.emptyState}>
             <p className={styles.emptyText}>មិនទាន់មានម្ហូបក្នុងកន្រ្តកនៅឡើយទេ</p>
             <button
@@ -127,40 +149,106 @@ export function BasketDialog({
               បញ្ជីនេះរក្សាទុកក្នុងកម្មវិធីរុករកលើឧបករណ៍នេះ សម្រាប់យកទៅពិគ្រោះជាមួយចុងភៅ។
             </p>
 
-            <ul ref={itemListRef} className={styles.itemList}>
-              {items.map((item, index) => (
-                <li key={item.dish.id} className={styles.itemRow}>
-                  <div className={styles.thumbWrap}>
-                    <FallbackImage
-                      className={styles.thumb}
-                      src={item.dish.image}
-                      fallbackSrc={shopInfo.fallbackImage}
-                      sizes="72px"
-                      alt={item.dish.imageAlt}
-                      width={72}
-                      height={54}
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className={styles.itemInfo}>
-                    <span className={styles.itemName}>
-                      {toKhmerDigits(index + 1)}. {item.dish.name}
-                    </span>
-                    {item.categoryName ? (
-                      <span className={styles.itemCategory}>{item.categoryName}</span>
-                    ) : null}
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.removeButton}
-                    onClick={() => handleRemoveItem(item.dish.id)}
-                    aria-label={`ដក ${item.dish.name} ចេញ`}
-                  >
-                    ដកចេញ
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div ref={selectionListRef} className={styles.selectionSections}>
+              {packages.length > 0 ? (
+                <div className={styles.sectionBlock}>
+                  <h3 className={styles.subHeading}>ឈុតម្ហូបរោងការដែលបានរើស</h3>
+                  <ul className={styles.itemList}>
+                    {packages.map((pkg, index) => (
+                      <li key={pkg.id} className={styles.packageRow}>
+                        <div className={styles.packageHeader}>
+                          <div className={styles.thumbWrap}>
+                            <FallbackImage
+                              className={styles.thumb}
+                              src={pkg.image}
+                              fallbackSrc={shopInfo.fallbackImage}
+                              sizes="72px"
+                              alt={pkg.imageAlt}
+                              width={72}
+                              height={54}
+                              loading="lazy"
+                            />
+                          </div>
+                          <div className={styles.itemInfo}>
+                            <span className={styles.itemName}>
+                              {toKhmerDigits(index + 1)}. {pkg.name}
+                            </span>
+                            <span className={styles.packageDishCount}>
+                              {toKhmerDigits(pkg.dishes.length)} មុខក្នុងឈុត
+                            </span>
+                          </div>
+                          {onRemovePackage ? (
+                            <button
+                              type="button"
+                              className={styles.removeButton}
+                              onClick={() => handleRemovePackageItem(pkg.id)}
+                              aria-label={`ដក ${pkg.name} ចេញ`}
+                            >
+                              ដកចេញ
+                            </button>
+                          ) : null}
+                        </div>
+
+                        {pkg.dishes.length > 0 ? (
+                          <ul
+                            className={styles.packageDishTags}
+                            aria-label={`មុខម្ហូបក្នុង ${pkg.name}`}
+                          >
+                            {pkg.dishes.map((dish, dishIdx) => (
+                              <li key={dish.id} className={styles.packageDishTag}>
+                                {toKhmerDigits(dishIdx + 1)}. {dish.name}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {items.length > 0 ? (
+                <div className={styles.sectionBlock}>
+                  {packages.length > 0 ? (
+                    <h3 className={styles.subHeading}>មុខម្ហូបរើសបន្ថែម</h3>
+                  ) : null}
+                  <ul className={styles.itemList}>
+                    {items.map((item, index) => (
+                      <li key={item.dish.id} className={styles.itemRow}>
+                        <div className={styles.thumbWrap}>
+                          <FallbackImage
+                            className={styles.thumb}
+                            src={item.dish.image}
+                            fallbackSrc={shopInfo.fallbackImage}
+                            sizes="72px"
+                            alt={item.dish.imageAlt}
+                            width={72}
+                            height={54}
+                            loading="lazy"
+                          />
+                        </div>
+                        <div className={styles.itemInfo}>
+                          <span className={styles.itemName}>
+                            {toKhmerDigits(index + 1)}. {item.dish.name}
+                          </span>
+                          {item.categoryName ? (
+                            <span className={styles.itemCategory}>{item.categoryName}</span>
+                          ) : null}
+                        </div>
+                        <button
+                          type="button"
+                          className={styles.removeButton}
+                          onClick={() => handleRemoveItem(item.dish.id)}
+                          aria-label={`ដក ${item.dish.name} ចេញ`}
+                        >
+                          ដកចេញ
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
 
             <div className={styles.actions}>
               <button
@@ -189,7 +277,7 @@ export function BasketDialog({
                 aria-label="បញ្ជាក់ការលុបបញ្ជីម្ហូបទាំងមូល"
               >
                 <p className={styles.confirmText}>
-                  តើអ្នកប្រាកដជាចង់លុបម្ហូបទាំងអស់ចេញពីកន្រ្តកមែនទេ?
+                  តើអ្នកប្រាកដជាចង់លុបបញ្ជីទាំងអស់ចេញពីកន្រ្តកមែនទេ?
                 </p>
                 <div className={styles.confirmActions}>
                   <button

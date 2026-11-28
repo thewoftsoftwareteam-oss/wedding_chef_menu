@@ -1,15 +1,28 @@
-import { toKhmerDigits } from '../../utils/khmer';
+import { formatSelectionCountLabel } from './basketLogic';
 import styles from './BasketFloatingButton.module.css';
 
 type BasketFloatingButtonProps = {
-  count: number;
+  count?: number;
+  dishCount?: number;
+  packageCount?: number;
   onOpen: (triggerElement: HTMLButtonElement) => void;
 };
 
-export function BasketFloatingButton({ count, onOpen }: BasketFloatingButtonProps) {
-  if (count <= 0) {
+export function BasketFloatingButton({
+  count,
+  dishCount,
+  packageCount,
+  onOpen,
+}: BasketFloatingButtonProps) {
+  const resolvedDishCount = dishCount ?? count ?? 0;
+  const resolvedPackageCount = packageCount ?? 0;
+  const totalCount = resolvedDishCount + resolvedPackageCount;
+
+  if (totalCount <= 0) {
     return null;
   }
+
+  const countLabel = formatSelectionCountLabel(resolvedDishCount, resolvedPackageCount);
 
   return (
     <div className={styles.wrapper}>
@@ -17,10 +30,10 @@ export function BasketFloatingButton({ count, onOpen }: BasketFloatingButtonProp
         type="button"
         className={styles.button}
         onClick={(event) => onOpen(event.currentTarget)}
-        aria-label={`មើលកន្រ្តកម្ហូប (${toKhmerDigits(count)} មុខ)`}
+        aria-label={`មើលកន្រ្តកម្ហូប (${countLabel})`}
       >
         <span>មើលកន្រ្តក</span>
-        <span className={styles.badge}>{toKhmerDigits(count)} មុខ</span>
+        <span className={styles.badge}>{countLabel}</span>
       </button>
     </div>
   );

@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ShopInfo } from '../../types/menu';
-import { buildHandoffSummary } from './handoffSummary';
+import type { ResolvedWeddingPackage } from '../packages/resolvePackages';
+import { buildHandoffSummary, type HandoffSummary } from './handoffSummary';
 import { canSharePdfFile, PDF_FILENAME, sharePdfFile } from './pdfActions';
 import {
   buildPdfDocumentContent,
+  generateMenuSummaryPdfBlob,
   segmentGraphemes,
   wrapTextLines,
 } from './pdfSummary';
@@ -18,6 +20,35 @@ const SHOP_INFO: ShopInfo = {
   serviceNotes: ['ទទួលធ្វើម្ហូបគ្រប់ពិធី'],
   telegramUsername: 'vannceo',
   fallbackImage: '/images/fallback.webp',
+};
+
+const SAMPLE_PACKAGE: ResolvedWeddingPackage = {
+  id: 'pkg-traditional',
+  name: 'កញ្ចប់មង្គលការប្រពៃណី',
+  image: '/images/packages/traditional-480.webp',
+  imageAlt: 'កញ្ចប់មង្គលការប្រពៃណី',
+  order: 1,
+  isPublished: true,
+  dishes: [
+    {
+      id: 'dish-02',
+      name: 'គ្រឿងក្លែមសាមគ្គី',
+      categoryId: 'appetizers',
+      image: '/images/dishes/appetizers-480.webp',
+      imageAlt: 'គ្រឿងក្លែមសាមគ្គី',
+      order: 2,
+      isPublished: true,
+    },
+    {
+      id: 'dish-78',
+      name: 'ញាំបង្គារជើងមាន់',
+      categoryId: 'salads',
+      image: '/images/dishes/salads-480.webp',
+      imageAlt: 'ញាំបង្គារជើងមាន់',
+      order: 78,
+      isPublished: true,
+    },
+  ],
 };
 
 describe('pdfSummary & pdfActions', () => {
@@ -71,6 +102,8 @@ describe('pdfSummary & pdfActions', () => {
     expect(doc.ownerLine).toContain('កែវ ប៊ុនសុង');
     expect(doc.phonesLine).toContain('092 98 23 00');
     expect(doc.totalLabel).toBe('សរុបមុខម្ហូប៖ ២ មុខ');
+    expect(doc.headerBadgeLabel).toBe('សរុប ២ មុខ');
+    expect(doc.packageRows).toEqual([]);
     expect(doc.inquiryRows).toEqual([
       { label: 'ឈ្មោះភ្ញៀវ', value: 'សុខ ចាន់ដា' },
       { label: 'លេខទំនាក់ទំនង', value: '092 98 23 00' },
@@ -87,6 +120,71 @@ describe('pdfSummary & pdfActions', () => {
     ]);
     expect(doc.disclaimer).toContain('មិនមែនវិក្កយបត្រទូទាត់');
     expect(JSON.stringify(doc)).not.toMatch(/[$៛]|USD|KHR|paid|receipt/i);
+  });
+
+  it('builds PDF content for package-only and mixed package + dish summaries without prices', () => {
+    const pkgOnlySummary = buildHandoffSummary([], {}, SHOP_INFO, [SAMPLE_PACKAGE])!;
+    const pkgOnlyDoc = buildPdfDocumentContent(pkgOnlySummary, SHOP_INFO);
+    expect(pkgOnlyDoc.totalLabel).toBe('សរុប៖ ១ ឈុត');
+    expect(pkgOnlyDoc.headerBadgeLabel).toBe('សរុប ១ ឈុត');
+    expect(pkgOnlyDoc.packageRows).toEqual([
+      {
+        orderLabel: '១.',
+        name: 'កញ្ចប់មង្គលការប្រពៃណី',
+        dishCountLabel: '២ មុខ',
+        dishNames: ['គ្រឿងក្លែមសាមគ្គី', 'ញាំបង្គារជើងមាន់'],
+      },
+    ]);
+    expect(pkgOnlyDoc.dishRows).toEqual([]);
+
+    const mixedSummary = buildHandoffSummary(
+      [
+        {
+          dish: {
+            id: 'dish-01',
+            name: 'ប្រហិតស្រួយ',
+            categoryId: 'appetizers',
+            image: '/images/dishes/appetizers-480.webp',
+            imageAlt: 'ប្រហិតស្រួយ',
+            order: 1,
+            isPublished: true,
+          },
+          categoryName: 'ម្ហូបបំពង និងគ្រឿងក្លែម',
+        },
+      ],
+      {},
+      SHOP_INFO,
+      [SAMPLE_PACKAGE],
+    )!;
+    const mixedDoc = buildPdfDocumentContent(mixedSummary, SHOP_INFO);
+    expect(mixedDoc.totalLabel).toBe('សរុប៖ ១ ឈុត • ១ មុខ');
+    expect(mixedDoc.headerBadgeLabel).toBe('សរុប ១ ឈុត • ១ មុខ');
+    expect(mixedDoc.packageRows).toHaveLength(1);
+    expect(mixedDoc.dishRows).toHaveLength(1);
+    expect(JSON.stringify(mixedDoc)).not.toMatch(/[$៛]|USD|KHR|paid|receipt/i);
+  });
+
+  it('rejects empty selection before PDF generation while permitting package-only summaries past empty guard', async () => {
+    const emptySummary: HandoffSummary = {
+      title: 'សន្លឹកមុខម្ហូប',
+      shopName: SHOP_INFO.shopName,
+      ownerName: SHOP_INFO.ownerName,
+      phones: SHOP_INFO.phones,
+      packages: [],
+      packageCount: 0,
+      dishes: [],
+      totalCount: 0,
+      inquiry: {},
+    };
+    await expect(generateMenuSummaryPdfBlob(emptySummary, SHOP_INFO)).rejects.toThrow(
+      'Cannot generate PDF for an empty selection',
+    );
+
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const pkgOnlySummary = buildHandoffSummary([], {}, SHOP_INFO, [SAMPLE_PACKAGE])!;
+    await expect(generateMenuSummaryPdfBlob(pkgOnlySummary, SHOP_INFO)).rejects.toThrow(
+      'Canvas 2D context is unavailable',
+    );
   });
 
   it('wraps Khmer text cleanly on grapheme boundaries without splitting subscripts mid-cluster', () => {

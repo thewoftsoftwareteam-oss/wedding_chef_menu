@@ -209,4 +209,62 @@ describe('Handoff integration', () => {
       expect(status).not.toHaveTextContent('មិនអាច');
     });
   });
+
+  it('carries package-only and mixed package + dish selections into Telegram @vannceo URL and PDF generation', async () => {
+    const user = userEvent.setup();
+    const pdfSpy = vi
+      .spyOn(pdfSummary, 'generateMenuSummaryPdfBlob')
+      .mockResolvedValue(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+    const downloadSpy = vi.spyOn(pdfActions, 'downloadPdfBlob').mockImplementation(() => {});
+
+    render(<App />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្រ្តក' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ ឈុត)' }));
+
+    const dialog = screen.getByRole('dialog');
+    const telegramLink = within(dialog).getByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' });
+    const pkgOnlyHref = telegramLink.getAttribute('href') ?? '';
+    expect(pkgOnlyHref.startsWith('https://t.me/vannceo?text=')).toBe(true);
+    const pkgOnlyDecoded = decodeURIComponent(pkgOnlyHref.split('?text=')[1]);
+    expect(pkgOnlyDecoded).toContain('១ ឈុត');
+    expect(pkgOnlyDecoded).toContain('កញ្ចប់មង្គលការប្រពៃណី');
+    expect(pkgOnlyDecoded).toContain('បង្អែមលោតឆិត');
+    expect(pkgOnlyDecoded).not.toMatch(/[$៛]|USD|KHR|វិក្កយបត្រ|ទូទាត់/);
+
+    await user.click(within(dialog).getByRole('button', { name: 'ទាញយកសន្លឹកមុខម្ហូប (PDF)' }));
+    await waitFor(() => {
+      expect(pdfSpy).toHaveBeenCalledTimes(1);
+      expect(downloadSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(pdfSpy.mock.calls[0][0].packages).toHaveLength(1);
+    expect(pdfSpy.mock.calls[0][0].dishes).toHaveLength(0);
+
+    await user.keyboard('{Escape}');
+    await user.click(
+      screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្រ្តក' }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ ឈុត • ១ មុខ)' }),
+    );
+
+    const mixedDialog = screen.getByRole('dialog');
+    await user.type(within(mixedDialog).getByLabelText(/ឈ្មោះភ្ញៀវ/), 'សុខ ចាន់ដា');
+    const mixedHref = within(mixedDialog)
+      .getByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' })
+      .getAttribute('href')!;
+    const mixedDecoded = decodeURIComponent(mixedHref.split('?text=')[1]);
+    expect(mixedDecoded).toContain('១ ឈុត • ១ មុខ');
+    expect(mixedDecoded).toContain('ឈ្មោះភ្ញៀវ៖ សុខ ចាន់ដា');
+    expect(mixedDecoded).toContain('កញ្ចប់មង្គលការប្រពៃណី');
+    expect(mixedDecoded).toContain('មុខម្ហូបរើសបន្ថែម');
+    expect(mixedDecoded).toContain('ប្រហិតស្រួយ');
+
+    // EventInquiry stays ephemeral; localStorage stores only IDs
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
+      '{"dishIds":["dish-01"],"packageIds":["pkg-traditional"]}',
+    );
+  });
 });

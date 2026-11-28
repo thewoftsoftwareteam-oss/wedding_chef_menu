@@ -30,6 +30,7 @@ export type WeddingPackage = {
 
 export type SelectionBasket = {
   dishIds: string[];
+  packageIds?: string[];
 };
 
 export type EventInquiry = {

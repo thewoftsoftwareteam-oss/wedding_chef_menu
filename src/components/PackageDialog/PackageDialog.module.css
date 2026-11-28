@@ -48,6 +48,45 @@
   overflow-wrap: break-word;
 }
 
+.actions {
+  padding-block: var(--space-1);
+}
+
+.selectButton {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent-tint);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.45;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.selectButton:hover {
+  background-color: var(--color-bg-subtle);
+}
+
+.selectButtonActive {
+  background-color: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.selectButtonActive:hover {
+  background-color: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+
 .listHeading {
   font-size: var(--text-base);
   font-weight: 700;

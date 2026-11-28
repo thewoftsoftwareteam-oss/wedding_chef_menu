@@ -6,12 +6,20 @@ import styles from './PackageCard.module.css';
 type PackageCardProps = {
   pkg: ResolvedWeddingPackage;
   fallbackImage: string;
+  isSelected?: boolean;
+  onToggleSelect?: (packageId: string) => void;
   onOpenDetail: (pkg: ResolvedWeddingPackage, triggerElement: HTMLButtonElement) => void;
 };
 
-export function PackageCard({ pkg, fallbackImage, onOpenDetail }: PackageCardProps) {
+export function PackageCard({
+  pkg,
+  fallbackImage,
+  isSelected = false,
+  onToggleSelect,
+  onOpenDetail,
+}: PackageCardProps) {
   return (
-    <article className={styles.card}>
+    <article className={`${styles.card} ${isSelected ? styles.cardSelected : ''}`}>
       <div className={styles.media}>
         <FallbackImage
           className={styles.image}
@@ -56,6 +64,22 @@ export function PackageCard({ pkg, fallbackImage, onOpenDetail }: PackageCardPro
           >
             មើលព័ត៌មានកញ្ចប់
           </button>
+
+          {onToggleSelect ? (
+            <button
+              type="button"
+              className={`${styles.selectButton} ${isSelected ? styles.selectButtonActive : ''}`}
+              aria-pressed={isSelected}
+              aria-label={
+                isSelected
+                  ? `ដក ${pkg.name} ចេញពីកន្រ្តក`
+                  : `រើស ${pkg.name} ដាក់ក្នុងកន្រ្តក`
+              }
+              onClick={() => onToggleSelect(pkg.id)}
+            >
+              {isSelected ? '✓ បានរើសឈុត' : 'រើសឈុតនេះ'}
+            </button>
+          ) : null}
         </div>
       </div>
     </article>

@@ -149,4 +149,96 @@ describe('Basket integration', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(headerBtn).toHaveFocus();
   });
+
+  it('supports selecting packages from card and dialog, mixed package + dish persistence, pruning, copy list, and remove focus safety', async () => {
+    const user = userEvent.setup();
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    const { container, unmount } = render(<App />);
+    expect(container.querySelectorAll('article button button')).toHaveLength(0);
+
+    await user.click(
+      screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្រ្តក' }),
+    );
+    expect(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ ឈុត)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'មើលកន្រ្តកម្ហូប (១ ឈុត)' })).toBeInTheDocument();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
+      '{"dishIds":[],"packageIds":["pkg-traditional"]}',
+    );
+
+    // Add a second package via PackageDialog and one individual dish
+    await user.click(
+      screen.getByRole('button', { name: 'មើលព័ត៌មានកញ្ចប់ កញ្ចប់មង្គលការពិសេស' }),
+    );
+    const pkgDialog = screen.getByRole('dialog');
+    await user.click(within(pkgDialog).getByRole('button', { name: 'រើសឈុតនេះដាក់កន្រ្តក' }));
+    await user.keyboard('{Escape}');
+
+    await user.click(
+      screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្រ្តក' }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (២ ឈុត • ១ មុខ)' }),
+    ).toBeInTheDocument();
+
+    // Simulate reload with invalid/unpublished package & dish IDs in localStorage
+    unmount();
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        dishIds: ['dish-01', 'dish-75'],
+        packageIds: ['pkg-traditional', 'pkg-unknown', 'pkg-traditional'],
+      }),
+    );
+
+    render(<App />);
+    expect(
+      screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ ឈុត • ១ មុខ)' }),
+    ).toBeInTheDocument();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
+      '{"dishIds":["dish-01"],"packageIds":["pkg-traditional"]}',
+    );
+
+    // Open BasketDialog and inspect mixed package + dish sections, fallback thumb, and copy text
+    await user.click(screen.getByRole('button', { name: 'មើលកន្រ្តកម្ហូប (១ ឈុត • ១ មុខ)' }));
+    const basketDialog = screen.getByRole('dialog');
+    expect(within(basketDialog).getByText('ឈុតម្ហូបរោងការដែលបានរើស')).toBeInTheDocument();
+    expect(within(basketDialog).getByText('១. កញ្ចប់មង្គលការប្រពៃណី')).toBeInTheDocument();
+    expect(within(basketDialog).getByText('មុខម្ហូបរើសបន្ថែម')).toBeInTheDocument();
+    expect(within(basketDialog).getByText('១. ប្រហិតស្រួយ')).toBeInTheDocument();
+
+    const pkgThumb = within(basketDialog).getByAltText('កញ្ចប់មង្គលការប្រពៃណី');
+    fireEvent.error(pkgThumb);
+    expect(pkgThumb).toHaveAttribute('src', '/images/fallback.webp');
+
+    await user.click(within(basketDialog).getByRole('button', { name: 'ចម្លងបញ្ជីម្ហូប' }));
+    expect(writeTextMock).toHaveBeenCalledTimes(1);
+    const copiedText = writeTextMock.mock.calls[0][0] as string;
+    expect(copiedText).toContain('១ ឈុត • ១ មុខ');
+    expect(copiedText).toContain('កញ្ចប់មង្គលការប្រពៃណី');
+    expect(copiedText).toContain('ញាំបង្គារជើងមាន់');
+    expect(copiedText).toContain('មុខម្ហូបរើសបន្ថែម');
+    expect(copiedText).toContain('ប្រហិតស្រួយ');
+
+    // Removing the package while dish remains focuses remaining dish remove button cleanly
+    await user.click(
+      within(basketDialog).getByRole('button', { name: 'ដក កញ្ចប់មង្គលការប្រពៃណី ចេញ' }),
+    );
+    expect(within(basketDialog).queryByText('ឈុតម្ហូបរោងការដែលបានរើស')).not.toBeInTheDocument();
+    expect(within(basketDialog).queryByText('មុខម្ហូបរើសបន្ថែម')).not.toBeInTheDocument();
+    const remainingRemoveBtn = within(basketDialog).getByRole('button', {
+      name: 'ដក ប្រហិតស្រួយ ចេញ',
+    });
+    expect(remainingRemoveBtn).toHaveFocus();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
+
+    // Removing final dish moves focus to ត្រឡប់ទៅមីនុយ
+    await user.click(remainingRemoveBtn);
+    expect(within(basketDialog).getByRole('button', { name: 'ត្រឡប់ទៅមីនុយ' })).toHaveFocus();
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":[]}');
+  });
 });

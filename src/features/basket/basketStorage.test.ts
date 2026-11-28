@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Dish } from '../../types/menu';
+import type { Dish, WeddingPackage } from '../../types/menu';
 import {
   loadBasketDishIds,
+  loadBasketSelection,
   saveBasketDishIds,
+  saveBasketSelection,
   STORAGE_KEY,
   type StorageLike,
 } from './basketStorage';
@@ -28,6 +30,27 @@ const DISHES: Dish[] = [
   },
 ];
 
+const PACKAGES: WeddingPackage[] = [
+  {
+    id: 'pkg-traditional',
+    name: 'កញ្ចប់មង្គលការប្រពៃណី',
+    image: '/images/packages/traditional-480.webp',
+    imageAlt: 'កញ្ចប់មង្គលការប្រពៃណី',
+    dishIds: ['dish-01'],
+    order: 1,
+    isPublished: true,
+  },
+  {
+    id: 'pkg-hidden',
+    name: 'កញ្ចប់មិនផ្សាយ',
+    image: '/images/packages/family-480.webp',
+    imageAlt: 'កញ្ចប់មិនផ្សាយ',
+    dishIds: ['dish-01'],
+    order: 2,
+    isPublished: false,
+  },
+];
+
 function createMemoryStorage(initial?: Record<string, string>): StorageLike {
   const map = new Map<string, string>(Object.entries(initial ?? {}));
   return {
@@ -42,29 +65,64 @@ function createMemoryStorage(initial?: Record<string, string>): StorageLike {
 }
 
 describe('basketStorage', () => {
-  it('persists only dishIds JSON payload under STORAGE_KEY', () => {
+  it('persists only dishIds JSON payload under STORAGE_KEY when no packages are selected', () => {
     const storage = createMemoryStorage();
     saveBasketDishIds(['dish-01'], storage);
-
     expect(storage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
+
+    saveBasketSelection({ dishIds: ['dish-01'], packageIds: [] }, storage);
+    expect(storage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
+
+    saveBasketSelection({ dishIds: ['dish-01'], packageIds: ['pkg-traditional'] }, storage);
+    expect(storage.getItem(STORAGE_KEY)).toBe(
+      '{"dishIds":["dish-01"],"packageIds":["pkg-traditional"]}',
+    );
   });
 
-  it('prunes stale, duplicate, and unpublished IDs on load and cleans stored payload', () => {
-    const storage = createMemoryStorage({
+  it('loads legacy dishIds payload cleanly and prunes stale, duplicate, unpublished, and extra keys', () => {
+    const legacyStorage = createMemoryStorage({
+      [STORAGE_KEY]: JSON.stringify({ dishIds: ['dish-01'] }),
+    });
+    expect(loadBasketSelection(DISHES, PACKAGES, legacyStorage)).toEqual({
+      dishIds: ['dish-01'],
+      packageIds: [],
+    });
+    expect(legacyStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
+
+    const dirtyStorage = createMemoryStorage({
+      [STORAGE_KEY]: JSON.stringify({
+        dishIds: ['dish-01', 'dish-75', 'missing', 'dish-01'],
+        packageIds: ['pkg-traditional', 'pkg-hidden', 'pkg-traditional', 'missing-pkg'],
+        guestName: 'should-not-remain',
+        contact: '092 98 23 00',
+      }),
+    });
+
+    const loaded = loadBasketSelection(DISHES, PACKAGES, dirtyStorage);
+    expect(loaded).toEqual({
+      dishIds: ['dish-01'],
+      packageIds: ['pkg-traditional'],
+    });
+    expect(dirtyStorage.getItem(STORAGE_KEY)).toBe(
+      '{"dishIds":["dish-01"],"packageIds":["pkg-traditional"]}',
+    );
+
+    const dishOnlyDirtyStorage = createMemoryStorage({
       [STORAGE_KEY]: JSON.stringify({
         dishIds: ['dish-01', 'dish-75', 'missing', 'dish-01'],
         guestName: 'should-not-remain',
       }),
     });
-
-    const loaded = loadBasketDishIds(DISHES, storage);
-    expect(loaded).toEqual(['dish-01']);
-    expect(storage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
+    expect(loadBasketDishIds(DISHES, dishOnlyDirtyStorage)).toEqual(['dish-01']);
+    expect(dishOnlyDirtyStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
   });
 
   it('handles corrupted JSON and throwing storage without throwing', () => {
     const badJsonStorage = createMemoryStorage({ [STORAGE_KEY]: '{broken-json' });
-    expect(loadBasketDishIds(DISHES, badJsonStorage)).toEqual([]);
+    expect(loadBasketSelection(DISHES, PACKAGES, badJsonStorage)).toEqual({
+      dishIds: [],
+      packageIds: [],
+    });
 
     const throwingStorage: StorageLike = {
       getItem: vi.fn(() => {
@@ -76,8 +134,13 @@ describe('basketStorage', () => {
       removeItem: vi.fn(),
     };
 
-    expect(() => loadBasketDishIds(DISHES, throwingStorage)).not.toThrow();
-    expect(loadBasketDishIds(DISHES, throwingStorage)).toEqual([]);
-    expect(() => saveBasketDishIds(['dish-01'], throwingStorage)).not.toThrow();
+    expect(() => loadBasketSelection(DISHES, PACKAGES, throwingStorage)).not.toThrow();
+    expect(loadBasketSelection(DISHES, PACKAGES, throwingStorage)).toEqual({
+      dishIds: [],
+      packageIds: [],
+    });
+    expect(() =>
+      saveBasketSelection({ dishIds: ['dish-01'], packageIds: ['pkg-traditional'] }, throwingStorage),
+    ).not.toThrow();
   });
 });

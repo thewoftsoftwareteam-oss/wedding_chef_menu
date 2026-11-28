@@ -285,6 +285,27 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Developer report: blocked on `image-generator` HTTP 429 quota reset (~4h 21m)
 - Reviewer verdict: pending
 
+## T014 — Enable selecting wedding food packages (`packageIds`) into the basket, Telegram `@vannceo` handoff, and Khmer PDF «សន្លឹកមុខម្ហូប»
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Update `spec.md` (§3.8–§3.9, §4 `SelectionBasket`, §7 #7–#9, §8 #4) so guests can select both published individual dishes (`dishIds`) and published wedding food packages (`packageIds`) into the same browser-local basket with zero prices/checkout.
+  - Extend `SelectionBasket` in `src/types/menu.ts` to `{ dishIds: string[]; packageIds?: string[] }`.
+  - Update `src/features/basket/basketLogic.ts`, `basketStorage.ts`, and `useSelectionBasket.ts` to support package normalization/deduplication, toggling, removal, resolution, smart Khmer count labels (`formatSelectionCountLabel`: `X ឈុត`, `Y មុខ`, `X ឈុត • Y មុខ`), backward-compatible `{ dishIds, packageIds? }` local persistence with stale/unpublished pruning, and extended `formatBasketAsText`.
+  - Add synchronized package selection controls (`រើសឈុតនេះ` / `✓ បានរើសឈុត`) and `aria-live="polite"` announcements in `src/components/PackageCard/`, `src/components/PackageDialog/`, and `src/features/packages/PackagesSection.tsx` without nested buttons or CSS gradients.
+  - Wire package selection into `src/app/App.tsx`, `Header.tsx`, `BasketFloatingButton.tsx`, `BasketDialog.tsx` (with mixed/single section focus preservation and clear-all reset), `src/features/handoff/handoffSummary.ts` (`@vannceo` Telegram URL & package-only support), and `src/features/handoff/pdfSummary.ts` («សន្លឹកមុខម្ហូប» multi-page PDF support for packages + individual dishes).
+  - Add/update unit, integration, rendered PDF (`pdftoppm`), and responsive Chrome (`320`–`1440`px + `200%` zoom) verification.
+- Spec reference: `spec.md` §3.4, §3.8–§3.13, §4, §5, §7 (#4, #6–#9, #14–#16)
+- Acceptance criteria:
+  - `npm run typecheck`, `npm test`, and `npm run build` (plus `VITE_BASE_PATH=/wedding_chef_menu/ VITE_SITE_URL=https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/ npm run build`, restoring default `npm run build` afterward) pass cleanly; zero CSS gradients; zero prices/checkout/payment copy.
+  - Selecting a package from `PackageCard` or `PackageDialog` toggles `packageIds` without duplicates, synchronizes `aria-pressed`, preserves zero nested `<button>` elements, emits polite `aria-live` announcements, and updates smart Khmer counts across `Header`, `BasketFloatingButton`, and `BasketDialog`.
+  - `localStorage` persists `{ dishIds }` or `{ dishIds, packageIds }` only (never `EventInquiry`), loads legacy `{ dishIds }` payloads smoothly, and prunes stale/unpublished `packageIds` & `dishIds`.
+  - Package-only, dish-only, and mixed baskets work across `BasketDialog` (copy list, single remove with focus safety, inline clear-all), Telegram `@vannceo` link, and real `%PDF-` «សន្លឹកមុខម្ហូប.pdf» (verified visually via `pdftoppm` for Khmer shaping and multi-page pagination).
+  - Headless Chrome across `320`–`1440`px (portrait & landscape) + `200%` text zoom confirms zero horizontal overflow, clean wrapping inside mobile `84%` snap strip and desktop cards/dialogs, and all images loading (`HTTP 200`).
+- Developer report: Updated `spec.md` (§3.8–§3.10, §4, §7 #7–#9, §8 #4), `SelectionBasket` (`{ dishIds, packageIds? }`), `resolvePackages.ts`, `basketLogic.ts` / `basketStorage.ts` / `useSelectionBasket.ts` (backward-compatible legacy JSON load, omit empty `packageIds`, prune stale/unpublished IDs, smart Khmer count labels), `PackageCard` / `PackageDialog` / `PackagesSection` (`រើសឈុតនេះ` / `✓ បានរើសឈុត`, `aria-pressed`, `aria-live="polite"`, zero nested buttons), `Header` / `BasketFloatingButton` / `BasketDialog` (cross-section remove focus safety), `handoffSummary.ts` (`@vannceo`), `pdfSummary.ts` (multi-page package + extra dish PDF «សន្លឹកមុខម្ហូប»), `App.tsx`, and 7 test suites. Verified `typecheck`, `vitest` (`18` files, `64/64` tests), zero CSS gradients, subpath build + Chrome responsive (`320`–`1440`px & `200%` zoom, `84/84` images loaded), and real `pdftoppm` 1-page package-only & 2-page mixed PDF renders.
+- Reviewer verdict: APPROVED (`0` Critical, `0` Major, `0` Minor; verified shared helper reuse, legacy/stale pruning, focus safety across mixed removals, `typecheck`, `vitest` `64/64`, zero CSS gradients, `25` genuine WebP files, subpath Chrome checks across `320`–`1440`px + `200%` zoom, and `pdftoppm` 1-page & 2-page Khmer PDF renders).
+
 ## Task template
 
 ```md
@@ -297,5 +318,5 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Acceptance criteria:
   - Observable result
 - Developer report: pending
-- Reviewer verdict: CHANGES REQUESTED — (1) Major: upward `Shift+Tab` scrolls focused dish controls behind `.stickyControls` (`top: 0`) at `375x812`; (2) Major: under `200%` root font zoom, `.stickyControls` inflates to `44%`–`60%` of viewport height (`561px` at `768x1024`, `457px` at `1024x768`, `249px` at `320x568`).
+- Reviewer verdict: pending
 ```

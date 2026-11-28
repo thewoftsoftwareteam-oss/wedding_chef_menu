@@ -1,11 +1,13 @@
 import type { RefObject } from 'react';
+import { formatSelectionCountLabel } from '../../features/basket/basketLogic';
 import type { ShopInfo } from '../../types/menu';
-import { toKhmerDigits } from '../../utils/khmer';
 import styles from './Header.module.css';
 
 type HeaderProps = {
   shopInfo: ShopInfo;
   basketCount?: number;
+  dishCount?: number;
+  packageCount?: number;
   onOpenBasket?: (triggerElement: HTMLButtonElement) => void;
   basketButtonRef?: RefObject<HTMLButtonElement>;
 };
@@ -13,10 +15,15 @@ type HeaderProps = {
 export function Header({
   shopInfo,
   basketCount = 0,
+  dishCount,
+  packageCount,
   onOpenBasket,
   basketButtonRef,
 }: HeaderProps) {
-  const countLabel = toKhmerDigits(basketCount);
+  const resolvedDishCount = dishCount ?? basketCount;
+  const resolvedPackageCount = packageCount ?? 0;
+  const hasSelections = resolvedDishCount + resolvedPackageCount > 0;
+  const countLabel = formatSelectionCountLabel(resolvedDishCount, resolvedPackageCount);
 
   return (
     <header className={styles.header}>
@@ -32,10 +39,10 @@ export function Header({
             ref={basketButtonRef}
             type="button"
             className={`${styles.basketButton} ${
-              basketCount > 0 ? styles.basketButtonActive : ''
+              hasSelections ? styles.basketButtonActive : ''
             }`}
             onClick={(event) => onOpenBasket(event.currentTarget)}
-            aria-label={`បើកកន្រ្តកម្ហូប (${countLabel} មុខ)`}
+            aria-label={`បើកកន្រ្តកម្ហូប (${countLabel})`}
           >
             <span>កន្រ្តកម្ហូប</span>
             <span className={styles.basketBadge}>{countLabel}</span>

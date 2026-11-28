@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { PackageCard } from '../../components/PackageCard/PackageCard';
 import { PackageDialog } from '../../components/PackageDialog/PackageDialog';
 import type { Category, Dish, WeddingPackage } from '../../types/menu';
@@ -15,6 +15,8 @@ type PackagesSectionProps = {
   dishes: readonly Dish[];
   packages: readonly WeddingPackage[];
   fallbackImage?: string;
+  selectedPackageIds?: ReadonlySet<string>;
+  onTogglePackage?: (packageId: string) => void;
 };
 
 export function PackagesSection({
@@ -22,7 +24,10 @@ export function PackagesSection({
   dishes,
   packages,
   fallbackImage = '/images/fallback.webp',
+  selectedPackageIds,
+  onTogglePackage,
 }: PackagesSectionProps) {
+  const [selectionAnnouncement, setSelectionAnnouncement] = useState('');
   const {
     selectedItem: selectedPackage,
     open: handleOpenDetail,
@@ -34,9 +39,33 @@ export function PackagesSection({
     [packages, dishes],
   );
 
+  const packageById = useMemo(
+    () => new Map(resolvedPackages.map((pkg) => [pkg.id, pkg])),
+    [resolvedPackages],
+  );
+
   const categoryNameById = useMemo(
     () => new Map(categories.map((category) => [category.id, category.name])),
     [categories],
+  );
+
+  const handleToggleSelect = useCallback(
+    (packageId: string) => {
+      if (!onTogglePackage) {
+        return;
+      }
+      const pkg = packageById.get(packageId);
+      const willSelect = !selectedPackageIds?.has(packageId);
+      onTogglePackage(packageId);
+      if (pkg) {
+        setSelectionAnnouncement(
+          willSelect
+            ? `បានរើស ${pkg.name} ដាក់ក្នុងកន្រ្តក`
+            : `បានដក ${pkg.name} ចេញពីកន្រ្តក`,
+        );
+      }
+    },
+    [onTogglePackage, packageById, selectedPackageIds],
   );
 
   return (
@@ -47,6 +76,10 @@ export function PackagesSection({
         </h2>
         <p className={styles.count}>{toKhmerDigits(resolvedPackages.length)} កញ្ចប់</p>
       </div>
+
+      <p className={styles.srOnly} aria-live="polite">
+        {selectionAnnouncement}
+      </p>
 
       <div className={styles.mobileHelpers}>
         {resolvedPackages.length > 1 ? (
@@ -68,6 +101,8 @@ export function PackagesSection({
               key={pkg.id}
               pkg={pkg}
               fallbackImage={fallbackImage}
+              isSelected={selectedPackageIds?.has(pkg.id) ?? false}
+              onToggleSelect={onTogglePackage ? handleToggleSelect : undefined}
               onOpenDetail={handleOpenDetail}
             />
           ))}
@@ -78,6 +113,8 @@ export function PackagesSection({
         pkg={selectedPackage}
         categoryNameById={categoryNameById}
         fallbackImage={fallbackImage}
+        isSelected={selectedPackage ? selectedPackageIds?.has(selectedPackage.id) ?? false : false}
+        onToggleSelect={onTogglePackage ? handleToggleSelect : undefined}
         onClose={handleCloseDetail}
       />
     </section>

@@ -23,11 +23,15 @@ export function App() {
   const {
     selectedIdSet,
     resolvedItems,
+    selectedPackageIdSet,
+    resolvedPackages,
     selectedCount,
     toggleDish,
     removeDish,
+    togglePackage,
+    removePackage,
     clearBasket,
-  } = useSelectionBasket(DISHES, CATEGORIES);
+  } = useSelectionBasket(DISHES, CATEGORIES, WEDDING_PACKAGES);
 
   const {
     selectedItem: isBasketOpen,
@@ -36,8 +40,8 @@ export function App() {
   } = useDialogReturnFocus<boolean>(headerBasketButtonRef);
 
   const handoffSummary = useMemo(
-    () => buildHandoffSummary(resolvedItems, inquiry, SITE_INFO),
-    [resolvedItems, inquiry],
+    () => buildHandoffSummary(resolvedItems, inquiry, SITE_INFO, resolvedPackages),
+    [resolvedItems, inquiry, resolvedPackages],
   );
 
   return (
@@ -45,6 +49,8 @@ export function App() {
       <Header
         shopInfo={SITE_INFO}
         basketCount={selectedCount}
+        dishCount={resolvedItems.length}
+        packageCount={resolvedPackages.length}
         onOpenBasket={(trigger) => openBasket(true, trigger)}
         basketButtonRef={headerBasketButtonRef}
       />
@@ -54,6 +60,8 @@ export function App() {
           dishes={DISHES}
           packages={WEDDING_PACKAGES}
           fallbackImage={SITE_INFO.fallbackImage}
+          selectedPackageIds={selectedPackageIdSet}
+          onTogglePackage={togglePackage}
         />
         <MenuSection
           categories={CATEGORIES}
@@ -66,13 +74,17 @@ export function App() {
       <Footer shopInfo={SITE_INFO} extraBottomSpace={selectedCount > 0} />
       <BasketFloatingButton
         count={selectedCount}
+        dishCount={resolvedItems.length}
+        packageCount={resolvedPackages.length}
         onOpen={(trigger) => openBasket(true, trigger)}
       />
       <BasketDialog
         isOpen={Boolean(isBasketOpen)}
         items={resolvedItems}
+        packages={resolvedPackages}
         shopInfo={SITE_INFO}
         onRemoveDish={removeDish}
+        onRemovePackage={removePackage}
         onClearAll={clearBasket}
         onClose={closeBasket}
         handoffSlot={

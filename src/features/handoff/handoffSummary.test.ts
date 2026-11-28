@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ShopInfo } from '../../types/menu';
 import type { BasketDishItem } from '../basket/basketLogic';
+import type { ResolvedWeddingPackage } from '../packages/resolvePackages';
 import { buildHandoffSummary, formatHandoffMessage } from './handoffSummary';
 
 const SHOP_INFO: ShopInfo = {
@@ -42,9 +43,21 @@ const SAMPLE_ITEMS: BasketDishItem[] = [
   },
 ];
 
+const SAMPLE_PACKAGES: ResolvedWeddingPackage[] = [
+  {
+    id: 'pkg-traditional',
+    name: 'កញ្ចប់មង្គលការប្រពៃណី',
+    image: '/images/packages/traditional-480.webp',
+    imageAlt: 'កញ្ចប់មង្គលការប្រពៃណី',
+    order: 1,
+    isPublished: true,
+    dishes: [SAMPLE_ITEMS[0].dish, SAMPLE_ITEMS[1].dish],
+  },
+];
+
 describe('handoffSummary', () => {
-  it('returns null when basket has zero items', () => {
-    expect(buildHandoffSummary([], { guestName: 'សុខ' }, SHOP_INFO)).toBeNull();
+  it('returns null only when basket has zero dishes and zero packages', () => {
+    expect(buildHandoffSummary([], { guestName: 'សុខ' }, SHOP_INFO, [])).toBeNull();
   });
 
   it('trims optional inquiry fields, omits blanks, and builds single-source Khmer message without prices', () => {
@@ -62,6 +75,7 @@ describe('handoffSummary', () => {
 
     expect(summary).not.toBeNull();
     expect(summary?.title).toBe('សន្លឹកមុខម្ហូប');
+    expect(summary?.packageCount).toBe(0);
     expect(summary?.totalCount).toBe(2);
     expect(summary?.inquiry).toEqual({
       guestName: 'ចាន់ ដារ៉ា',
@@ -83,5 +97,32 @@ describe('handoffSummary', () => {
     expect(msg).toContain('១. ប្រហិតស្រួយ (ម្ហូបបំពង និងគ្រឿងក្លែម)');
     expect(msg).toContain('២. ភ្លាបង្គា (ញាំ និងភ្លា)');
     expect(msg).not.toMatch(/[$៛]|USD|KHR|វិក្កយបត្រ|ទូទាត់/);
+  });
+
+  it('builds package-only and mixed package + dish handoff summaries without prices or receipts', () => {
+    const packageOnlySummary = buildHandoffSummary([], {}, SHOP_INFO, SAMPLE_PACKAGES);
+    expect(packageOnlySummary).not.toBeNull();
+    expect(packageOnlySummary?.packageCount).toBe(1);
+    expect(packageOnlySummary?.totalCount).toBe(1);
+
+    const pkgOnlyMsg = formatHandoffMessage(packageOnlySummary!);
+    expect(pkgOnlyMsg).toContain('សរុប ១ ឈុត');
+    expect(pkgOnlyMsg).toContain('ឈុតម្ហូបរោងការដែលបានរើស៖');
+    expect(pkgOnlyMsg).toContain('១. កញ្ចប់មង្គលការប្រពៃណី (២ មុខ)');
+    expect(pkgOnlyMsg).toContain('   - ១. ប្រហិតស្រួយ');
+    expect(pkgOnlyMsg).toContain('   - ២. ភ្លាបង្គា');
+    expect(pkgOnlyMsg).not.toContain('មុខម្ហូបរើសបន្ថែម៖');
+    expect(pkgOnlyMsg).not.toMatch(/[$៛]|USD|KHR|វិក្កយបត្រ|ទូទាត់/);
+
+    const mixedSummary = buildHandoffSummary(SAMPLE_ITEMS, {}, SHOP_INFO, SAMPLE_PACKAGES);
+    expect(mixedSummary?.packageCount).toBe(1);
+    expect(mixedSummary?.totalCount).toBe(3);
+
+    const mixedMsg = formatHandoffMessage(mixedSummary!);
+    expect(mixedMsg).toContain('សរុប ១ ឈុត • ២ មុខ');
+    expect(mixedMsg).toContain('ឈុតម្ហូបរោងការដែលបានរើស៖');
+    expect(mixedMsg).toContain('មុខម្ហូបរើសបន្ថែម៖');
+    expect(mixedMsg).toContain('១. ប្រហិតស្រួយ (ម្ហូបបំពង និងគ្រឿងក្លែម)');
+    expect(mixedMsg).not.toMatch(/[$៛]|USD|KHR|វិក្កយបត្រ|ទូទាត់/);
   });
 });

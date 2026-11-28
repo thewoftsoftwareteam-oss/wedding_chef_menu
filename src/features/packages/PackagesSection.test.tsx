@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES } from '../../data/categories';
 import { DISHES } from '../../data/dishes';
@@ -260,5 +261,73 @@ describe('PackagesSection', () => {
     });
     expect(within(dialog).getByText('បាយស បាយឆា')).toBeInTheDocument();
     expect(within(dialog).getByText('បង្អែម')).toBeInTheDocument();
+  });
+
+  it('synchronizes package selection across PackageCard and PackageDialog without nested buttons and emits aria-live announcements', async () => {
+    const user = userEvent.setup();
+
+    function Harness() {
+      const [selected, setSelected] = useState<string[]>([]);
+      const selectedSet = new Set(selected);
+      const handleToggle = (packageId: string) => {
+        setSelected((current) =>
+          current.includes(packageId)
+            ? current.filter((id) => id !== packageId)
+            : [...current, packageId],
+        );
+      };
+
+      return (
+        <PackagesSection
+          categories={TEST_CATEGORIES}
+          dishes={TEST_DISHES}
+          packages={TEST_PACKAGES}
+          selectedPackageIds={selectedSet}
+          onTogglePackage={handleToggle}
+        />
+      );
+    }
+
+    const { container } = render(<Harness />);
+    expect(container.querySelectorAll('article button button')).toHaveLength(0);
+
+    const selectBtn = screen.getByRole('button', {
+      name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្រ្តក',
+    });
+    expect(selectBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(selectBtn).toHaveTextContent('រើសឈុតនេះ');
+
+    await user.click(selectBtn);
+
+    const selectedBtn = screen.getByRole('button', {
+      name: 'ដក កញ្ចប់មង្គលការប្រពៃណី ចេញពីកន្រ្តក',
+    });
+    expect(selectedBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(selectedBtn).toHaveTextContent('✓ បានរើសឈុត');
+    expect(
+      screen.getByText('បានរើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្រ្តក'),
+    ).toHaveAttribute('aria-live', 'polite');
+
+    await user.click(
+      screen.getByRole('button', { name: 'មើលព័ត៌មានកញ្ចប់ កញ្ចប់មង្គលការប្រពៃណី' }),
+    );
+    const dialog = screen.getByRole('dialog');
+    const dialogToggle = within(dialog).getByRole('button', {
+      name: '✓ បានរើសឈុតក្នុងកន្រ្តក',
+    });
+    expect(dialogToggle).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(dialogToggle);
+    expect(
+      within(dialog).getByRole('button', { name: 'រើសឈុតនេះដាក់កន្រ្តក' }),
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      screen.getByText('បានដក កញ្ចប់មង្គលការប្រពៃណី ចេញពីកន្រ្តក'),
+    ).toHaveAttribute('aria-live', 'polite');
+
+    await user.keyboard('{Escape}');
+    expect(
+      screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្រ្តក' }),
+    ).toHaveAttribute('aria-pressed', 'false');
   });
 });

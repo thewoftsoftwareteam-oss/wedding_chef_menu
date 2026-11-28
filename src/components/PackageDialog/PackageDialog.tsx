@@ -9,6 +9,8 @@ type PackageDialogProps = {
   pkg: ResolvedWeddingPackage | null;
   categoryNameById: ReadonlyMap<string, string>;
   fallbackImage: string;
+  isSelected?: boolean;
+  onToggleSelect?: (packageId: string) => void;
   onClose: () => void;
 };
 
@@ -16,6 +18,8 @@ export function PackageDialog({
   pkg,
   categoryNameById,
   fallbackImage,
+  isSelected = false,
+  onToggleSelect,
   onClose,
 }: PackageDialogProps) {
   const titleId = useId();
@@ -54,6 +58,21 @@ export function PackageDialog({
               {pkg.name}
             </h2>
             {pkg.description ? <p className={styles.description}>{pkg.description}</p> : null}
+
+            {onToggleSelect ? (
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className={`${styles.selectButton} ${
+                    isSelected ? styles.selectButtonActive : ''
+                  }`}
+                  aria-pressed={isSelected}
+                  onClick={() => onToggleSelect(pkg.id)}
+                >
+                  {isSelected ? '✓ បានរើសឈុតក្នុងកន្រ្តក' : 'រើសឈុតនេះដាក់កន្រ្តក'}
+                </button>
+              </div>
+            ) : null}
 
             <h3 className={styles.listHeading}>បញ្ជីមុខម្ហូបក្នុងកញ្ចប់</h3>
 
