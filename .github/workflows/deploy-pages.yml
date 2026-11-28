@@ -40,6 +40,7 @@ jobs:
       - name: Build for GitHub Pages
         env:
           VITE_BASE_PATH: /wedding_chef_menu/
+          VITE_SITE_URL: https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/
         run: npm run build
 
       - name: Setup Pages

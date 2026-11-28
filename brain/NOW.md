@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T006`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/`. Ready for owner confirmation of provisional brand, packages, raw dish entries, and real photography.
+MVP application (`T001`–`T007`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with social link preview metadata (`og-thumbnail.webp`). Ready for owner confirmation of provisional brand, packages, raw dish entries, and real photography.
 
 ## Last session
 
-Completed and verified `T001`–`T006`: full Wedding Chef Menu MVP, subpath `BASE_URL` asset support, GitHub Actions Pages workflow (`.github/workflows/deploy-pages.yml`), push to `thewoftsoftwareteam-oss/wedding_chef_menu`, and live public verification at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` (HTTP 200, 79/79 images loaded, zero console/network errors).
+Completed and verified `T001`–`T007`: full Wedding Chef Menu MVP, subpath `BASE_URL` asset support, GitHub Actions Pages workflow (`.github/workflows/deploy-pages.yml`), social preview thumbnail (`public/images/og-thumbnail.webp`, `1200x630` `.webp`) + Open Graph / Twitter metadata, push to `thewoftsoftwareteam-oss/wedding_chef_menu`, and live public verification at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/`.
 
 ## Next steps
 

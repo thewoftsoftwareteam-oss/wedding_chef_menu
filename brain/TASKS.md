@@ -137,6 +137,24 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Developer report: Added `src/utils/basePath.ts` (`normalizeBasePath`), `src/utils/assetUrl.ts` (`resolvePublicAssetUrl`), `vite.config.ts` (`VITE_BASE_PATH` support), `index.html` (`%BASE_URL%images/favicon.webp`), `FallbackImage` baseUrl resolution, `.github/workflows/deploy-pages.yml` (Pages build & deploy workflow), and 6 new Vitest tests. Verified YAML syntax, `typecheck`, `vitest` (47/47), both `/` and `/wedding_chef_menu/` builds, and headless Chrome at `http://127.0.0.1:4174/wedding_chef_menu/` (79/79 images loaded, HTTP 200 across favicon/fonts/lazy `jspdf`, fallback `/wedding_chef_menu/images/fallback.webp`, zero 404s or console errors).
 - Reviewer verdict: APPROVED (T006 passed; 47/47 tests, YAML check, default & /wedding_chef_menu/ subpath builds, and Chrome subpath preview with 79/79 images, fonts, favicon, and lazy jspdf chunk verified).
 
+## T007 — Social link preview thumbnail and Open Graph / Twitter metadata
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Create genuine `1200x630` optimized `.webp` social preview banner (`public/images/og-thumbnail.webp`) combining solid `#faf8f5`/`#ffffff`/`#9a3412` editorial Khmer title panel (rendered with `Kantumruy Pro` via headless Chrome so Khmer subscripts/vowels shape cleanly, zero gradients) and the generated feast photo `/Users/vanthiev/.gemini/antigravity/brain/ea4038bc-dfc4-494b-ba63-bcf43ea7b7bc/og_thumbnail_1795884582041.jpg`, encoded via `cwebp`.
+  - Add `src/utils/siteMeta.ts` (`DEFAULT_SITE_URL`, `resolveSiteMetaUrls`, `injectSiteMetaPlaceholders`) and wire Vite `transformIndexHtml` in `vite.config.ts` so `dist/index.html` embeds static absolute `https://...` URLs.
+  - Add static `<link rel="canonical">`, Open Graph (`og:type`, `og:locale`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image`, `og:image:type`, `og:image:width`, `og:image:height`, `og:image:alt`), and Twitter Card (`twitter:card`, `twitter:title`, `twitter:description`, `twitter:image`, `twitter:image:alt`) tags in `index.html`.
+  - Pass `VITE_SITE_URL: https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` in `.github/workflows/deploy-pages.yml`.
+  - Add unit/HTML-meta tests in `src/utils/siteMeta.test.ts`.
+- Spec reference: `spec.md` §1, §5, §6, §7 (#12, #13), `brain/RULES.md`
+- Acceptance criteria:
+  - `public/images/og-thumbnail.webp` has `RIFF...WEBP` binary header, exact `1200x630` dimensions, lightweight byte size, zero gradients, and readable Khmer typography verified visually.
+  - `VITE_BASE_PATH=/wedding_chef_menu/ VITE_SITE_URL=https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/ npm run build` produces `dist/index.html` with static absolute `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` and `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/images/og-thumbnail.webp` URLs, zero leftover `%...%` placeholders, and `dist/images/og-thumbnail.webp` serving HTTP 200 under preview.
+  - `npm run typecheck`, `npm test` (existing 47 + `siteMeta.test.ts`), `npm run build`, and `.github/workflows/deploy-pages.yml` YAML validation pass.
+- Developer report: Created `public/images/og-thumbnail.webp` (`1200x630`, `RIFF...WEBP` 77,650 B, zero gradients, `Kantumruy Pro` Khmer text + banquet photo), `src/utils/siteMeta.ts`, `vite.config.ts` (`siteMetaHtmlPlugin`), Open Graph/Twitter/canonical tags in `index.html`, `.github/workflows/deploy-pages.yml` (`VITE_SITE_URL`), and `src/utils/siteMeta.test.ts` (DOMParser meta assertions). Verified `webpinfo`, YAML, `typecheck`, `vitest` (50/50), subpath build & HTTP 200 on `/wedding_chef_menu/images/og-thumbnail.webp`.
+- Reviewer verdict: APPROVED (T007 passed; 50/50 tests, `1200x630` RIFF/WEBP verified visually & structurally, zero gradients, static absolute OG/Twitter/canonical URLs, and subpath HTTP 200 verified).
+
 ## Task template
 
 ```md
@@ -148,6 +166,6 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Spec reference: relevant section of `spec.md`
 - Acceptance criteria:
   - Observable result
-- Developer report: Added `src/utils/basePath.ts` (`normalizeBasePath`), `src/utils/assetUrl.ts` (`resolvePublicAssetUrl`), `vite.config.ts` (`VITE_BASE_PATH` support), `index.html` (`%BASE_URL%images/favicon.webp`), `FallbackImage` baseUrl resolution, `.github/workflows/deploy-pages.yml` (Pages build & deploy workflow), and 6 new Vitest tests. Verified YAML syntax, `typecheck`, `vitest` (47/47), both `/` and `/wedding_chef_menu/` builds, and headless Chrome at `http://127.0.0.1:4174/wedding_chef_menu/` (79/79 images loaded, HTTP 200 across favicon/fonts/lazy `jspdf`, fallback `/wedding_chef_menu/images/fallback.webp`, zero 404s or console errors).
-- Reviewer verdict: APPROVED (T006 passed; 47/47 tests, YAML check, default & /wedding_chef_menu/ subpath builds, and Chrome subpath preview with 79/79 images, fonts, favicon, and lazy jspdf chunk verified).
+- Developer report: pending
+- Reviewer verdict: pending
 ```
