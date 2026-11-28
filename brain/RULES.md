@@ -13,6 +13,8 @@
 
 ## Commits
 
+Commit reviewed changes locally only. Never run `git push`, deploy, or publish unless the user explicitly asks to push for that change.
+
 Never add a `Co-Authored-By: Claude ...` trailer (or any other Claude/Anthropic attribution) to a
 commit message. Commits here carry the human author only.
 

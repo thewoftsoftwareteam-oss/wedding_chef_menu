@@ -12,6 +12,6 @@ Use the imported specification and project brain as the source of truth. The lat
 
 The main Gemini session coordinates implementation because Gemini subagents cannot invoke other subagents. For each feature, have the `coordinator` subagent propose a scoped task and acceptance criteria; record the task in `brain/TASKS.md`; invoke `developer` to implement it; invoke `reviewer` to inspect the result; return findings to `developer` and repeat review if needed. Mark the task done only after review passes. The main session owns the handoffs, user updates, and final result.
 
-Read `brain/TASKS.md` before starting a task. Keep changes inside this project. Do not push, deploy, publish, or send messages to external contacts without the user's authorization. The Telegram handoff feature is for guests to use in the finished website; do not send a Telegram message while developing or testing.
+Read `brain/TASKS.md` before starting a task. Keep changes inside this project. Commit reviewed work locally only; do not push, deploy, publish, or send messages to external contacts unless the user explicitly requests a push for that change. The Telegram handoff feature is for guests to use in the finished website; do not send a Telegram message while developing or testing.
 
 Use Khmer for user-facing product copy and progress reports. Verify responsive layouts and Khmer PDF output on real rendered results when the app exists.

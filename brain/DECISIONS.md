@@ -1,5 +1,9 @@
 # Decision log (newest on top)
 
+## 2026-11-29 — Commit locally only unless the user explicitly requests a push
+- The user instructed us not to push automatically (`កុំទាន់ push code គ្រាន់តែ commit បានហើយ`).
+- After reviewer approval, commit changes locally on `main` only and leave `git push` / deployment until the user explicitly requests a push for that change.
+
 ## 2026-11-28 — Prepare Gemini CLI context and role handoffs
 - `GEMINI.md` imports the project spec and brain; `.gemini/agents/` defines coordinator, developer, and reviewer roles.
 - Gemini subagents cannot invoke one another, so the main session performs the handoffs and updates `brain/TASKS.md`.
