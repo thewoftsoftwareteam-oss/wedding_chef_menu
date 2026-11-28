@@ -10,25 +10,32 @@ type CategorySlug =
   | 'rice'
   | 'desserts';
 
+type CreateDishOptions = {
+  isPublished?: boolean;
+  usePlaceholder?: boolean;
+};
+
 function createDish(
   order: number,
   id: string,
   name: string,
   categoryId: CategorySlug,
-  isPublished = true,
+  options: CreateDishOptions = {},
 ): Dish {
+  const { isPublished = true, usePlaceholder = false } = options;
   return {
     id,
     name,
     categoryId,
-    image: `/images/dishes/${categoryId}-480.webp`,
-    image960: `/images/dishes/${categoryId}-960.webp`,
+    image: usePlaceholder ? '/images/fallback.webp' : `/images/dishes/${categoryId}-480.webp`,
+    ...(usePlaceholder ? {} : { image960: `/images/dishes/${categoryId}-960.webp` }),
     imageAlt: name,
     order,
     isPublished,
   };
 }
 
+// Unknown dishes use /images/fallback.webp pending owner photos or clarification.
 export const DISHES: readonly Dish[] = [
   createDish(1, 'dish-01', 'ប្រហិតស្រួយ', 'appetizers'),
   createDish(2, 'dish-02', 'គ្រឿងក្លែមសាមគ្គី', 'appetizers'),
@@ -37,10 +44,11 @@ export const DISHES: readonly Dish[] = [
   createDish(5, 'dish-05', 'ញាំត្រចៀកកណ្តុរស', 'salads'),
   createDish(6, 'dish-06', 'ញាំមីសួរ', 'salads'),
   createDish(7, 'dish-07', 'ពងទាកូនបំពង', 'appetizers'),
-  createDish(8, 'dish-08', 'សាច់គោទ្រនួច', 'appetizers'),
+  createDish(8, 'dish-08', 'សាច់គោទ្រនួច', 'appetizers', { usePlaceholder: true }),
   createDish(9, 'dish-09', 'គាវបំពង', 'appetizers'),
-  createDish(10, 'dish-10', 'យ៉ព៣', 'appetizers'),
-  createDish(11, 'dish-11', 'ចបំពង', 'appetizers'),
+  createDish(10, 'dish-10', 'ចែយ៉ពពា', 'appetizers'),
+  // OCR duplicate of published dish-12 («ចាបបំពង») kept hidden.
+  createDish(11, 'dish-11', 'ចាបបំពង', 'appetizers', { isPublished: false, usePlaceholder: true }),
   createDish(12, 'dish-12', 'ចាបបំពង', 'appetizers'),
   createDish(13, 'dish-13', 'មាន់ស្ពៃខៀវ', 'specials'),
   createDish(14, 'dish-14', 'បង្គារបំពង', 'appetizers'),
@@ -51,7 +59,7 @@ export const DISHES: readonly Dish[] = [
   createDish(19, 'dish-19', 'មឹកឆាគ្រឿង', 'stir-fries'),
   createDish(20, 'dish-20', 'បង្គារសាំងហ្គាពួ', 'stir-fries'),
   createDish(21, 'dish-21', 'ឆាឡុកឡាក់', 'stir-fries'),
-  createDish(22, 'dish-22', 'ឆាបិស្លឹក', 'stir-fries'),
+  createDish(22, 'dish-22', 'ឆាបិស្ទឹក', 'stir-fries'),
   createDish(23, 'dish-23', 'ឆាផ្សិតស្នៀតពោត', 'stir-fries'),
   createDish(24, 'dish-24', 'ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)', 'stir-fries'),
   createDish(25, 'dish-25', 'ឆាក្ដៅសាច់មាន់', 'stir-fries'),
@@ -68,7 +76,7 @@ export const DISHES: readonly Dish[] = [
   createDish(36, 'dish-36', 'ឆាគ្រឿងក្តាម', 'stir-fries'),
   createDish(37, 'dish-37', 'ស៊ុបក្តាម', 'soups'),
   createDish(38, 'dish-38', 'មាន់បំពងជូរអែម', 'appetizers'),
-  createDish(39, 'dish-39', 'មាន់', 'specials'),
+  createDish(39, 'dish-39', 'មាន់', 'specials', { usePlaceholder: true }),
   createDish(40, 'dish-40', 'ឆាគ្រឿងការីសាច់មាន់', 'stir-fries'),
   createDish(41, 'dish-41', 'ដុតត្រីសាបាក់', 'specials'),
   createDish(42, 'dish-42', 'មឹកបំពង់បំពង', 'appetizers'),
@@ -83,7 +91,7 @@ export const DISHES: readonly Dish[] = [
   createDish(51, 'dish-51', 'តុងយ៉ាំបង្គារ', 'soups'),
   createDish(52, 'dish-52', 'តុងយ៉ាំ', 'soups'),
   createDish(53, 'dish-53', 'តុងយ៉ាំបង្កង', 'soups'),
-  createDish(54, 'dish-54', 'ប្តូរព្រៃបង្គារ សាច់មាន់', 'soups'),
+  createDish(54, 'dish-54', 'ម្ជូរព្រៃបង្គារ សាច់មាន់', 'soups'),
   createDish(55, 'dish-55', 'ម្ជូរថៃសាច់មាន់', 'soups'),
   createDish(56, 'dish-56', 'ម្ជូរស្លឹកត្រមូង ទា មាន់', 'soups'),
   createDish(57, 'dish-57', 'ម្ជូរស្លឹកត្រមូង', 'soups'),
@@ -92,10 +100,10 @@ export const DISHES: readonly Dish[] = [
   createDish(60, 'dish-60', 'ឆ្នាំងភ្លើងគ្រឿងក្នុង', 'soups'),
   createDish(61, 'dish-61', 'ស៊ុបមាន់ខ្មៅ', 'soups'),
   createDish(62, 'dish-62', 'ម្ជូរព្រៃសៀមរាប', 'soups'),
-  createDish(63, 'dish-63', 'ហ៊ូគឹង', 'appetizers'),
-  createDish(64, 'dish-64', 'ក្រូចអាំង', 'specials'),
+  createDish(63, 'dish-63', 'ហ៊ូគឹង', 'appetizers', { usePlaceholder: true }),
+  createDish(64, 'dish-64', 'ក្រូចអាំង', 'specials', { usePlaceholder: true }),
   createDish(65, 'dish-65', 'ម្ជូរទឹកដូង', 'soups'),
-  createDish(66, 'dish-66', 'ភ្លាក្រៅអង្គការ', 'salads'),
+  createDish(66, 'dish-66', 'ភ្លាក្រៅអង្គការ', 'salads', { usePlaceholder: true }),
   createDish(67, 'dish-67', 'ខគោនំប៉័ង', 'sides'),
   createDish(68, 'dish-68', 'ត្រីបឹងកញ្ជែត', 'specials'),
   createDish(69, 'dish-69', 'សម្លរម្ជូរយាវគោពោះគោ', 'soups'),
@@ -103,10 +111,10 @@ export const DISHES: readonly Dish[] = [
   createDish(71, 'dish-71', 'ត្រីជប៉ុនបំពង', 'appetizers'),
   createDish(72, 'dish-72', 'សម្លរម្ជូរយួនសាច់មាន់', 'soups'),
   createDish(73, 'dish-73', 'ទាអាំង', 'specials'),
-  createDish(74, 'dish-74', 'បានគាត់ត្រ', 'sides'),
+  createDish(74, 'dish-74', 'បានគាត់ត្រ', 'sides', { usePlaceholder: true }),
   // Non-dish raw entry from menus/menu_and_services_list.md kept hidden pending owner clarification.
-  createDish(75, 'dish-75', '175-8', 'sides', false),
-  createDish(76, 'dish-extra-khtei', 'ខ្ទី', 'sides'),
+  createDish(75, 'dish-75', '175-8', 'sides', { isPublished: false, usePlaceholder: true }),
+  createDish(76, 'dish-extra-khtei', 'ខ្ទី', 'sides', { usePlaceholder: true }),
   createDish(77, 'dish-extra-roti', 'រ៉ូទី', 'sides'),
   createDish(78, 'dish-78', 'ញាំបង្គារជើងមាន់', 'salads'),
   createDish(79, 'dish-79', 'បង្កងខ្ទិះនំប៉័ង', 'sides'),

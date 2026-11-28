@@ -83,6 +83,7 @@ describe('resolvePublishedPackages', () => {
     for (const pkg of WEDDING_PACKAGES) {
       expect(pkg.image.endsWith('.webp')).toBe(true);
       expect(pkg.image960?.endsWith('.webp')).toBe(true);
+      expect(pkg.dishIds.includes('dish-11')).toBe(false);
       expect(pkg.dishIds.includes('dish-75')).toBe(false);
       expect(new Set(pkg.dishIds).size).toBe(pkg.dishIds.length);
       for (const dishId of pkg.dishIds) {

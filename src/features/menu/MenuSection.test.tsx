@@ -222,8 +222,40 @@ describe('MenuSection', () => {
       'បង្អែម',
     ]);
 
-    expect(screen.getByText('82 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('81 មុខ')).toBeInTheDocument();
     expect(screen.queryByText('175-8')).not.toBeInTheDocument();
+    expect(screen.queryByText('យ៉ព៣')).not.toBeInTheDocument();
+    expect(screen.queryByText('ចបំពង')).not.toBeInTheDocument();
+    expect(screen.queryByText('ឆាបិស្លឹក')).not.toBeInTheDocument();
+    expect(screen.queryByText('ប្តូរព្រៃបង្គារ សាច់មាន់')).not.toBeInTheDocument();
+
+    expect(screen.getByText('ចែយ៉ពពា')).toBeInTheDocument();
+    expect(screen.getAllByText('ចាបបំពង')).toHaveLength(1);
+    expect(screen.getByText('ឆាបិស្ទឹក')).toBeInTheDocument();
+    expect(screen.getByText('ម្ជូរព្រៃបង្គារ សាច់មាន់')).toBeInTheDocument();
+
+    const unknownCardImg = screen.getByAltText('សាច់គោទ្រនួច');
+    expect(unknownCardImg).toHaveAttribute('src', '/images/fallback.webp');
+    expect(unknownCardImg).not.toHaveAttribute('srcset');
+
+    const knownCardImg = screen.getByAltText('ប្រហិតស្រួយ');
+    expect(knownCardImg).toHaveAttribute('src', '/images/dishes/appetizers-480.webp');
+    expect(knownCardImg).toHaveAttribute('srcset');
+
+    await user.click(screen.getByRole('button', { name: /ប្រហិតស្រួយ/ }));
+    const knownDialog = screen.getByRole('dialog');
+    expect(within(knownDialog).getByRole('img')).toHaveAttribute(
+      'src',
+      '/images/dishes/appetizers-960.webp',
+    );
+    await user.click(within(knownDialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
+
+    await user.click(screen.getByRole('button', { name: /សាច់គោទ្រនួច/ }));
+    const unknownDialog = screen.getByRole('dialog');
+    const unknownDialogImg = within(unknownDialog).getByRole('img');
+    expect(unknownDialogImg).toHaveAttribute('src', '/images/fallback.webp');
+    expect(unknownDialogImg).not.toHaveAttribute('srcset');
+    await user.click(within(unknownDialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
 
     await user.click(within(categoryNav).getByRole('button', { name: 'បាយស បាយឆា' }));
     expect(screen.getByText('1 មុខ')).toBeInTheDocument();

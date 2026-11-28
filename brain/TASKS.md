@@ -250,6 +250,41 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Developer report: Updated `spec.md`, created reusable `src/components/SearchInput/` (`fontSize: 1rem`, `>= 44px`, clear button returning focus), added `normalizeSearchQuery` + `filterDishes` in `src/features/menu/filterDishes.ts`, wrapped `SearchInput` + `CategoryFilter` inside `.stickyControls` in `MenuSection`, updated `< 640px` `PackagesSection` to `84%` horizontal snap cards + swipe hint + `#menu-section-heading` quick jump, tightened mobile padding/card ratio (`16/10` `< 640px`), and resolved both Major review findings (`scroll-padding-top: var(--menu-sticky-offset, 0px)` + `ResizeObserver` height/viewport guard `<= 34%`, physical `44px` tap targets, and single-row horizontal chips `< 1280px` keeping `.stickyControls` at `13.9%`–`24.8%` under `200%` zoom and `0` obscured `Shift+Tab` focus states). Verified `typecheck`, `vitest` (56/56), builds, zero gradients, and Chrome `320`–`1440`px + `200%` zoom.
 - Reviewer verdict: APPROVED (re-review verified both sticky focus clearance and 200%-zoom sticky height fixes; 56/56 tests, builds, zero gradients, and Chrome 320–1440px + 200% zoom with 85/85 images and 0 obscured focus states verified).
 
+## T012 — Fix 4 dish spellings/duplicate, assign `fallback.webp` placeholder to unknown dishes, and update tests
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Update `src/data/dishes.ts` (keeping UI components, feature logic, `categories.ts`, `packages.ts`, `site.ts`, and `public/images/*` untouched):
+    - Fix `dish-10` → `ចែយ៉ពពា`, `dish-11` → `ចាបបំពង` (`isPublished: false`, `usePlaceholder: true` as duplicate of published `dish-12` `ចាបបំពង`), `dish-22` → `ឆាបិស្ទឹក`, `dish-54` → `ម្ជូរព្រៃបង្គារ សាច់មាន់`.
+    - Update `createDish(order, id, name, categoryId, options?)` with `{ isPublished?: boolean; usePlaceholder?: boolean }`: when `usePlaceholder: true`, set `image: '/images/fallback.webp'` and omit `image960`; otherwise keep `/images/dishes/${categoryId}-{480,960}.webp`.
+    - Set `usePlaceholder: true` on the 7 unknown published dishes (`dish-08` `សាច់គោទ្រនួច`, `dish-39` `មាន់`, `dish-63` `ហ៊ូគឹង`, `dish-64` `ក្រូចអាំង`, `dish-66` `ភ្លាក្រៅអង្គការ`, `dish-74` `បានគាត់ត្រ`, `dish-extra-khtei` `ខ្ទី`) and 2 unpublished entries (`dish-11`, `dish-75`).
+  - Update `src/features/menu/filterDishes.test.ts`, `src/features/menu/MenuSection.test.tsx`, and `src/features/packages/resolvePackages.test.ts` to assert `83` total / `81` published dishes, zero duplicate published names, the 4 spelling fixes, placeholder assignment on the 7 unknown + 2 unpublished dishes, and `dish-11`/`dish-75` exclusion.
+- Spec reference: `spec.md` §3.2, §3.5, §3.7, §4, §7 (#2, #6, #10–#12)
+- Acceptance criteria:
+  - `npm run typecheck`, `npm test`, and `npm run build` (plus subpath build) pass with zero errors; zero UI component edits (`spec.md` §7 #11).
+  - Public menu displays `81` published dishes (`ចែយ៉ពពា`, single `ចាបបំពង`, `ឆាបិស្ទឹក`, `ម្ជូរព្រៃបង្គារ សាច់មាន់`); `dish-11` & `dish-75` never render.
+  - Unknown dishes render `/images/fallback.webp` (or `/wedding_chef_menu/images/fallback.webp`) without `srcSet`/`960w`; 74 known dishes resolve to valid existing category `.webp` assets.
+  - Headless Chrome verification (`320`–`1440`px + `200%` zoom, subpath preview) confirms `84/84` rendered images load (`HTTP 200`), search finds `ចែយ៉ពពា` / `ឆាបិស្ទឹក` / `ម្ជូរព្រៃបង្គារ`, zero horizontal overflow, and zero CSS gradients.
+- Developer report: Updated only `src/data/dishes.ts`, `src/features/menu/filterDishes.test.ts`, `src/features/menu/MenuSection.test.tsx`, and `src/features/packages/resolvePackages.test.ts` (zero UI/logic/image edits). Fixed 4 spellings (`ចែយ៉ពពា`, `ឆាបិស្ទឹក`, `ម្ជូរព្រៃបង្គារ សាច់មាន់`, deduplicated `dish-11` `ចាបបំពង` as `isPublished: false`), set `usePlaceholder: true` (`/images/fallback.webp`, no `image960`) on the 7 unknown published dishes + 2 unpublished entries (`81` published total), and verified `typecheck`, `vitest` (56/56), default & subpath builds, and Chrome `320`–`1440`px + `200%` zoom (`84/84` images loaded).
+- Reviewer verdict: APPROVED (T012 passed; zero UI code touched, 56/56 tests, subpath/default builds, and Chrome 320–1440px + 200% zoom with 84/84 images and 7 placeholder fallback dishes verified).
+
+## T013 — Supply unique per-dish photorealistic `.webp` photos for remaining 66 known dishes
+
+- Status: blocked
+- Assignee: none
+- Blocker: `image-generator` quota exhausted (`HTTP 429 RESOURCE_EXHAUSTED`, resets after ~4h 21m from 2026-11-29T01:15+07:00) or awaiting owner kitchen photography.
+- Scope:
+  - Generate or convert unique 4:3 `.webp` pairs (`480x360` and `960x720`) in `public/images/dishes/` for the 66 known published dishes currently sharing category placeholder photos (reusing the 8 existing 1-to-1 food photos cleanly for `dish-02`, `dish-03`, `dish-24`, `dish-29`, `dish-52`, `dish-extra-roti`, `dish-82`, `dish-83` so all 74 known dishes have distinct images).
+  - Update `src/data/dishes.ts` to reference unique per-dish `.webp` files and keep unknown dishes on `/images/fallback.webp` until clarified/photographed; expand `filterDishes.test.ts` and `MenuSection.test.tsx` to assert zero duplicate image paths across the 74 known dishes.
+- Spec reference: `spec.md` §3.2, §3.5, §4, §7 (#2, #6, #11, #12)
+- Acceptance criteria:
+  - `npm run typecheck`, `npm test`, and `npm run build` pass with zero UI component edits.
+  - All 74 known published dishes reference unique genuine `RIFF...WEBP` pairs (`480x360` & `960x720`) with distinct content hashes; 7 unknown dishes stay on `/images/fallback.webp`.
+  - Headless Chrome verification (`320`–`1440`px + `200%` zoom, subpath preview) confirms `84/84` rendered images load (`HTTP 200`).
+- Developer report: blocked on `image-generator` HTTP 429 quota reset (~4h 21m)
+- Reviewer verdict: pending
+
 ## Task template
 
 ```md

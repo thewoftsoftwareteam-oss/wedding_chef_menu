@@ -165,17 +165,45 @@ describe('filterDishes helpers', () => {
     expect(DISHES.length).toBe(83);
 
     const published = getPublishedDishes(DISHES);
-    expect(published.length).toBe(82);
-    expect(published.some((dish) => dish.id === 'dish-75' || dish.name === '175-8')).toBe(false);
+    expect(published.length).toBe(81);
+    expect(new Set(published.map((dish) => dish.name)).size).toBe(published.length);
+    expect(
+      published.some((dish) => dish.id === 'dish-11' || dish.id === 'dish-75' || dish.name === '175-8'),
+    ).toBe(false);
+    expect(DISHES.find((dish) => dish.id === 'dish-11')?.isPublished).toBe(false);
     expect(DISHES.find((dish) => dish.id === 'dish-75')?.isPublished).toBe(false);
+
+    expect(DISHES.find((dish) => dish.id === 'dish-10')?.name).toBe('ចែយ៉ពពា');
+    expect(DISHES.find((dish) => dish.id === 'dish-11')?.name).toBe('ចាបបំពង');
+    expect(DISHES.find((dish) => dish.id === 'dish-22')?.name).toBe('ឆាបិស្ទឹក');
+    expect(DISHES.find((dish) => dish.id === 'dish-54')?.name).toBe('ម្ជូរព្រៃបង្គារ សាច់មាន់');
+
+    const placeholderIds = new Set([
+      'dish-08',
+      'dish-11',
+      'dish-39',
+      'dish-63',
+      'dish-64',
+      'dish-66',
+      'dish-74',
+      'dish-75',
+      'dish-extra-khtei',
+    ]);
+    let knownCount = 0;
 
     for (const dish of DISHES) {
       expect(categoryIds.has(dish.categoryId)).toBe(true);
       expect(dish.image.endsWith('.webp')).toBe(true);
-      if (dish.image960) {
-        expect(dish.image960.endsWith('.webp')).toBe(true);
+      if (placeholderIds.has(dish.id)) {
+        expect(dish.image).toBe('/images/fallback.webp');
+        expect(dish.image960).toBeUndefined();
+      } else {
+        knownCount += 1;
+        expect(dish.image).toBe(`/images/dishes/${dish.categoryId}-480.webp`);
+        expect(dish.image960).toBe(`/images/dishes/${dish.categoryId}-960.webp`);
       }
     }
+    expect(knownCount).toBe(74);
 
     expect(filterDishesByCategory(DISHES, 'sides').map((dish) => dish.id)).toEqual([
       'dish-67',

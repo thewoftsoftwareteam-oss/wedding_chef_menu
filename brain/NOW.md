@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T011`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with dish search, sticky Search + Category toolbar, mobile horizontal-snap package cards, 82 published dishes (`175-8` hidden), 8 categories, and confirmed dishes for `កញ្ចប់មង្គលការប្រពៃណី`. Ready for owner confirmation of the remaining two sample packages (`pkg-special`, `pkg-family`), brand name/logo, raw dish proofreading, and real photography.
+MVP application (`T001`–`T012`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with 81 published dishes (`ចែយ៉ពពា`, deduplicated `ចាបបំពង`, `ឆាបិស្ទឹក`, `ម្ជូរព្រៃបង្គារ សាច់មាន់`; `dish-11` & `dish-75` hidden), 7 unknown dishes using `/images/fallback.webp` placeholder, dish search, sticky toolbar, and mobile horizontal-snap packages. `T013` (unique per-dish photorealistic `.webp` generation for the remaining 66 known dishes) is blocked until `image-generator` quota resets (~4h 21m from `2026-11-29T01:15+07:00`) or real owner kitchen photos are provided.
 
 ## Last session
 
-Completed and verified `T001`–`T011`: full Wedding Chef Menu MVP, subpath `BASE_URL` asset support, GitHub Actions Pages workflow, social link preview thumbnail (`og-thumbnail.webp`), 8-category menu, confirmed dishes for `pkg-traditional`, dish search (`SearchInput`), sticky Search + Categories toolbar (with keyboard focus-clearance & 200%-zoom height guards), and mobile `< 640px` horizontal package snap layout.
+Completed and verified `T001`–`T012` (fixed 4 dish spellings/duplicate and assigned `/images/fallback.webp` to unknown dishes in `T012`); recorded `T013` as `blocked` in `brain/TASKS.md` due to `image-generator` HTTP 429 quota exhaustion.
 
 ## Next steps
 
