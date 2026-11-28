@@ -196,7 +196,7 @@ describe('MenuSection', () => {
     expect(closeButton).toHaveFocus();
   });
 
-  it('renders the 7 confirmed categories in order, shows empty states for rice/desserts, and displays remapped dishes', async () => {
+  it('renders the 8 categories in order, shows empty states for rice/desserts, and displays appetizers and sides dishes', async () => {
     const user = userEvent.setup();
     render(
       <MenuSection
@@ -213,10 +213,11 @@ describe('MenuSection', () => {
     expect(chipLabels).toEqual([
       'ទាំងអស់',
       'អាហារសាមគ្គី',
-      'ញាំ ភ្លា',
-      'ដុត ចំហុយ អាំង',
-      'ឆា',
-      'សម្ល ស៊ុប',
+      'ញាំ និងភ្លា',
+      'ម្ហូបឆា',
+      'ម្ហូបពិសេស និងដុត/ចំហុយ',
+      'សម្ល និងស៊ុប',
+      'ម្ហូបបន្ថែម និងនំ',
       'បាយស បាយឆា',
       'បង្អែម',
     ]);
@@ -233,12 +234,15 @@ describe('MenuSection', () => {
     expect(screen.getByText('មិនមានម្ហូបក្នុងប្រភេទនេះ')).toBeInTheDocument();
 
     await user.click(within(categoryNav).getByRole('button', { name: 'អាហារសាមគ្គី' }));
+    expect(screen.getByText('ប្រហិតស្រួយ')).toBeInTheDocument();
+    expect(screen.getByText('គ្រឿងក្លែមសាមគ្គី')).toBeInTheDocument();
+
+    await user.click(within(categoryNav).getByRole('button', { name: 'ម្ហូបបន្ថែម និងនំ' }));
+    expect(screen.getByText('4 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('ខគោនំប៉័ង')).toBeInTheDocument();
     expect(screen.getByText('បានគាត់ត្រ')).toBeInTheDocument();
     expect(screen.getByText('ខ្ទី')).toBeInTheDocument();
     expect(screen.getByText('រ៉ូទី')).toBeInTheDocument();
     expect(screen.queryByText('175-8')).not.toBeInTheDocument();
-
-    await user.click(within(categoryNav).getByRole('button', { name: 'សម្ល ស៊ុប' }));
-    expect(screen.getByText('ខគោនំប៉័ង')).toBeInTheDocument();
   });
 });

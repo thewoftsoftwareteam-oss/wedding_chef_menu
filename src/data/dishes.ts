@@ -3,9 +3,10 @@ import type { Dish } from '../types/menu';
 type CategorySlug =
   | 'appetizers'
   | 'salads'
-  | 'specials'
   | 'stir-fries'
+  | 'specials'
   | 'soups'
+  | 'sides'
   | 'rice'
   | 'desserts';
 
@@ -95,18 +96,16 @@ export const DISHES: readonly Dish[] = [
   createDish(64, 'dish-64', 'ក្រូចអាំង', 'specials'),
   createDish(65, 'dish-65', 'ម្ជូរទឹកដូង', 'soups'),
   createDish(66, 'dish-66', 'ភ្លាក្រៅអង្គការ', 'salads'),
-  // Provisional category assignment from former `sides` pending owner confirmation.
-  createDish(67, 'dish-67', 'ខគោនំប៉័ង', 'soups'),
+  createDish(67, 'dish-67', 'ខគោនំប៉័ង', 'sides'),
   createDish(68, 'dish-68', 'ត្រីបឹងកញ្ជែត', 'specials'),
   createDish(69, 'dish-69', 'សម្លរម្ជូរយាវគោពោះគោ', 'soups'),
   createDish(70, 'dish-70', 'ម៉ាំឆៅពោះតាន់', 'salads'),
   createDish(71, 'dish-71', 'ត្រីជប៉ុនបំពង', 'appetizers'),
   createDish(72, 'dish-72', 'សម្លរម្ជូរយួនសាច់មាន់', 'soups'),
   createDish(73, 'dish-73', 'ទាអាំង', 'specials'),
-  // Provisional category assignments from former `sides` pending owner confirmation.
-  createDish(74, 'dish-74', 'បានគាត់ត្រ', 'appetizers'),
+  createDish(74, 'dish-74', 'បានគាត់ត្រ', 'sides'),
   // Non-dish raw entry from menus/menu_and_services_list.md kept hidden pending owner clarification.
-  createDish(75, 'dish-75', '175-8', 'appetizers', false),
-  createDish(76, 'dish-extra-khtei', 'ខ្ទី', 'appetizers'),
-  createDish(77, 'dish-extra-roti', 'រ៉ូទី', 'appetizers'),
+  createDish(75, 'dish-75', '175-8', 'sides', false),
+  createDish(76, 'dish-extra-khtei', 'ខ្ទី', 'sides'),
+  createDish(77, 'dish-extra-roti', 'រ៉ូទី', 'sides'),
 ];

@@ -181,6 +181,33 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Developer report: Updated only `src/data/categories.ts`, `src/data/dishes.ts`, `src/features/menu/filterDishes.test.ts`, and `src/features/menu/MenuSection.test.tsx`. Set the 7 exact owner categories in order (`1`–`7`), remapped former `sides` dishes (`dish-67` → `soups`, `dish-74`/`dish-75`/`dish-extra-khtei`/`dish-extra-roti` → `appetizers`, keeping `175-8` unpublished), and verified `typecheck`, `vitest` (51/51), default & subpath builds, and Chrome `320`–`1440`px + `200%` zoom (`79/79` images loaded, empty states for `បាយស បាយឆា` and `បង្អែម`).
 - Reviewer verdict: APPROVED (T008 passed; zero UI code touched, 51/51 tests, default & /wedding_chef_menu/ builds, and Chrome 320–1440px + 200% zoom with 79/79 images and empty states verified).
 
+## T009 — Restore original 6 categories (renaming `appetizers` to `អាហារសាមគ្គី`), keep `បាយស បាយឆា` and `បង្អែម` empty, and update integrity/UI tests
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Update `src/data/categories.ts` to the user-confirmed 8 categories in exact order `1`–`8`:
+    1. `appetizers` → `អាហារសាមគ្គី` (`order: 1`)
+    2. `salads` → `ញាំ និងភ្លា` (`order: 2`)
+    3. `stir-fries` → `ម្ហូបឆា` (`order: 3`)
+    4. `specials` → `ម្ហូបពិសេស និងដុត/ចំហុយ` (`order: 4`)
+    5. `soups` → `សម្ល និងស៊ុប` (`order: 5`)
+    6. `sides` → `ម្ហូបបន្ថែម និងនំ` (`order: 6`)
+    7. `rice` → `បាយស បាយឆា` (`order: 7`, empty pending owner dishes)
+    8. `desserts` → `បង្អែម` (`order: 8`, empty pending owner dishes)
+  - Update `src/data/dishes.ts`: restore `'sides'` in `CategorySlug` (`'appetizers' | 'salads' | 'stir-fries' | 'specials' | 'soups' | 'sides' | 'rice' | 'desserts'`) and restore `dish-67` (`ខគោនំប៉័ង`), `dish-74` (`បានគាត់ត្រ`), `dish-75` (`175-8`, `isPublished: false`), `dish-extra-khtei` (`ខ្ទី`), and `dish-extra-roti` (`រ៉ូទី`) back to `'sides'`.
+  - Update `src/features/menu/filterDishes.test.ts` and `src/features/menu/MenuSection.test.tsx` to match the 8-category structure, restored `sides` dishes, and empty states for `បាយស បាយឆា` and `បង្អែម`.
+  - Keep `src/components/*`, `MenuSection.tsx`, `filterDishes.ts`, `packages.ts`, `site.ts`, and `public/images/*` untouched (`spec.md` §7 #11).
+- Spec reference: `spec.md` §3.3, §3.7, §4, §5, §7 (#2, #3, #6, #10, #11)
+- Acceptance criteria:
+  - `npm run typecheck`, `npm test`, and `npm run build` (plus subpath build) pass with zero errors.
+  - Only `src/data/categories.ts`, `src/data/dishes.ts`, `src/features/menu/filterDishes.test.ts`, and `src/features/menu/MenuSection.test.tsx` change.
+  - Category filter renders «ទាំងអស់» + the 8 exact categories in order `1`–`8`.
+  - All 76 published dishes (`dish-75` hidden) map cleanly; `sides` renders its 4 published dishes (`pkg-family` shows `ខគោនំប៉័ង` as `ម្ហូបបន្ថែម និងនំ`); `បាយស បាយឆា` and `បង្អែម` show `0 មុខ` and «មិនមានម្ហូបក្នុងប្រភេទនេះ».
+  - Headless Chrome verification across `320`, `375`, `768`, `1024`, `1440`px + `200%` zoom passes with zero horizontal page overflow and `79/79` loaded `.webp` images.
+- Developer report: Updated only `src/data/categories.ts`, `src/data/dishes.ts`, `src/features/menu/filterDishes.test.ts`, and `src/features/menu/MenuSection.test.tsx`. Restored original 6 categories (`appetizers` renamed to `អាហារសាមគ្គី`) plus `បាយស បាយឆា` (`order: 7`) and `បង្អែម` (`order: 8`), restored `sides` on `dish-67`/`dish-74`/`dish-75`/`dish-extra-khtei`/`dish-extra-roti` (`175-8` hidden), and verified `typecheck`, `vitest` (51/51), default & subpath builds, and Chrome `320`–`1440`px + `200%` zoom (`79/79` loaded images).
+- Reviewer verdict: APPROVED (T009 passed; zero UI code touched, 51/51 tests, default & /wedding_chef_menu/ builds, and Chrome 320–1440px + 200% zoom with 79/79 loaded images and restored `sides` verified).
+
 ## Task template
 
 ```md

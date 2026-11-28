@@ -87,17 +87,17 @@ describe('filterDishes helpers', () => {
   it('validates seeded menu integrity and hides 175-8', () => {
     expect(getPublishedCategories(CATEGORIES)).toEqual([
       { id: 'appetizers', name: 'អាហារសាមគ្គី', order: 1 },
-      { id: 'salads', name: 'ញាំ ភ្លា', order: 2 },
-      { id: 'specials', name: 'ដុត ចំហុយ អាំង', order: 3 },
-      { id: 'stir-fries', name: 'ឆា', order: 4 },
-      { id: 'soups', name: 'សម្ល ស៊ុប', order: 5 },
-      { id: 'rice', name: 'បាយស បាយឆា', order: 6 },
-      { id: 'desserts', name: 'បង្អែម', order: 7 },
+      { id: 'salads', name: 'ញាំ និងភ្លា', order: 2 },
+      { id: 'stir-fries', name: 'ម្ហូបឆា', order: 3 },
+      { id: 'specials', name: 'ម្ហូបពិសេស និងដុត/ចំហុយ', order: 4 },
+      { id: 'soups', name: 'សម្ល និងស៊ុប', order: 5 },
+      { id: 'sides', name: 'ម្ហូបបន្ថែម និងនំ', order: 6 },
+      { id: 'rice', name: 'បាយស បាយឆា', order: 7 },
+      { id: 'desserts', name: 'បង្អែម', order: 8 },
     ]);
 
     const categoryIds = new Set(CATEGORIES.map((category) => category.id));
     expect(categoryIds.size).toBe(CATEGORIES.length);
-    expect(categoryIds.has('sides')).toBe(false);
 
     const dishIds = new Set(DISHES.map((dish) => dish.id));
     expect(dishIds.size).toBe(DISHES.length);
@@ -109,19 +109,22 @@ describe('filterDishes helpers', () => {
     expect(DISHES.find((dish) => dish.id === 'dish-75')?.isPublished).toBe(false);
 
     for (const dish of DISHES) {
-      expect(dish.categoryId).not.toBe('sides');
       expect(categoryIds.has(dish.categoryId)).toBe(true);
       expect(dish.image.endsWith('.webp')).toBe(true);
-      expect(dish.image.includes('sides')).toBe(false);
       if (dish.image960) {
         expect(dish.image960.endsWith('.webp')).toBe(true);
-        expect(dish.image960.includes('sides')).toBe(false);
       }
     }
 
+    expect(filterDishesByCategory(DISHES, 'sides').map((dish) => dish.id)).toEqual([
+      'dish-67',
+      'dish-74',
+      'dish-extra-khtei',
+      'dish-extra-roti',
+    ]);
     expect(filterDishesByCategory(DISHES, 'rice')).toEqual([]);
     expect(filterDishesByCategory(DISHES, 'desserts')).toEqual([]);
-    for (const categoryId of ['appetizers', 'salads', 'specials', 'stir-fries', 'soups']) {
+    for (const categoryId of ['appetizers', 'salads', 'stir-fries', 'specials', 'soups', 'sides']) {
       expect(filterDishesByCategory(DISHES, categoryId).length).toBeGreaterThan(0);
     }
   });
