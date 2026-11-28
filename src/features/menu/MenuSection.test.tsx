@@ -196,7 +196,7 @@ describe('MenuSection', () => {
     expect(closeButton).toHaveFocus();
   });
 
-  it('renders the 8 categories in order, shows empty states for rice/desserts, and displays appetizers and sides dishes', async () => {
+  it('renders the 8 categories in order, shows seeded rice/desserts/sides dishes, and keeps 175-8 hidden', async () => {
     const user = userEvent.setup();
     render(
       <MenuSection
@@ -222,27 +222,28 @@ describe('MenuSection', () => {
       'បង្អែម',
     ]);
 
-    expect(screen.getByText('76 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('82 មុខ')).toBeInTheDocument();
     expect(screen.queryByText('175-8')).not.toBeInTheDocument();
 
     await user.click(within(categoryNav).getByRole('button', { name: 'បាយស បាយឆា' }));
-    expect(screen.getByText('0 មុខ')).toBeInTheDocument();
-    expect(screen.getByText('មិនមានម្ហូបក្នុងប្រភេទនេះ')).toBeInTheDocument();
+    expect(screen.getByText('1 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('បាយស + បាយឆា')).toBeInTheDocument();
 
     await user.click(within(categoryNav).getByRole('button', { name: 'បង្អែម' }));
-    expect(screen.getByText('0 មុខ')).toBeInTheDocument();
-    expect(screen.getByText('មិនមានម្ហូបក្នុងប្រភេទនេះ')).toBeInTheDocument();
+    expect(screen.getByText('1 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('បង្អែមលោតឆិត')).toBeInTheDocument();
 
     await user.click(within(categoryNav).getByRole('button', { name: 'អាហារសាមគ្គី' }));
     expect(screen.getByText('ប្រហិតស្រួយ')).toBeInTheDocument();
     expect(screen.getByText('គ្រឿងក្លែមសាមគ្គី')).toBeInTheDocument();
 
     await user.click(within(categoryNav).getByRole('button', { name: 'ម្ហូបបន្ថែម និងនំ' }));
-    expect(screen.getByText('4 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('5 មុខ')).toBeInTheDocument();
     expect(screen.getByText('ខគោនំប៉័ង')).toBeInTheDocument();
     expect(screen.getByText('បានគាត់ត្រ')).toBeInTheDocument();
     expect(screen.getByText('ខ្ទី')).toBeInTheDocument();
     expect(screen.getByText('រ៉ូទី')).toBeInTheDocument();
+    expect(screen.getByText('បង្កងខ្ទិះនំប៉័ង')).toBeInTheDocument();
     expect(screen.queryByText('175-8')).not.toBeInTheDocument();
   });
 });

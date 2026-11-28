@@ -108,4 +108,10 @@ export const DISHES: readonly Dish[] = [
   createDish(75, 'dish-75', '175-8', 'sides', false),
   createDish(76, 'dish-extra-khtei', 'ខ្ទី', 'sides'),
   createDish(77, 'dish-extra-roti', 'រ៉ូទី', 'sides'),
+  createDish(78, 'dish-78', 'ញាំបង្គារជើងមាន់', 'salads'),
+  createDish(79, 'dish-79', 'បង្កងខ្ទិះនំប៉័ង', 'sides'),
+  createDish(80, 'dish-80', 'ត្រីតុកែចំហុយទឹកស៊ីអ៉ីវ', 'specials'),
+  createDish(81, 'dish-81', 'សម្លម្ជូរពងត្រី + ត្រីឆ្អើរ', 'soups'),
+  createDish(82, 'dish-82', 'បាយស + បាយឆា', 'rice'),
+  createDish(83, 'dish-83', 'បង្អែមលោតឆិត', 'desserts'),
 ];

@@ -95,5 +95,28 @@ describe('resolvePublishedPackages', () => {
     for (let i = 0; i < resolved.length; i++) {
       expect(resolved[i].dishes.length).toBe(WEDDING_PACKAGES[i].dishIds.length);
     }
+
+    const traditional = resolved.find((pkg) => pkg.id === 'pkg-traditional');
+    expect(traditional).toBeDefined();
+    expect(traditional?.dishes.map((dish) => dish.id)).toEqual([
+      'dish-02',
+      'dish-78',
+      'dish-79',
+      'dish-24',
+      'dish-80',
+      'dish-81',
+      'dish-82',
+      'dish-83',
+    ]);
+    expect(traditional?.dishes.map((dish) => dish.name)).toEqual([
+      'គ្រឿងក្លែមសាមគ្គី',
+      'ញាំបង្គារជើងមាន់',
+      'បង្កងខ្ទិះនំប៉័ង',
+      'ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)',
+      'ត្រីតុកែចំហុយទឹកស៊ីអ៉ីវ',
+      'សម្លម្ជូរពងត្រី + ត្រីឆ្អើរ',
+      'បាយស + បាយឆា',
+      'បង្អែមលោតឆិត',
+    ]);
   });
 });

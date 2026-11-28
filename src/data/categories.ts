@@ -1,6 +1,5 @@
 import type { Category } from '../types/menu';
 
-// Owner-confirmed category list; `rice` and `desserts` stay intentionally empty pending owner dishes.
 export const CATEGORIES: readonly Category[] = [
   { id: 'appetizers', name: 'អាហារសាមគ្គី', order: 1 },
   { id: 'salads', name: 'ញាំ និងភ្លា', order: 2 },

@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T009`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with the original 6 categories (`appetizers` renamed to `អាហារសាមគ្គី`) plus `បាយស បាយឆា` and `បង្អែម` ready for future dishes. Ready for owner confirmation of brand name/logo, raw dish entries, packages, and real photography.
+MVP application (`T001`–`T010`) is complete and publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with 82 published dishes (`175-8` hidden), 8 categories, and owner-confirmed dishes for `កញ្ចប់មង្គលការប្រពៃណី` (`pkg-traditional`). Ready for confirmation of the remaining two sample packages (`pkg-special`, `pkg-family`), brand name/logo, raw dish proofreading, and real photography.
 
 ## Last session
 
-Completed and verified `T001`–`T009`: full Wedding Chef Menu MVP, subpath `BASE_URL` asset support, GitHub Actions Pages workflow, social link preview thumbnail (`og-thumbnail.webp`), and refined 8-category list (`អាហារសាមគ្គី`, `ញាំ និងភ្លា`, `ម្ហូបឆា`, `ម្ហូបពិសេស និងដុត/ចំហុយ`, `សម្ល និងស៊ុប`, `ម្ហូបបន្ថែម និងនំ`, `បាយស បាយឆា`, `បង្អែម`).
+Completed and verified `T001`–`T010`: full Wedding Chef Menu MVP, subpath `BASE_URL` asset support, GitHub Actions Pages workflow, social link preview thumbnail (`og-thumbnail.webp`), 8-category menu (`អាហារសាមគ្គី`, `ញាំ និងភ្លា`, `ម្ហូបឆា`, `ម្ហូបពិសេស និងដុត/ចំហុយ`, `សម្ល និងស៊ុប`, `ម្ហូបបន្ថែម និងនំ`, `បាយស បាយឆា`, `បង្អែម`), `rice` + `desserts` `.webp` images (`25` WebP files total), and the 8 confirmed dishes for `pkg-traditional`.
 
 ## Next steps
 

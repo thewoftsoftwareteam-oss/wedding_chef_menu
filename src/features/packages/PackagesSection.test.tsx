@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { CATEGORIES } from '../../data/categories';
+import { DISHES } from '../../data/dishes';
+import { WEDDING_PACKAGES } from '../../data/packages';
 import type { Category, Dish, WeddingPackage } from '../../types/menu';
 import { PackagesSection } from './PackagesSection';
 
@@ -204,5 +207,58 @@ describe('PackagesSection', () => {
 
     fireEvent.error(thumbImg);
     expect(thumbImg).toHaveAttribute('src', '/images/fallback.webp');
+  });
+
+  it('renders seeded pkg-traditional with ៨ មុខ and all 8 confirmed dishes in order across card and dialog', async () => {
+    const user = userEvent.setup();
+    render(
+      <PackagesSection
+        categories={CATEGORIES}
+        dishes={DISHES}
+        packages={WEDDING_PACKAGES}
+        fallbackImage="/images/fallback.webp"
+      />,
+    );
+
+    const expectedDishes = [
+      'គ្រឿងក្លែមសាមគ្គី',
+      'ញាំបង្គារជើងមាន់',
+      'បង្កងខ្ទិះនំប៉័ង',
+      'ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)',
+      'ត្រីតុកែចំហុយទឹកស៊ីអ៉ីវ',
+      'សម្លម្ជូរពងត្រី + ត្រីឆ្អើរ',
+      'បាយស + បាយឆា',
+      'បង្អែមលោតឆិត',
+    ];
+    const khmerNumbers = ['១', '២', '៣', '៤', '៥', '៦', '៧', '៨'];
+
+    const traditionalList = screen.getByRole('list', {
+      name: 'មុខម្ហូបក្នុង កញ្ចប់មង្គលការប្រពៃណី',
+    });
+    const traditionalCard = traditionalList.closest('article');
+    expect(traditionalCard).not.toBeNull();
+    expect(within(traditionalCard!).getByText('៨ មុខ')).toBeInTheDocument();
+
+    const cardItems = within(traditionalList).getAllByRole('listitem');
+    expect(cardItems.map((item) => item.textContent)).toEqual(
+      expectedDishes.map((name, index) => `${khmerNumbers[index]}.${name}`),
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'មើលព័ត៌មានកញ្ចប់ កញ្ចប់មង្គលការប្រពៃណី' }),
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('៨ មុខម្ហូប')).toBeInTheDocument();
+
+    const dialogList = within(dialog).getByRole('list');
+    const dialogItems = within(dialogList).getAllByRole('listitem');
+    expect(dialogItems).toHaveLength(8);
+    expectedDishes.forEach((name, index) => {
+      expect(
+        within(dialogItems[index]).getByText(`${khmerNumbers[index]}. ${name}`),
+      ).toBeInTheDocument();
+    });
+    expect(within(dialog).getByText('បាយស បាយឆា')).toBeInTheDocument();
+    expect(within(dialog).getByText('បង្អែម')).toBeInTheDocument();
   });
 });

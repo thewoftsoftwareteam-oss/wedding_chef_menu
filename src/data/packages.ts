@@ -1,6 +1,6 @@
 import type { WeddingPackage } from '../types/menu';
 
-// Provisional sample wedding packages referencing published dish IDs pending owner confirmation.
+// `pkg-traditional` uses owner-confirmed dishes; `pkg-special` and `pkg-family` remain provisional samples.
 export const WEDDING_PACKAGES: readonly WeddingPackage[] = [
   {
     id: 'pkg-traditional',
@@ -9,7 +9,7 @@ export const WEDDING_PACKAGES: readonly WeddingPackage[] = [
     image: '/images/packages/traditional-480.webp',
     image960: '/images/packages/traditional-960.webp',
     imageAlt: 'កញ្ចប់មង្គលការប្រពៃណី',
-    dishIds: ['dish-01', 'dish-03', 'dish-29', 'dish-28', 'dish-24', 'dish-62'],
+    dishIds: ['dish-02', 'dish-78', 'dish-79', 'dish-24', 'dish-80', 'dish-81', 'dish-82', 'dish-83'],
     order: 1,
     isPublished: true,
   },

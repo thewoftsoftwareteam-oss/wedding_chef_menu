@@ -208,6 +208,27 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Developer report: Updated only `src/data/categories.ts`, `src/data/dishes.ts`, `src/features/menu/filterDishes.test.ts`, and `src/features/menu/MenuSection.test.tsx`. Restored original 6 categories (`appetizers` renamed to `អាហារសាមគ្គី`) plus `បាយស បាយឆា` (`order: 7`) and `បង្អែម` (`order: 8`), restored `sides` on `dish-67`/`dish-74`/`dish-75`/`dish-extra-khtei`/`dish-extra-roti` (`175-8` hidden), and verified `typecheck`, `vitest` (51/51), default & subpath builds, and Chrome `320`–`1440`px + `200%` zoom (`79/79` loaded images).
 - Reviewer verdict: APPROVED (T009 passed; zero UI code touched, 51/51 tests, default & /wedding_chef_menu/ builds, and Chrome 320–1440px + 200% zoom with 79/79 loaded images and restored `sides` verified).
 
+## T010 — Update `pkg-traditional` with owner's 8 confirmed dishes, add missing dishes + `rice`/`desserts` sample `.webp` photos, and expand package/menu tests
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Convert generated rice & dessert sample photos into genuine 4:3 optimized `.webp` files in `public/images/dishes/` (`rice-480.webp`, `rice-960.webp`, `desserts-480.webp`, `desserts-960.webp` at `480x360` and `960x720`).
+  - Update `src/data/categories.ts` comment (removing the now-obsolete empty-category note for `rice` and `desserts`).
+  - Add 6 published dishes (`dish-78`..`dish-83`) in `src/data/dishes.ts`: `ញាំបង្គារជើងមាន់` (`salads`), `បង្កងខ្ទិះនំប៉័ង` (`sides`), `ត្រីតុកែចំហុយទឹកស៊ីអ៉ីវ` (`specials`), `សម្លម្ជូរពងត្រី + ត្រីឆ្អើរ` (`soups`), `បាយស + បាយឆា` (`rice`), `បង្អែមលោតឆិត` (`desserts`), bringing `DISHES` to `83` entries (`82` published, `dish-75` hidden).
+  - Update `pkg-traditional` («កញ្ចប់មង្គលការប្រពៃណី») in `src/data/packages.ts` to reference `['dish-02', 'dish-78', 'dish-79', 'dish-24', 'dish-80', 'dish-81', 'dish-82', 'dish-83']` in exact order `1`–`8`.
+  - Update/expand `src/features/menu/filterDishes.test.ts`, `src/features/menu/MenuSection.test.tsx`, `src/features/packages/resolvePackages.test.ts`, and `src/features/packages/PackagesSection.test.tsx` (keeping empty-category unit/component test coverage intact).
+  - Keep `src/components/*`, `MenuSection.tsx`, `filterDishes.ts`, `PackagesSection.tsx`, `resolvePackages.ts`, and `src/data/site.ts` untouched (`spec.md` §7 #11).
+- Spec reference: `spec.md` §3.2–§3.4, §3.7, §4, §5, §7 (#2–#4, #6, #10–#12)
+- Acceptance criteria:
+  - `npm run typecheck`, `npm test`, and `npm run build` (plus subpath build) pass with zero errors.
+  - Only `public/images/dishes/{rice,desserts}-{480,960}.webp`, `src/data/{categories,dishes,packages}.ts`, and the 4 menu/package test files change; zero UI component edits.
+  - `rice-*.webp` and `desserts-*.webp` are genuine `RIFF...WEBP` binaries (`480x360` and `960x720`), visually inspected and lightweight.
+  - `pkg-traditional` displays `៨ មុខ` and lists all 8 confirmed dishes in exact order in both `PackageCard` and `PackageDialog`; `DISHES` has `82` published items (`dish-75` hidden); `rice` (`បាយស + បាយឆា`) and `desserts` (`បង្អែមលោតឆិត`) render cleanly; new dishes work in basket/Telegram/PDF.
+  - Headless Chrome verification across `320`, `375`, `768`, `1024`, `1440`px + `200%` zoom (and subpath `/wedding_chef_menu/` preview) confirms `85/85` loaded `.webp` images (`HTTP 200`), zero horizontal overflow, and zero console errors.
+- Developer report: Created genuine `RIFF...WEBP` files `rice-480/960.webp` and `desserts-480/960.webp` (`25` WebP files total, `webpinfo` valid), updated `src/data/categories.ts`, appended `dish-78`–`dish-83` in `src/data/dishes.ts` (`83` total, `82` published, `175-8` hidden), updated `pkg-traditional` `dishIds` in `src/data/packages.ts` to the 8 exact confirmed dishes in order, and updated `filterDishes.test.ts`, `MenuSection.test.tsx`, `resolvePackages.test.ts`, and `PackagesSection.test.tsx` (zero UI code edits). Verified `typecheck`, `vitest` (52/52), default & subpath builds, and headless Chrome across `320`–`1440`px + `200%` zoom (`85/85` images loaded, `pkg-traditional` card/dialog, `DishDialog`, basket, Telegram, and PDF).
+- Reviewer verdict: APPROVED (T010 passed; zero UI code touched, 52/52 tests, 25 RIFF/WEBP verified visually & structurally, default & /wedding_chef_menu/ builds, and Chrome 320–1440px + 200% zoom with 85/85 loaded images verified).
+
 ## Task template
 
 ```md

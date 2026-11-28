@@ -101,10 +101,10 @@ describe('filterDishes helpers', () => {
 
     const dishIds = new Set(DISHES.map((dish) => dish.id));
     expect(dishIds.size).toBe(DISHES.length);
-    expect(DISHES.length).toBe(77);
+    expect(DISHES.length).toBe(83);
 
     const published = getPublishedDishes(DISHES);
-    expect(published.length).toBe(76);
+    expect(published.length).toBe(82);
     expect(published.some((dish) => dish.id === 'dish-75' || dish.name === '175-8')).toBe(false);
     expect(DISHES.find((dish) => dish.id === 'dish-75')?.isPublished).toBe(false);
 
@@ -121,10 +121,20 @@ describe('filterDishes helpers', () => {
       'dish-74',
       'dish-extra-khtei',
       'dish-extra-roti',
+      'dish-79',
     ]);
-    expect(filterDishesByCategory(DISHES, 'rice')).toEqual([]);
-    expect(filterDishesByCategory(DISHES, 'desserts')).toEqual([]);
-    for (const categoryId of ['appetizers', 'salads', 'stir-fries', 'specials', 'soups', 'sides']) {
+    expect(filterDishesByCategory(DISHES, 'rice').map((dish) => dish.id)).toEqual(['dish-82']);
+    expect(filterDishesByCategory(DISHES, 'desserts').map((dish) => dish.id)).toEqual(['dish-83']);
+    for (const categoryId of [
+      'appetizers',
+      'salads',
+      'stir-fries',
+      'specials',
+      'soups',
+      'sides',
+      'rice',
+      'desserts',
+    ]) {
       expect(filterDishesByCategory(DISHES, categoryId).length).toBeGreaterThan(0);
     }
   });
