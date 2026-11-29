@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T022`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 100 dishes (98 published; `dish-11` and `dish-75` hidden) with 79 owner dish photos (`161` WebP assets total), while 21 dishes (19 published) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
+MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (101 published; `dish-11` and `dish-75` hidden) with 84 owner dish photos (`171` WebP assets total), while 19 dishes (17 published) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
 
 ## Last session
 
-Completed `T022` and `T023` (approved by `reviewer`): added the canonical **Fast-Track Content Rule** in `brain/RULES.md` (cross-referenced from `AGENTS.md`, `GEMINI.md`, and `.codex/skills/wedding-menu-images/SKILL.md`), built the parallel batch importer `scripts/import-dishes.mjs` (`npm run import:dishes` with `--dry-run`, `--apply`, `--update-data`, `--concurrency`, `--contact-sheet`, `--crop`) backed by `scripts/lib/{ts-loader,optimize-image,dish-matcher,dishes-updater}.mjs`, refactored seeded assertions in `filterDishes.test.ts`, `MenuSection.test.tsx`, `resolvePackages.test.ts`, and `PackagesSection.test.tsx` to be data-driven, and updated `scripts/import-dishes.test.mjs` + DI seams to run 100% in pure Node without external `PIL`/`cwebp` binaries (`77/77` Vitest checks passing).
+Fast-track batch import: upgraded `dish-90` (`ទាខ្វៃ`) photo and imported `dish-04` (`ភ្លាបង្គា`), `dish-67` (`ខគោនំប៉័ង`), `dish-101` (`ភ្លាត្រកួនស្រួយ`), `dish-102` (`កូនជ្រូកខ្វៃ`), and `dish-103` (`ខជើងជ្រូក`) from `menus/មីនុយថែមថ្មី/` via `npm run import:dishes`; previously completed `T022` and `T023` (`77/77` Vitest checks passing in pure Node).
 
 ## Next steps
 
