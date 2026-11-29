@@ -1,5 +1,10 @@
 # Decision log (newest on top)
 
+## 2026-11-29 — Import updated `dish-18`, `dish-79`, `dish-81`, clean-framed `dish-100`, and rename `dish-79`
+- Imported 4 newly supplied/updated photos from `menus/មីនុយថែមថ្មី/` (`58` source files total, all untouched and untracked): `ឆ្អឹងជំនីឆាជូរ.png` → `dish-18` (replacing the earlier binary-duplicate file), `ខបង្គារនំប៉័ង.PNG` → `dish-79`, `ម្ជូរពងត្រី+ត្រីឆ្អើរ.PNG` → `dish-81`, and `យ៉ាហនសាច់គោ.png` → new published `dish-100` (`យ៉ាហនសាច់គោ`, `soups`, `order: 100`), bringing the catalog to `100` dishes (`98` published, `79` unique photos, `21` placeholders / `19` published placeholders, `161` WebP assets).
+- Renamed `dish-79` in `src/data/dishes.ts` from `បង្កងខ្ទិះនំប៉័ង` to `ខបង្គារនំប៉័ង` to match the owner-supplied dish photo; `pkg-traditional` continues referencing `dish-79` and `dish-81` cleanly via IDs.
+- Prepared `dish-100` via a temporary `4:3` (`1396x1047`) working copy outside `menus/`/`public/`: removed the top text/chef-hat/`?` banner (`y >= 230`), extended clean matching orange wall above `y=230` so the entire hotpot, beef, vegetables, and serving tray stay cleanly inside the `4:3` frame without squishing, and patched only the 3 background corner emojis over the wall/bamboo mat with feathered edges and zero altered pixels on the dish or tray.
+
 ## 2026-11-29 — Import 49 owner photos from `menus/មីនុយថែមថ្មី/`, upgrade 3 low-res cutouts, fix 2 names, and add 6 dishes
 - Audited 56 owner-supplied files in `menus/មីនុយថែមថ្មី/` and imported 49 clean matches into `public/images/dishes/` via `scripts/optimize-dish-image.mjs`, leaving all 56 source files untouched and untracked.
 - Replaced 3 low-res `T019` cutouts (`dish-28` `មាន់ទឹម`, `dish-49` `ស្ងោរជ្រក់បង្គារ`, `dish-68` `ត្រីបឹងកញ្ឆែត`), while keeping the 4 clear `T019` originals (`dish-14`, `dish-43`, `dish-44`, `dish-46`) and leaving duplicate `បង្គារបំពង.PNG`, `ត្រីសុងហឺចំហុយ.png`, `ត្រីក្រហមចំហុយ.png`, `សម្លរឈន់ឆាយ.png`, and 2nd variant `ទាអាំង២.PNG` unused.

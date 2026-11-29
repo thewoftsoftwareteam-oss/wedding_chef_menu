@@ -224,7 +224,7 @@ describe('PackagesSection', () => {
     const expectedDishes = [
       'គ្រឿងក្លែមសាមគ្គី',
       'ញាំបង្គារជើងមាន់',
-      'បង្កងខ្ទិះនំប៉័ង',
+      'ខបង្គារនំប៉័ង',
       'ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)',
       'ត្រីតុកែចំហុយទឹកស៊ីអ៉ីវ',
       'សម្លម្ជូរពងត្រី + ត្រីឆ្អើរ',
@@ -266,7 +266,9 @@ describe('PackagesSection', () => {
     expect(dialogItems).toHaveLength(8);
     const traditionalThumbMap = new Map<string, string>([
       ['គ្រឿងក្លែមសាមគ្គី', '/images/dishes/dish-02-480.webp'],
+      ['ខបង្គារនំប៉័ង', '/images/dishes/dish-79-480.webp'],
       ['ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)', '/images/dishes/dish-24-480.webp'],
+      ['សម្លម្ជូរពងត្រី + ត្រីឆ្អើរ', '/images/dishes/dish-81-480.webp'],
       ['បាយស + បាយឆា', '/images/dishes/dish-82-480.webp'],
     ]);
     expectedDishes.forEach((name, index) => {

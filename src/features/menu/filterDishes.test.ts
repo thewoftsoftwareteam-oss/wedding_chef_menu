@@ -141,8 +141,11 @@ describe('filterDishes helpers', () => {
       filterDishes({ dishes: DISHES, categoryId: 'rice', searchQuery: 'ហាយណាំ' }).map((d) => d.id),
     ).toEqual(['dish-93']);
     expect(
-      filterDishes({ dishes: DISHES, categoryId: 'sides', searchQuery: 'បង្កង' }).map((d) => d.id),
+      filterDishes({ dishes: DISHES, categoryId: 'sides', searchQuery: 'ខបង្គារ' }).map((d) => d.id),
     ).toEqual(['dish-79']);
+    expect(
+      filterDishes({ dishes: DISHES, categoryId: 'soups', searchQuery: 'យ៉ាហន' }).map((d) => d.id),
+    ).toEqual(['dish-98', 'dish-100']);
     expect(
       filterDishes({ dishes: DISHES, categoryId: 'soups', searchQuery: 'បៅហឺ' }).map((d) => d.id),
     ).toEqual(['dish-99']);
@@ -171,10 +174,10 @@ describe('filterDishes helpers', () => {
 
     const dishIds = new Set(DISHES.map((dish) => dish.id));
     expect(dishIds.size).toBe(DISHES.length);
-    expect(DISHES.length).toBe(99);
+    expect(DISHES.length).toBe(100);
 
     const published = getPublishedDishes(DISHES);
-    expect(published.length).toBe(97);
+    expect(published.length).toBe(98);
     expect(new Set(published.map((dish) => dish.name)).size).toBe(published.length);
     expect(
       published.some((dish) => dish.id === 'dish-11' || dish.id === 'dish-75' || dish.name === '175-8'),
@@ -195,6 +198,7 @@ describe('filterDishes helpers', () => {
     expect(DISHES.find((dish) => dish.id === 'dish-63')?.name).toBe('ហ៊ួគឹង');
     expect(DISHES.find((dish) => dish.id === 'dish-64')?.name).toBe('គ្រួចអាំង');
     expect(DISHES.find((dish) => dish.id === 'dish-68')?.name).toBe('ត្រីបឹងកញ្ឆែត');
+    expect(DISHES.find((dish) => dish.id === 'dish-79')?.name).toBe('ខបង្គារនំប៉័ង');
 
     expect(
       DISHES.filter((dish) => dish.order >= 84).map((dish) => ({
@@ -221,6 +225,7 @@ describe('filterDishes helpers', () => {
       { order: 97, id: 'dish-97', name: 'មាន់រ៉ូទី', categoryId: 'specials', isPublished: true },
       { order: 98, id: 'dish-98', name: 'យ៉ាហនសាច់ត្រី', categoryId: 'soups', isPublished: true },
       { order: 99, id: 'dish-99', name: 'ស៊ុបបៅហឺ', categoryId: 'soups', isPublished: true },
+      { order: 100, id: 'dish-100', name: 'យ៉ាហនសាច់គោ', categoryId: 'soups', isPublished: true },
     ]);
 
     let uniqueCount = 0;
@@ -240,9 +245,9 @@ describe('filterDishes helpers', () => {
         uniqueCount += 1;
       }
     }
-    expect(uniqueCount).toBe(75);
-    expect(placeholderCount).toBe(24);
-    expect(publishedPlaceholderCount).toBe(22);
+    expect(uniqueCount).toBe(79);
+    expect(placeholderCount).toBe(21);
+    expect(publishedPlaceholderCount).toBe(19);
     expect(uniqueCount + placeholderCount).toBe(DISHES.length);
 
     const photographedIds = [
@@ -261,6 +266,7 @@ describe('filterDishes helpers', () => {
       'dish-15',
       'dish-16',
       'dish-17',
+      'dish-18',
       'dish-19',
       'dish-20',
       'dish-21',
@@ -304,6 +310,8 @@ describe('filterDishes helpers', () => {
       'dish-71',
       'dish-72',
       'dish-73',
+      'dish-79',
+      'dish-81',
       'dish-82',
       'dish-84',
       'dish-85',
@@ -321,6 +329,7 @@ describe('filterDishes helpers', () => {
       'dish-97',
       'dish-98',
       'dish-99',
+      'dish-100',
     ];
     expect(DISHES.filter((dish) => dish.image !== '/images/fallback.webp').map((dish) => dish.id)).toEqual(
       photographedIds,
@@ -334,7 +343,6 @@ describe('filterDishes helpers', () => {
     const placeholderIds = [
       'dish-04',
       'dish-11',
-      'dish-18',
       'dish-33',
       'dish-39',
       'dish-52',
@@ -352,9 +360,7 @@ describe('filterDishes helpers', () => {
       'dish-extra-khtei',
       'dish-extra-roti',
       'dish-78',
-      'dish-79',
       'dish-80',
-      'dish-81',
       'dish-83',
     ];
     expect(DISHES.filter((dish) => dish.image === '/images/fallback.webp').map((dish) => dish.id)).toEqual(
