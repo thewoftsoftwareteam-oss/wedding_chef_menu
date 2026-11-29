@@ -8,7 +8,7 @@ MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwarete
 
 ## Last session
 
-Fast-track catalog cleanup: hid `dish-65` («ម្ជូរទឹកដូង», `isPublished: false`) per owner request, achieving 100% unique photo coverage across all `95` published dishes (`0` published placeholders remaining); previously imported `dish-54` (`ម្ជូរព្រៃបង្គារ សាច់មាន់`).
+Fast-track photo replacement: replaced `dish-63` (`ហ៊ួគឹង`, `--crop 0,285,1086,814` from `ហ៊ួគឹង២.PNG`), `dish-86` (`ឆាគ្រឿងសមុទ្រ`), `dish-87` (`ឆាមីគីឡូសាច់គោ`), and `dish-88` (`ឆាមីគ្រឿងសមុទ្រ`) using updated `*២` photos in `menus/មីនុយថែមថ្មី/` via `npm run import:dishes`; catalog remains at `95/95` published dishes photographed (`193` WebP assets, `0` published placeholders).
 
 ## Next steps
 
