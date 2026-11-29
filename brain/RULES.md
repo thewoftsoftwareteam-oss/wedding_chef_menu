@@ -26,9 +26,9 @@ Use this fast-track path for routine owner photo and menu data updates instead o
 
 ### Never Skipped
 - Confident visual/name matching (leave ambiguous items on `/images/fallback.webp`).
-- Keeping `menus/` source originals untouched and untracked.
+- Keeping original photos (`menus/` photos, phone/Desktop sources, any non-`.webp` images, and `.webp` files outside `public/images/`) untouched on disk and **never** staging (`git add -f`), committing, or pushing them to GitHub (enforced by `.gitignore`, `.githooks/{pre-commit,pre-push}` via `core.hooksPath`, `npm run check:git-images`, and `npm run verify:images`).
 - Visual crop or `--contact-sheet` inspection via `read_file`, deleting temporary crop/contact-sheet files before staging.
-- Passing `npm run verify:images && npm run typecheck && npm test && npm run build && git diff --check`.
+- Passing `npm run check:git-images && npm run verify:images && npm run typecheck && npm test && npm run build && git diff --check`.
 - Narrow staging, clean commit message (no AI trailers), pushing `main` (unless publishing is paused), verifying the GitHub Actions deployment workflow and live HTTP 200 assets, and never sending real Telegram messages.
 
 ### Full Workflow Mandatory
@@ -37,6 +37,8 @@ Use this fast-track path for routine owner photo and menu data updates instead o
 ## Commits
 
 The owner's standing instruction authorizes committing and pushing completed, reviewed project work. A push to `main` starts the GitHub Pages deployment workflow; verify the workflow and live site. Follow any later user instruction that pauses or narrows publishing. Never force-push or include unrelated untracked files.
+
+**Never stage (`git add -f`), commit, or push original photos to GitHub.** Original `menus/` photos, phone/Desktop exports, any raw non-`.webp` image files, and any `.webp` files outside `public/images/` must stay out of git history; only converted production `.webp` assets under `public/images/` may enter commits. This rule is enforced across `.gitignore`, tracked `.githooks/pre-commit` and `.githooks/pre-push` (`git config core.hooksPath .githooks`, initialized by `npm` `prepare`), `npm run check:git-images`, and `npm run verify:images` (including CI).
 
 Never add a `Co-Authored-By: Claude ...` trailer (or any other Claude/Anthropic attribution) to a
 commit message. Commits here carry the human author only.

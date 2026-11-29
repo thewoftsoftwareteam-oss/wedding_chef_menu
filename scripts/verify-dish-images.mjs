@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findDisallowedRepoImages, getTrackedRepoFiles } from './lib/git-image-guard.mjs';
 import { loadTsModule } from './lib/ts-loader.mjs';
 import { inspectWebpFile } from './lib/webp.mjs';
 
@@ -279,6 +280,22 @@ function main() {
     }
   }
 
+  const hasGitDir = fs.existsSync(path.join(REPO_ROOT, '.git'));
+  let trackedGitFileCount = 0;
+  if (hasGitDir) {
+    try {
+      const trackedFiles = getTrackedRepoFiles(REPO_ROOT);
+      trackedGitFileCount = trackedFiles.length;
+      for (const item of findDisallowedRepoImages(trackedFiles)) {
+        errors.push(`Disallowed image tracked in git (${item.path}): ${item.reason}`);
+      }
+    } catch (error) {
+      errors.push(
+        `Git tracked-image check failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
   if (errors.length > 0) {
     console.error(`Image verification failed with ${errors.length} error(s):`);
     for (const err of errors) {
@@ -294,6 +311,7 @@ function main() {
       `  packages:    ${packageStats.uniqueCount} unique, ${packageStats.placeholderCount} placeholder`,
       `  unique hash: ${unique480Hashes.size} distinct 480w hashes, ${unique960Hashes.size} distinct 960w hashes`,
       `  site assets: fallback.webp (480x360), og-thumbnail.webp (1200x630), favicon.webp (0 orphan files)`,
+      `  git guard:   ${hasGitDir ? `${trackedGitFileCount} tracked file(s) checked (0 disallowed source images)` : 'skipped (.git not present)'}`,
     ].join('\n'),
   );
 }

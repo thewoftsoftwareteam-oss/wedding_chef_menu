@@ -3,3 +3,26 @@ dist
 coverage
 .DS_Store
 *.local
+
+# Owner source photos and media under menus/ (never track or commit; keep menus/**/*.md trackable)
+menus/**/*.[pP][nN][gG]
+menus/**/*.[jJ][pP][gG]
+menus/**/*.[jJ][pP][eE][gG]
+menus/**/*.[wW][eE][bB][pP]
+menus/**/*.[hH][eE][iI][cC]
+menus/**/*.[gG][iI][fF]
+menus/**/*.[bB][mM][pP]
+menus/**/*.[tT][iI][fF]
+menus/**/*.[tT][iI][fF][fF]
+menus/**/*.[aA][vV][iI][fF]
+menus/**/*.[sS][vV][gG]
+menus/**/*.[iI][cC][oO]
+
+# Raw non-WebP source image formats repo-wide (production assets live as .webp under public/images/)
+*.[pP][nN][gG]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[hH][eE][iI][cC]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[bB][mM][pP]

@@ -1,5 +1,10 @@
 # Decision log (newest on top)
 
+## 2026-11-29 — Enforce multi-layer git and CI guard against pushing original photos (`T024`)
+- Ignored all image formats under `menus/**` (case-insensitive) plus raw non-`.webp` formats repo-wide in `.gitignore` so all owner originals stay local and untracked (`menus/**/*.md` remains tracked).
+- Added UTF-8 NUL-delimited `scripts/lib/git-image-guard.mjs`, `scripts/check-git-images.mjs` (`npm run check:git-images`), tracked executable `.githooks/{pre-commit,pre-push}` (`core.hooksPath = .githooks`, initialized on `npm install` via `prepare`), and automatic tracked-file verification in `scripts/verify-dish-images.mjs` (enforced locally and in `.github/workflows/deploy-pages.yml`).
+- Reinforced canonical source-image commit/push bans in `brain/RULES.md` (`## Fast-Track Content Rule` and `## Commits`) and aligned `AGENTS.md`, `GEMINI.md`, and `.codex/skills/wedding-menu-images/SKILL.md`.
+
 ## 2026-11-29 — Add Fast-Track content workflow, parallel batch importer (`import:dishes`), and data-driven tests
 - Defined the **Fast-Track Content Rule** canonically in `brain/RULES.md` (with cross-references in `AGENTS.md`, `GEMINI.md`, and `.codex/skills/wedding-menu-images/SKILL.md`): routine photo and `src/data/dishes.ts` / `src/data/packages.ts` additions or renames with zero code/UI/CSS/script/test/config/rule edits run directly in the main session (skipping the 3-agent loop, headless Chrome re-runs, and multi-file `brain/` log churn) while preserving visual crop/contact-sheet inspection, `verify:images`, `typecheck`, `vitest`, `build`, `git diff --check`, `menus/` exclusion, push, and live Pages verification.
 - Extracted shared helpers into `scripts/lib/{ts-loader,optimize-image,dish-matcher,dishes-updater}.mjs` and added parallel `scripts/import-dishes.mjs` (`npm run import:dishes`) supporting `--dir`, `--manifest`, Khmer filename normalization/matching, `--crop x,y,w,h` (also added to `optimize-dish-image.mjs`), single-image `--contact-sheet`, and TS-AST `--update-data` with safe default `--dry-run`.

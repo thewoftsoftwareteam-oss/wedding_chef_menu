@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (`95` published with **`95` unique owner photos — 100% published photo coverage**, `193` WebP assets total; `8` hidden entries `dish-11`, `dish-33`, `dish-39`, `dish-65`, `dish-74`, `dish-75`, `dish-extra-khtei`, `dish-extra-roti` and the `3` package covers use `/images/fallback.webp`). Pushing `main` starts the Pages deployment workflow.
+MVP application (`T001`–`T024`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), the parallel batch photo importer (`npm run import:dishes`), and multi-layer source-image git/push protection (`.gitignore`, `.githooks/{pre-commit,pre-push}`, `npm run check:git-images`, and `npm run verify:images`). The catalog holds 103 dishes (`95` published with **`95` unique owner photos — 100% published photo coverage**, `193` WebP assets total; `8` hidden entries `dish-11`, `dish-33`, `dish-39`, `dish-65`, `dish-74`, `dish-75`, `dish-extra-khtei`, `dish-extra-roti` and the `3` package covers use `/images/fallback.webp`). Pushing `main` starts the Pages deployment workflow.
 
 ## Last session
 
-Fast-track photo replacement: replaced `dish-63` (`ហ៊ួគឹង`, `--crop 0,285,1086,814` from `ហ៊ួគឹង២.PNG`), `dish-86` (`ឆាគ្រឿងសមុទ្រ`), `dish-87` (`ឆាមីគីឡូសាច់គោ`), and `dish-88` (`ឆាមីគ្រឿងសមុទ្រ`) using updated `*២` photos in `menus/មីនុយថែមថ្មី/` via `npm run import:dishes`; catalog remains at `95/95` published dishes photographed (`193` WebP assets, `0` published placeholders).
+Completed `T024` (approved by `reviewer`): added multi-layer protection preventing original `menus/` photos and raw non-`.webp` images from entering git or GitHub via `.gitignore`, `scripts/lib/git-image-guard.mjs`, `scripts/check-git-images.mjs` (`npm run check:git-images`), `scripts/verify-dish-images.mjs` CI tracked-file guard, executable `.githooks/{pre-commit,pre-push}` (`core.hooksPath = .githooks`, initialized by `npm prepare`), canonical rules in `brain/RULES.md`, and `9` isolated hook/guard tests in `scripts/git-image-guard.test.mjs` (`86/86` Vitest checks passing).
 
 ## Next steps
 

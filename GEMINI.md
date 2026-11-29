@@ -18,4 +18,4 @@ Read `brain/TASKS.md` before starting a task. Keep changes inside this project. 
 
 Use Khmer for user-facing product copy and progress reports. Verify responsive layouts and Khmer PDF output on real rendered results when the app exists.
 
-For owner dish or package photo imports, use the canonical workflow in `.codex/skills/wedding-menu-images/SKILL.md`.
+For owner dish or package photo imports, use the canonical workflow in `.codex/skills/wedding-menu-images/SKILL.md`. Never stage (`git add -f`), commit, or push `menus/` photos or raw/misplaced source images (enforced per `brain/RULES.md` via `.gitignore`, `.githooks`, `npm run check:git-images`, and `npm run verify:images`).
