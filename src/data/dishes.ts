@@ -131,7 +131,8 @@ export const DISHES: readonly Dish[] = [
   // Non-dish raw entry from menus/menu_and_services_list.md kept hidden pending owner clarification.
   createDish(75, 'dish-75', '175-8', 'sides', { isPublished: false }),
   createDish(76, 'dish-extra-khtei', 'ខ្ទី', 'sides'),
-  createDish(77, 'dish-extra-roti', 'រ៉ូទី', 'sides'),
+  // Duplicate of published dish-97 («មាន់រ៉ូទី») kept hidden so guests see only the photographed entry.
+  createDish(77, 'dish-extra-roti', 'មាន់រ៉ូទី', 'specials', { isPublished: false }),
   createDish(78, 'dish-78', 'ញាំបង្គារជើងមាន់', 'salads'),
   createDish(79, 'dish-79', 'ខបង្គារនំប៉័ង', 'sides', { photoSource: 'unique' }),
   createDish(80, 'dish-80', 'ត្រីតុកែចំហុយទឹកស៊ីអ៉ីវ', 'specials'),

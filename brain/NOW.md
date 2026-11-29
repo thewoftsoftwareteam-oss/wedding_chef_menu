@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (101 published; `dish-11` and `dish-75` hidden) with 84 owner dish photos (`171` WebP assets total), while 19 dishes (17 published) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
+MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (100 published; `dish-11`, `dish-75`, and `dish-extra-roti` hidden) with 84 owner dish photos (`171` WebP assets total), while 19 dishes (16 published) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
 
 ## Last session
 
-Fast-track batch import: upgraded `dish-90` (`ទាខ្វៃ`) photo and imported `dish-04` (`ភ្លាបង្គា`), `dish-67` (`ខគោនំប៉័ង`), `dish-101` (`ភ្លាត្រកួនស្រួយ`), `dish-102` (`កូនជ្រូកខ្វៃ`), and `dish-103` (`ខជើងជ្រូក`) from `menus/មីនុយថែមថ្មី/` via `npm run import:dishes`; previously completed `T022` and `T023` (`77/77` Vitest checks passing in pure Node).
+Fast-track catalog update: renamed `dish-extra-roti` («រ៉ូទី») to «មាន់រ៉ូទី» and hid it (`isPublished: false`) as a duplicate of already-photographed `dish-97` («មាន់រ៉ូទី» in `specials`) so guests see only one «មាន់រ៉ូទី» with its real photo; previously imported 6 batch photos (`dish-90`, `dish-04`, `dish-67`, `dish-101`–`dish-103`) via `npm run import:dishes`.
 
 ## Next steps
 
