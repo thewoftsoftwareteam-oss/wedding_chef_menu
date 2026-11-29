@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, RefObject } from 'react';
 import type { Category } from '../../types/menu';
 import styles from './CategoryFilter.module.css';
 
@@ -8,6 +8,7 @@ type CategoryFilterProps = {
   onSelectCategory: (categoryId: string) => void;
   allCategoryId?: string;
   allLabel?: string;
+  allButtonRef?: RefObject<HTMLButtonElement>;
 };
 
 export function CategoryFilter({
@@ -16,6 +17,7 @@ export function CategoryFilter({
   onSelectCategory,
   allCategoryId = 'all',
   allLabel = 'ទាំងអស់',
+  allButtonRef,
 }: CategoryFilterProps) {
   function handleChipClick(categoryId: string, event: MouseEvent<HTMLButtonElement>) {
     onSelectCategory(categoryId);
@@ -37,6 +39,7 @@ export function CategoryFilter({
     <nav className={styles.nav} aria-label="ប្រភេទមុខម្ហូប">
       <div className={styles.list}>
         <button
+          ref={allButtonRef}
           type="button"
           className={styles.chip}
           aria-pressed={activeCategoryId === allCategoryId}

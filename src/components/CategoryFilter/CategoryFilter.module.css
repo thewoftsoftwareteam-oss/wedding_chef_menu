@@ -36,12 +36,17 @@
   transition:
     background-color var(--transition-fast),
     border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .chip:hover {
   background-color: var(--color-bg-subtle);
   border-color: var(--color-accent);
+}
+
+.chip:active {
+  transform: scale(0.97);
 }
 
 .chip[aria-pressed='true'] {
@@ -61,5 +66,11 @@
   .list {
     flex-wrap: wrap;
     overflow-x: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip:active {
+    transform: none;
   }
 }

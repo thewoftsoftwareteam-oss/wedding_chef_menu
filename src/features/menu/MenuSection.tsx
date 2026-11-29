@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CategoryFilter } from '../../components/CategoryFilter/CategoryFilter';
 import { DishCard } from '../../components/DishCard/DishCard';
 import { DishDialog } from '../../components/DishDialog/DishDialog';
@@ -32,10 +32,14 @@ export function MenuSection({
 }: MenuSectionProps) {
   const [activeCategoryId, setActiveCategoryId] = useState<string>(ALL_CATEGORY_ID);
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewTransitionId, setViewTransitionId] = useState(0);
   const [selectionAnnouncement, setSelectionAnnouncement] = useState('');
   const [isStickyEnabled, setIsStickyEnabled] = useState(true);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const stickyControlsRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const allCategoryButtonRef = useRef<HTMLButtonElement>(null);
+  const pendingCategoryScrollRef = useRef(false);
   const {
     selectedItem: selectedDish,
     open: handleOpenDetail,
@@ -95,10 +99,78 @@ export function MenuSection({
     [dishes, activeCategoryId, searchQuery],
   );
 
+  useLayoutEffect(() => {
+    if (!pendingCategoryScrollRef.current) {
+      return;
+    }
+    pendingCategoryScrollRef.current = false;
+
+    if (
+      typeof window === 'undefined' ||
+      typeof window.scrollTo !== 'function' ||
+      !isStickyEnabled
+    ) {
+      return;
+    }
+
+    const stickyRect = stickyControlsRef.current?.getBoundingClientRect();
+    const resultsRect = resultsRef.current?.getBoundingClientRect();
+
+    if (
+      stickyRect &&
+      resultsRect &&
+      stickyRect.height > 0 &&
+      stickyRect.top <= 1 &&
+      resultsRect.top < stickyRect.bottom - 8
+    ) {
+      window.scrollTo({
+        top: Math.max(0, Math.round(window.scrollY + resultsRect.top - stickyRect.bottom - 12)),
+        behavior: 'auto',
+      });
+    }
+  }, [activeCategoryId, isStickyEnabled, viewTransitionId]);
+
+  const handleSelectCategory = useCallback(
+    (nextCategoryId: string) => {
+      if (nextCategoryId === activeCategoryId) {
+        return;
+      }
+      pendingCategoryScrollRef.current = true;
+      setActiveCategoryId(nextCategoryId);
+      setViewTransitionId((id) => id + 1);
+    },
+    [activeCategoryId],
+  );
+
+  const handleResetAllCategories = useCallback(() => {
+    handleSelectCategory(ALL_CATEGORY_ID);
+    allCategoryButtonRef.current?.focus({ preventScroll: true });
+  }, [handleSelectCategory]);
+
+  const handleSearchChange = useCallback(
+    (nextQuery: string) => {
+      const prevEmpty = visibleDishes.length === 0;
+      const nextEmpty =
+        filterDishes({ dishes, categoryId: activeCategoryId, searchQuery: nextQuery }).length === 0;
+      const isClearing =
+        normalizeSearchQuery(searchQuery).length > 0 &&
+        normalizeSearchQuery(nextQuery).length === 0;
+
+      setSearchQuery(nextQuery);
+      if (prevEmpty !== nextEmpty || isClearing) {
+        setViewTransitionId((id) => id + 1);
+      }
+    },
+    [activeCategoryId, dishes, searchQuery, visibleDishes.length],
+  );
+
   const handleClearSearch = useCallback(() => {
+    if (normalizeSearchQuery(searchQuery).length > 0) {
+      setViewTransitionId((id) => id + 1);
+    }
     setSearchQuery('');
     searchInputRef.current?.focus();
-  }, []);
+  }, [searchQuery]);
 
   const handleToggleSelect = useCallback(
     (dishId: string) => {
@@ -145,61 +217,69 @@ export function MenuSection({
       >
         <SearchInput
           value={searchQuery}
-          onChange={setSearchQuery}
+          onChange={handleSearchChange}
           inputRef={searchInputRef}
         />
 
         <CategoryFilter
           categories={sortedCategories}
           activeCategoryId={activeCategoryId}
-          onSelectCategory={setActiveCategoryId}
+          onSelectCategory={handleSelectCategory}
           allCategoryId={ALL_CATEGORY_ID}
+          allButtonRef={allCategoryButtonRef}
         />
       </div>
 
-      {visibleDishes.length === 0 ? (
-        <div className={styles.emptyState} role="status">
-          {hasActiveSearch ? (
-            <>
-              <p className={styles.emptyText}>មិនមានមុខម្ហូបត្រូវនឹង «{searchQuery.trim()}»</p>
-              <div className={styles.emptyActions}>
-                <button
-                  type="button"
-                  className={styles.resetButton}
-                  onClick={handleClearSearch}
-                >
-                  សម្អាតការស្វែងរក
-                </button>
-                {activeCategoryId !== ALL_CATEGORY_ID ? (
+      <div
+        key={viewTransitionId}
+        ref={resultsRef}
+        className={styles.resultsTransition}
+        data-transition={viewTransitionId > 0 ? 'enter' : 'idle'}
+      >
+        {visibleDishes.length === 0 ? (
+          <div className={styles.emptyState} role="status">
+            {hasActiveSearch ? (
+              <>
+                <p className={styles.emptyText}>មិនមានមុខម្ហូបត្រូវនឹង «{searchQuery.trim()}»</p>
+                <div className={styles.emptyActions}>
                   <button
                     type="button"
-                    className={styles.resetButtonSecondary}
-                    onClick={() => setActiveCategoryId(ALL_CATEGORY_ID)}
+                    className={styles.resetButton}
+                    onClick={handleClearSearch}
                   >
-                    បង្ហាញប្រភេទទាំងអស់
+                    សម្អាតការស្វែងរក
                   </button>
-                ) : null}
-              </div>
-            </>
-          ) : (
-            <p className={styles.emptyText}>មិនមានម្ហូបក្នុងប្រភេទនេះ</p>
-          )}
-        </div>
-      ) : (
-        <div className={styles.grid}>
-          {visibleDishes.map((dish, index) => (
-            <DishCard
-              key={dish.id}
-              dish={dish}
-              fallbackImage={fallbackImage}
-              eager={index < EAGER_CARD_COUNT}
-              isSelected={selectedDishIds?.has(dish.id) ?? false}
-              onToggleSelect={onToggleDish ? handleToggleSelect : undefined}
-              onOpenDetail={handleOpenDetail}
-            />
-          ))}
-        </div>
-      )}
+                  {activeCategoryId !== ALL_CATEGORY_ID ? (
+                    <button
+                      type="button"
+                      className={styles.resetButtonSecondary}
+                      onClick={handleResetAllCategories}
+                    >
+                      បង្ហាញប្រភេទទាំងអស់
+                    </button>
+                  ) : null}
+                </div>
+              </>
+            ) : (
+              <p className={styles.emptyText}>មិនមានម្ហូបក្នុងប្រភេទនេះ</p>
+            )}
+          </div>
+        ) : (
+          <div className={styles.grid}>
+            {visibleDishes.map((dish, index) => (
+              <DishCard
+                key={dish.id}
+                dish={dish}
+                fallbackImage={fallbackImage}
+                eager={index < EAGER_CARD_COUNT}
+                isSelected={selectedDishIds?.has(dish.id) ?? false}
+                onToggleSelect={onToggleDish ? handleToggleSelect : undefined}
+                onOpenDetail={handleOpenDetail}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
       <DishDialog
         dish={selectedDish}

@@ -42,6 +42,27 @@
   position: static;
 }
 
+@keyframes menuResultsEnter {
+  from {
+    opacity: 0.35;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.resultsTransition[data-transition='enter'] {
+  animation: menuResultsEnter var(--transition-view) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resultsTransition[data-transition='enter'] {
+    animation: none;
+  }
+}
+
 /* Disable sticky pinning on short landscape screens so dish cards stay visible. */
 @media (max-height: 480px) {
   .stickyControls {

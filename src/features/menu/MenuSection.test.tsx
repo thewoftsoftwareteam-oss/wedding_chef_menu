@@ -388,4 +388,200 @@ describe('MenuSection', () => {
       Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
     }
   });
+
+  it('sets data-transition="idle" initially, remounts with data-transition="enter" on category switch, and ignores active chip re-clicks', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
+
+    const getResultsWrapper = () => container.querySelector('[data-transition]');
+    const initialWrapper = getResultsWrapper();
+    expect(initialWrapper).not.toBeNull();
+    expect(initialWrapper).toHaveAttribute('data-transition', 'idle');
+
+    await user.click(screen.getByRole('button', { name: 'ទាំងអស់' }));
+    expect(getResultsWrapper()).toBe(initialWrapper);
+    expect(getResultsWrapper()).toHaveAttribute('data-transition', 'idle');
+
+    await user.click(screen.getByRole('button', { name: 'សម្ល និងស៊ុប' }));
+    const switchedWrapper = getResultsWrapper();
+    expect(switchedWrapper).not.toBe(initialWrapper);
+    expect(switchedWrapper).toHaveAttribute('data-transition', 'enter');
+
+    await user.click(screen.getByRole('button', { name: 'សម្ល និងស៊ុប' }));
+    expect(getResultsWrapper()).toBe(switchedWrapper);
+  });
+
+  it('preserves wrapper and DishCard DOM nodes while typing non-empty results, and transitions on empty crossings and clear with input focus intact', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
+
+    const getResultsWrapper = () => container.querySelector('[data-transition]');
+    const searchInput = screen.getByRole('searchbox', { name: 'ស្វែងរកតាមឈ្មោះម្ហូប' });
+    const initialWrapper = getResultsWrapper();
+    const initialShrimpCard = screen.getByText('តុងយ៉ាំបង្គា').closest('article');
+    expect(initialShrimpCard).not.toBeNull();
+
+    await user.type(searchInput, 'ប');
+    expect(getResultsWrapper()).toBe(initialWrapper);
+    expect(getResultsWrapper()).toHaveAttribute('data-transition', 'idle');
+    expect(screen.getByText('តុងយ៉ាំបង្គា').closest('article')).toBe(initialShrimpCard);
+
+    await user.type(searchInput, 'ង្គា');
+    expect(getResultsWrapper()).toBe(initialWrapper);
+    expect(getResultsWrapper()).toHaveAttribute('data-transition', 'idle');
+    expect(screen.getByText('តុងយ៉ាំបង្គា').closest('article')).toBe(initialShrimpCard);
+
+    await user.type(searchInput, 'x');
+    const emptyWrapper = getResultsWrapper();
+    expect(emptyWrapper).not.toBe(initialWrapper);
+    expect(emptyWrapper).toHaveAttribute('data-transition', 'enter');
+    expect(searchInput).toHaveFocus();
+
+    await user.type(searchInput, 'y');
+    expect(getResultsWrapper()).toBe(emptyWrapper);
+    expect(searchInput).toHaveFocus();
+
+    const emptyStatus = screen.getByRole('status');
+    await user.click(within(emptyStatus).getByRole('button', { name: 'សម្អាតការស្វែងរក' }));
+    const clearedFromEmptyWrapper = getResultsWrapper();
+    expect(clearedFromEmptyWrapper).not.toBe(emptyWrapper);
+    expect(clearedFromEmptyWrapper).toHaveAttribute('data-transition', 'enter');
+    expect(searchInput).toHaveValue('');
+    expect(searchInput).toHaveFocus();
+
+    await user.type(searchInput, 'បង្គា');
+    expect(getResultsWrapper()).toBe(clearedFromEmptyWrapper);
+    await user.click(screen.getByRole('button', { name: 'សម្អាតការស្វែងរក' }));
+    const clearedInlineWrapper = getResultsWrapper();
+    expect(clearedInlineWrapper).not.toBe(clearedFromEmptyWrapper);
+    expect(clearedInlineWrapper).toHaveAttribute('data-transition', 'enter');
+    expect(searchInput).toHaveValue('');
+    expect(searchInput).toHaveFocus();
+  });
+
+  it('resets to All with data-transition="enter" and focuses the All chip when clicking បង្ហាញប្រភេទទាំងអស់', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
+
+    const searchInput = screen.getByRole('searchbox', { name: 'ស្វែងរកតាមឈ្មោះម្ហូប' });
+    await user.click(screen.getByRole('button', { name: 'ម្ហូបបំពង' }));
+    await user.type(searchInput, 'ស៊ុប');
+
+    const beforeResetWrapper = container.querySelector('[data-transition]');
+    await user.click(screen.getByRole('button', { name: 'បង្ហាញប្រភេទទាំងអស់' }));
+
+    const allChip = screen.getByRole('button', { name: 'ទាំងអស់' });
+    expect(allChip).toHaveAttribute('aria-pressed', 'true');
+    expect(allChip).toHaveFocus();
+
+    const afterResetWrapper = container.querySelector('[data-transition]');
+    expect(afterResetWrapper).not.toBe(beforeResetWrapper);
+    expect(afterResetWrapper).toHaveAttribute('data-transition', 'enter');
+    expect(screen.getByText('ស៊ុបក្ដាម')).toBeInTheDocument();
+  });
+
+  it('restores vertical scroll on category switch only when scrolled deep in sticky mode', async () => {
+    const user = userEvent.setup();
+    const originalInnerHeight = window.innerHeight;
+    const originalScrollYDescriptor = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    let stickyTop = 0;
+    const stickyHeight = 100;
+    let resultsTop = -250;
+    const mockScrollY = 600;
+
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.hasAttribute('data-sticky')) {
+          return {
+            width: 375,
+            height: stickyHeight,
+            top: stickyTop,
+            left: 0,
+            bottom: stickyTop + stickyHeight,
+            right: 375,
+            x: 0,
+            y: stickyTop,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        if (this.hasAttribute('data-transition')) {
+          return {
+            width: 375,
+            height: 1200,
+            top: resultsTop,
+            left: 0,
+            bottom: resultsTop + 1200,
+            right: 375,
+            x: 0,
+            y: resultsTop,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        return {
+          width: 0,
+          height: 0,
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+
+    try {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+      Object.defineProperty(window, 'scrollY', {
+        configurable: true,
+        get: () => mockScrollY,
+      });
+
+      const { container } = render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
+      expect(scrollToSpy).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole('button', { name: 'សម្ល និងស៊ុប' }));
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
+      expect(scrollToSpy).toHaveBeenCalledWith({ top: 238, behavior: 'auto' });
+
+      scrollToSpy.mockClear();
+      await user.click(screen.getByRole('button', { name: 'សម្ល និងស៊ុប' }));
+      expect(scrollToSpy).not.toHaveBeenCalled();
+
+      await user.type(screen.getByRole('searchbox', { name: 'ស្វែងរកតាមឈ្មោះម្ហូប' }), 'ស៊ុប');
+      expect(scrollToSpy).not.toHaveBeenCalled();
+
+      resultsTop = stickyHeight - 8;
+      await user.click(screen.getByRole('button', { name: 'ម្ហូបបំពង' }));
+      expect(scrollToSpy).not.toHaveBeenCalled();
+
+      stickyTop = 2;
+      resultsTop = -250;
+      await user.click(screen.getByRole('button', { name: 'ទាំងអស់' }));
+      expect(scrollToSpy).not.toHaveBeenCalled();
+
+      stickyTop = 0;
+      resultsTop = -250;
+      act(() => {
+        Object.defineProperty(window, 'innerHeight', { configurable: true, value: 400 });
+        window.dispatchEvent(new Event('resize'));
+      });
+      expect(container.querySelector('[data-sticky]')).toHaveAttribute('data-sticky', 'false');
+
+      await user.click(screen.getByRole('button', { name: 'សម្ល និងស៊ុប' }));
+      expect(scrollToSpy).not.toHaveBeenCalled();
+    } finally {
+      rectSpy.mockRestore();
+      scrollToSpy.mockRestore();
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+      if (originalScrollYDescriptor) {
+        Object.defineProperty(window, 'scrollY', originalScrollYDescriptor);
+      } else {
+        Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+      }
+    }
+  });
 });
