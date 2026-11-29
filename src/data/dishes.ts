@@ -120,7 +120,8 @@ export const DISHES: readonly Dish[] = [
   createDish(62, 'dish-62', 'ម្ជូរព្រៃសៀមរាប', 'soups', { photoSource: 'unique' }),
   createDish(63, 'dish-63', 'ហ៊ួគឹង', 'appetizers', { photoSource: 'unique' }),
   createDish(64, 'dish-64', 'គ្រួចអាំង', 'specials', { photoSource: 'unique' }),
-  createDish(65, 'dish-65', 'ម្ជូរទឹកដូង', 'soups'),
+  // Removed from published menu per owner request.
+  createDish(65, 'dish-65', 'ម្ជូរទឹកដូង', 'soups', { isPublished: false }),
   createDish(66, 'dish-66', 'ភ្លាក្រៅអង្គការ', 'salads', { photoSource: 'unique' }),
   createDish(67, 'dish-67', 'ខគោនំប៉័ង', 'sides', { photoSource: 'unique' }),
   createDish(68, 'dish-68', 'ត្រីបឹងកញ្ឆែត', 'specials', { photoSource: 'unique' }),

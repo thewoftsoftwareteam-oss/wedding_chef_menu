@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (96 published; `dish-11`, `dish-33`, `dish-39`, `dish-74`, `dish-75`, `dish-extra-khtei`, and `dish-extra-roti` hidden) with 95 owner dish photos (`193` WebP assets total), while 8 dishes (only `1` published: `dish-65`) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
+MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (`95` published with **`95` unique owner photos — 100% published photo coverage**, `193` WebP assets total; `8` hidden entries `dish-11`, `dish-33`, `dish-39`, `dish-65`, `dish-74`, `dish-75`, `dish-extra-khtei`, `dish-extra-roti` and the `3` package covers use `/images/fallback.webp`). Pushing `main` starts the Pages deployment workflow.
 
 ## Last session
 
-Fast-track import: imported photo for `dish-54` (`ម្ជូរព្រៃបង្គារ សាច់មាន់`) from `menus/មីនុយថែមថ្មី/ម្ជូរព្រៃបង្គារ សាច់មាន់.png` via `npm run import:dishes` (`95` unique dish photos across `193` WebP assets; only `1` published placeholder dish remaining: `dish-65` `ម្ជូរទឹកដូង`).
+Fast-track catalog cleanup: hid `dish-65` («ម្ជូរទឹកដូង», `isPublished: false`) per owner request, achieving 100% unique photo coverage across all `95` published dishes (`0` published placeholders remaining); previously imported `dish-54` (`ម្ជូរព្រៃបង្គារ សាច់មាន់`).
 
 ## Next steps
 
