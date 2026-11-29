@@ -264,15 +264,19 @@ describe('PackagesSection', () => {
     const dialogList = within(dialog).getByRole('list');
     const dialogItems = within(dialogList).getAllByRole('listitem');
     expect(dialogItems).toHaveLength(8);
+    const traditionalThumbMap = new Map<string, string>([
+      ['គ្រឿងក្លែមសាមគ្គី', '/images/dishes/dish-02-480.webp'],
+      ['ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)', '/images/dishes/dish-24-480.webp'],
+      ['បាយស + បាយឆា', '/images/dishes/dish-82-480.webp'],
+    ]);
     expectedDishes.forEach((name, index) => {
       expect(
         within(dialogItems[index]).getByText(`${khmerNumbers[index]}. ${name}`),
       ).toBeInTheDocument();
       const thumbImg = within(dialogItems[index]).getByRole('img');
-      if (name === 'ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)') {
-        expect(thumbImg).toHaveAttribute('src', '/images/dishes/dish-24-480.webp');
-      } else if (name === 'បាយស + បាយឆា') {
-        expect(thumbImg).toHaveAttribute('src', '/images/dishes/dish-82-480.webp');
+      const uniqueSrc = traditionalThumbMap.get(name);
+      if (uniqueSrc) {
+        expect(thumbImg).toHaveAttribute('src', uniqueSrc);
       } else {
         expect(thumbImg).toHaveAttribute('src', '/images/fallback.webp');
         expect(thumbImg).not.toHaveAttribute('srcset');
@@ -280,6 +284,28 @@ describe('PackagesSection', () => {
     });
     expect(within(dialog).getByText('បាយស បាយឆា')).toBeInTheDocument();
     expect(within(dialog).getByText('បង្អែម')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
+    await user.click(
+      screen.getByRole('button', { name: 'មើលព័ត៌មានកញ្ចប់ កញ្ចប់មង្គលការពិសេស' }),
+    );
+    const specialDialog = screen.getByRole('dialog');
+    expect(within(specialDialog).getByAltText('គាវបំពង')).toHaveAttribute(
+      'src',
+      '/images/dishes/dish-09-480.webp',
+    );
+    expect(within(specialDialog).getByAltText('ត្រីក្រហមចំហុយ')).toHaveAttribute(
+      'src',
+      '/images/dishes/dish-44-480.webp',
+    );
+    expect(within(specialDialog).getByAltText('ទាអាំង')).toHaveAttribute(
+      'src',
+      '/images/fallback.webp',
+    );
+    expect(within(specialDialog).getByAltText('តុងយ៉ាំបង្កង')).toHaveAttribute(
+      'src',
+      '/images/dishes/dish-53-480.webp',
+    );
   });
 
   it('synchronizes package selection across PackageCard and PackageDialog without nested buttons and emits aria-live announcements', async () => {

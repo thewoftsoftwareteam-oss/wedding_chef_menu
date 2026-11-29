@@ -138,6 +138,9 @@ describe('filterDishes helpers', () => {
       filterDishes({ dishes: DISHES, categoryId: ALL_CATEGORY_ID, searchQuery: 'លោតឆិត' }).map((d) => d.id),
     ).toEqual(['dish-83']);
     expect(
+      filterDishes({ dishes: DISHES, categoryId: 'rice', searchQuery: 'ហាយណាំ' }).map((d) => d.id),
+    ).toEqual(['dish-93']);
+    expect(
       filterDishes({ dishes: DISHES, categoryId: 'sides', searchQuery: 'បង្កង' }).map((d) => d.id),
     ).toEqual(['dish-79']);
     expect(
@@ -162,10 +165,10 @@ describe('filterDishes helpers', () => {
 
     const dishIds = new Set(DISHES.map((dish) => dish.id));
     expect(dishIds.size).toBe(DISHES.length);
-    expect(DISHES.length).toBe(83);
+    expect(DISHES.length).toBe(93);
 
     const published = getPublishedDishes(DISHES);
-    expect(published.length).toBe(81);
+    expect(published.length).toBe(91);
     expect(new Set(published.map((dish) => dish.name)).size).toBe(published.length);
     expect(
       published.some((dish) => dish.id === 'dish-11' || dish.id === 'dish-75' || dish.name === '175-8'),
@@ -173,10 +176,38 @@ describe('filterDishes helpers', () => {
     expect(DISHES.find((dish) => dish.id === 'dish-11')?.isPublished).toBe(false);
     expect(DISHES.find((dish) => dish.id === 'dish-75')?.isPublished).toBe(false);
 
+    expect(DISHES.find((dish) => dish.id === 'dish-03')?.name).toBe(
+      'ញ៉ាំបង្គារជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក',
+    );
     expect(DISHES.find((dish) => dish.id === 'dish-10')?.name).toBe('ចែយ៉ពពា');
     expect(DISHES.find((dish) => dish.id === 'dish-11')?.name).toBe('ចាបបំពង');
     expect(DISHES.find((dish) => dish.id === 'dish-22')?.name).toBe('ឆាបិស្ទឹក');
+    expect(DISHES.find((dish) => dish.id === 'dish-46')?.name).toBe('ស្ងោរឈន់ឆាយ');
+    expect(DISHES.find((dish) => dish.id === 'dish-50')?.name).toBe('ស្ងោរជ្រក់បង្កង');
     expect(DISHES.find((dish) => dish.id === 'dish-54')?.name).toBe('ម្ជូរព្រៃបង្គារ សាច់មាន់');
+    expect(DISHES.find((dish) => dish.id === 'dish-63')?.name).toBe('ហ៊ួគឹង');
+    expect(DISHES.find((dish) => dish.id === 'dish-68')?.name).toBe('ត្រីបឹងកញ្ឆែត');
+
+    expect(
+      DISHES.filter((dish) => dish.order >= 84).map((dish) => ({
+        order: dish.order,
+        id: dish.id,
+        name: dish.name,
+        categoryId: dish.categoryId,
+        isPublished: dish.isPublished,
+      })),
+    ).toEqual([
+      { order: 84, id: 'dish-84', name: 'គ្រាប់ចន្ទី', categoryId: 'appetizers', isPublished: true },
+      { order: 85, id: 'dish-85', name: 'មហាសម្បត្តិទាំង៥', categoryId: 'appetizers', isPublished: true },
+      { order: 86, id: 'dish-86', name: 'ឆាគ្រឿងសមុទ្រ', categoryId: 'stir-fries', isPublished: true },
+      { order: 87, id: 'dish-87', name: 'ឆាមីគីឡូសាច់គោ', categoryId: 'stir-fries', isPublished: true },
+      { order: 88, id: 'dish-88', name: 'ឆាមីគ្រឿងសមុទ្រ', categoryId: 'stir-fries', isPublished: true },
+      { order: 89, id: 'dish-89', name: 'ស្តេកសាច់គោម្រេច', categoryId: 'specials', isPublished: true },
+      { order: 90, id: 'dish-90', name: 'ទាខ្វៃ', categoryId: 'specials', isPublished: true },
+      { order: 91, id: 'dish-91', name: 'ទាប៉េកាំង', categoryId: 'specials', isPublished: true },
+      { order: 92, id: 'dish-92', name: 'មាន់ត្រជាក់', categoryId: 'specials', isPublished: true },
+      { order: 93, id: 'dish-93', name: 'បាយហាយណាំ', categoryId: 'rice', isPublished: true },
+    ]);
 
     let uniqueCount = 0;
     let placeholderCount = 0;
@@ -195,12 +226,42 @@ describe('filterDishes helpers', () => {
         uniqueCount += 1;
       }
     }
-    expect(uniqueCount).toBe(6);
-    expect(placeholderCount).toBe(77);
-    expect(publishedPlaceholderCount).toBe(75);
+    expect(uniqueCount).toBe(29);
+    expect(placeholderCount).toBe(64);
+    expect(publishedPlaceholderCount).toBe(62);
     expect(uniqueCount + placeholderCount).toBe(DISHES.length);
 
-    const photographedIds = ['dish-14', 'dish-24', 'dish-34', 'dish-51', 'dish-73', 'dish-82'];
+    const photographedIds = [
+      'dish-01',
+      'dish-02',
+      'dish-03',
+      'dish-09',
+      'dish-10',
+      'dish-14',
+      'dish-24',
+      'dish-28',
+      'dish-41',
+      'dish-43',
+      'dish-44',
+      'dish-46',
+      'dish-49',
+      'dish-50',
+      'dish-51',
+      'dish-53',
+      'dish-63',
+      'dish-68',
+      'dish-82',
+      'dish-84',
+      'dish-85',
+      'dish-86',
+      'dish-87',
+      'dish-88',
+      'dish-89',
+      'dish-90',
+      'dish-91',
+      'dish-92',
+      'dish-93',
+    ];
     expect(DISHES.filter((dish) => dish.image !== '/images/fallback.webp').map((dish) => dish.id)).toEqual(
       photographedIds,
     );
@@ -210,6 +271,12 @@ describe('filterDishes helpers', () => {
       expect(dish?.image960).toBe(`/images/dishes/${id}-960.webp`);
     }
 
+    for (const revertedId of ['dish-34', 'dish-73']) {
+      const revertedDish = DISHES.find((item) => item.id === revertedId);
+      expect(revertedDish?.image).toBe('/images/fallback.webp');
+      expect(revertedDish?.image960).toBeUndefined();
+    }
+
     expect(filterDishesByCategory(DISHES, 'sides').map((dish) => dish.id)).toEqual([
       'dish-67',
       'dish-74',
@@ -217,7 +284,10 @@ describe('filterDishes helpers', () => {
       'dish-extra-roti',
       'dish-79',
     ]);
-    expect(filterDishesByCategory(DISHES, 'rice').map((dish) => dish.id)).toEqual(['dish-82']);
+    expect(filterDishesByCategory(DISHES, 'rice').map((dish) => dish.id)).toEqual([
+      'dish-82',
+      'dish-93',
+    ]);
     expect(filterDishesByCategory(DISHES, 'desserts').map((dish) => dish.id)).toEqual(['dish-83']);
     for (const categoryId of [
       'appetizers',

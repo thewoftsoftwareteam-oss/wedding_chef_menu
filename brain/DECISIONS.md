@@ -1,5 +1,12 @@
 # Decision log (newest on top)
 
+## 2026-11-29 — Apply owner-confirmed 33-image audit, fix mismatches/spellings, and add 10 dishes
+- Owner renamed all 33 `menus/*.PNG` files with confirmed Khmer dish names and resolved all prior ambiguous/mismatched items.
+- Kept `dish-14` (`បង្គារបំពង`), `dish-24` (`ឆាចំរុះ`), and `dish-82` (`បាយស + បាយឆា`, 1st rice variant); left duplicate `បង្ការបំពង.PNG` and all `*២.PNG` second-variant files (`គ្រឿងក្លែមសាមគ្គី២.PNG`, `បាយស-បាយឆា២.PNG`, `ហ៊ួគឹង២.PNG`) unused.
+- Fixed three prior mismatches: reverted `dish-34` (`ឆាមឹកម្រេច`) and `dish-73` (`ទាអាំង`) to `/images/fallback.webp` while moving those photos to new `dish-89` (`ស្តេកសាច់គោម្រេច`) and `dish-90` (`ទាខ្វៃ`); replaced `dish-51` (`តុងយ៉ាំបង្គារ`) with the shrimp tom yum pot and wired the lobster tom yum pot to `dish-53` (`តុងយ៉ាំបង្កង`).
+- Applied 5 owner spelling fixes (`dish-03`, `dish-46`, `dish-50`, `dish-63`, `dish-68`), wired all remaining exact matches, and appended 10 newly photographed published dishes (`dish-84`–`dish-93`), bringing the catalog to 93 dishes (91 published, 29 unique photos, 64 placeholders).
+- Used non-destructive temporary 4:3 white-padded copies for wide white-background cutouts (including `dish-63` `ហ៊ួគឹង` full platter so `ហ៊ួគឹង` remains clearly visible without chopping the tray/wontons or upscaling below `960x720`) and shifted vertical crops on portrait heart-plates so food and garnishes stay unclipped.
+
 ## 2026-11-29 — Import only the clear rice photo; leave probable matches unassigned
 - `IMG_7586.PNG` visibly contains both white and fried rice and matches the current app's `dish-82` («បាយស + បាយឆា»), which was added after the original paper menu list.
 - The owner has not confirmed the six probable matches in `menus/image_match_review.md`; keep those dishes on placeholders until each photo is identified.

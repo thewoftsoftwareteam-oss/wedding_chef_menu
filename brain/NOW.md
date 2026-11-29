@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T012`, `T013a`, `T014`, `T015`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with 81 published dishes, search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, and Khmer PDF «សន្លឹកមុខម្ហូប». The source includes six owner dish photos after reviewed `T018` added `dish-82` (បាយស + បាយឆា); 77 other dishes and all three packages use `/images/fallback.webp`. The six probable image matches remain unconfirmed. The reviewed `T017` skill at `.codex/skills/wedding-menu-images/SKILL.md` guides future owner-photo imports. Pushing `main` starts the Pages deployment workflow.
+MVP application (`T001`–`T012`, `T013a`, `T014`, `T015`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, and Khmer PDF «សន្លឹកមុខម្ហូប». In the local workspace (`T019`, awaiting review/push), the catalog now holds 93 dishes (91 published; `dish-11` and `dish-75` hidden) with 29 owner dish photos (58 `480w`/`960w` WebP files across 19 existing + 10 newly added dishes `dish-84`–`dish-93`), while 64 dishes (62 published) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
 
 ## Last session
 
-Completed and reviewed (`APPROVED`) `T018`: the clearly matched white-and-fried rice photo now has 480w/960w WebP assets and is wired only to `dish-82`. The image verifier, typecheck, 64 tests, subpath build, and rendered phone/desktop card and dialog checks passed. Original source images remain untouched and uncommitted.
+Implemented `T019` (pending independent review): applied the owner's full 33-image audit in `menus/*.PNG`—reverted mis-assigned `dish-34` and `dish-73` to placeholders while moving those photos to `dish-89` (`ស្តេកសាច់គោម្រេច`) and `dish-90` (`ទាខ្វៃ`), replaced `dish-51` (`តុងយ៉ាំបង្គារ`) and wired `dish-53` (`តុងយ៉ាំបង្កង`), fixed 5 spellings (`dish-03`, `dish-46`, `dish-50`, `dish-63`, `dish-68`), wired the remaining exact matches, added 10 photographed dishes (`dish-84`–`dish-93`), and inspected all 4:3 crops (white-padding wide cutouts and shifting portrait crops so food stays unclipped). Original `menus/*.PNG` files remain untouched and untracked.
 
 ## Next steps
 

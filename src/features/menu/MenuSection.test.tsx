@@ -222,21 +222,34 @@ describe('MenuSection', () => {
       'បង្អែម',
     ]);
 
-    expect(screen.getByText('81 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('91 មុខ')).toBeInTheDocument();
     expect(screen.queryByText('175-8')).not.toBeInTheDocument();
     expect(screen.queryByText('យ៉ព៣')).not.toBeInTheDocument();
     expect(screen.queryByText('ចបំពង')).not.toBeInTheDocument();
     expect(screen.queryByText('ឆាបិស្លឹក')).not.toBeInTheDocument();
     expect(screen.queryByText('ប្តូរព្រៃបង្គារ សាច់មាន់')).not.toBeInTheDocument();
+    expect(screen.queryByText('ញាំបង្គារជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក')).not.toBeInTheDocument();
+    expect(screen.queryByText('សម្លរឈន់ឆាយ')).not.toBeInTheDocument();
+    expect(screen.queryByText('ស្ងោរជ្រក់បង្កង់')).not.toBeInTheDocument();
+    expect(screen.queryByText('ហ៊ូគឹង')).not.toBeInTheDocument();
+    expect(screen.queryByText('ត្រីបឹងកញ្ជែត')).not.toBeInTheDocument();
 
+    expect(screen.getByText('ញ៉ាំបង្គារជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក')).toBeInTheDocument();
     expect(screen.getByText('ចែយ៉ពពា')).toBeInTheDocument();
     expect(screen.getAllByText('ចាបបំពង')).toHaveLength(1);
     expect(screen.getByText('ឆាបិស្ទឹក')).toBeInTheDocument();
+    expect(screen.getByText('ស្ងោរឈន់ឆាយ')).toBeInTheDocument();
+    expect(screen.getByText('ស្ងោរជ្រក់បង្កង')).toBeInTheDocument();
     expect(screen.getByText('ម្ជូរព្រៃបង្គារ សាច់មាន់')).toBeInTheDocument();
+    expect(screen.getByText('ហ៊ួគឹង')).toBeInTheDocument();
+    expect(screen.getByText('ត្រីបឹងកញ្ឆែត')).toBeInTheDocument();
+    expect(screen.getByText('គ្រាប់ចន្ទី')).toBeInTheDocument();
+    expect(screen.getByText('មហាសម្បត្តិទាំង៥')).toBeInTheDocument();
+    expect(screen.getByText('បាយហាយណាំ')).toBeInTheDocument();
 
     const placeholderDishNames = [
-      'ប្រហិតស្រួយ',
-      'គ្រឿងក្លែមសាមគ្គី',
+      'ឆាមឹកម្រេច',
+      'ទាអាំង',
       'បង្អែមលោតឆិត',
       'បានគាត់ត្រ',
     ];
@@ -245,7 +258,11 @@ describe('MenuSection', () => {
       expect(cardImg).toHaveAttribute('src', '/images/fallback.webp');
       expect(cardImg).not.toHaveAttribute('srcset');
 
-      await user.click(screen.getByRole('button', { name: new RegExp(dishName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }));
+      await user.click(
+        screen.getByRole('button', {
+          name: `មើលរូប និងព័ត៌មាន ${dishName}`,
+        }),
+      );
       const dialog = screen.getByRole('dialog');
       const dialogImg = within(dialog).getByRole('img');
       expect(dialogImg).toHaveAttribute('src', '/images/fallback.webp');
@@ -253,17 +270,36 @@ describe('MenuSection', () => {
       await user.click(within(dialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
     }
 
-    const riceCardImg = screen.getByAltText('បាយស + បាយឆា');
-    expect(riceCardImg).toHaveAttribute('src', '/images/dishes/dish-82-480.webp');
-    expect(riceCardImg).toHaveAttribute('srcset');
-    await user.click(screen.getByRole('button', { name: /បាយស \+ បាយឆា/ }));
-    const riceDialogImg = within(screen.getByRole('dialog')).getByRole('img');
-    expect(riceDialogImg).toHaveAttribute('src', '/images/dishes/dish-82-960.webp');
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
+    const photographedSamples = [
+      { id: 'dish-01', name: 'ប្រហិតស្រួយ' },
+      { id: 'dish-41', name: 'ដុតត្រីសាបាក់' },
+      { id: 'dish-51', name: 'តុងយ៉ាំបង្គារ' },
+      { id: 'dish-53', name: 'តុងយ៉ាំបង្កង' },
+      { id: 'dish-63', name: 'ហ៊ួគឹង' },
+      { id: 'dish-68', name: 'ត្រីបឹងកញ្ឆែត' },
+      { id: 'dish-82', name: 'បាយស + បាយឆា' },
+      { id: 'dish-89', name: 'ស្តេកសាច់គោម្រេច' },
+      { id: 'dish-93', name: 'បាយហាយណាំ' },
+    ];
+    for (const sample of photographedSamples) {
+      const cardImg = screen.getByAltText(sample.name);
+      expect(cardImg).toHaveAttribute('src', `/images/dishes/${sample.id}-480.webp`);
+      expect(cardImg).toHaveAttribute('srcset');
+      await user.click(
+        screen.getByRole('button', {
+          name: `មើលរូប និងព័ត៌មាន ${sample.name}`,
+        }),
+      );
+      const dialog = screen.getByRole('dialog');
+      const dialogImg = within(dialog).getByRole('img');
+      expect(dialogImg).toHaveAttribute('src', `/images/dishes/${sample.id}-960.webp`);
+      await user.click(within(dialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
+    }
 
     await user.click(within(categoryNav).getByRole('button', { name: 'បាយស បាយឆា' }));
-    expect(screen.getByText('1 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('2 មុខ')).toBeInTheDocument();
     expect(screen.getByText('បាយស + បាយឆា')).toBeInTheDocument();
+    expect(screen.getByText('បាយហាយណាំ')).toBeInTheDocument();
 
     await user.click(within(categoryNav).getByRole('button', { name: 'បង្អែម' }));
     expect(screen.getByText('1 មុខ')).toBeInTheDocument();
@@ -272,6 +308,9 @@ describe('MenuSection', () => {
     await user.click(within(categoryNav).getByRole('button', { name: 'អាហារសាមគ្គី' }));
     expect(screen.getByText('ប្រហិតស្រួយ')).toBeInTheDocument();
     expect(screen.getByText('គ្រឿងក្លែមសាមគ្គី')).toBeInTheDocument();
+    expect(screen.getByText('ហ៊ួគឹង')).toBeInTheDocument();
+    expect(screen.getByText('គ្រាប់ចន្ទី')).toBeInTheDocument();
+    expect(screen.getByText('មហាសម្បត្តិទាំង៥')).toBeInTheDocument();
 
     await user.click(within(categoryNav).getByRole('button', { name: 'ម្ហូបបន្ថែម និងនំ' }));
     expect(screen.getByText('5 មុខ')).toBeInTheDocument();
