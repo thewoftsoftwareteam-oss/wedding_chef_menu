@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T012`, `T013a`, `T014`, `T015`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with 81 published dishes, search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, and Khmer PDF «សន្លឹកមុខម្ហូប». The source now includes five confidently matched owner dish photos (`T016`); 78 other dishes and all three packages use `/images/fallback.webp`. The reviewed `T017` skill at `.codex/skills/wedding-menu-images/SKILL.md` guides future owner-photo imports. Pushing `main` starts the Pages deployment workflow.
+MVP application (`T001`–`T012`, `T013a`, `T014`, `T015`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with 81 published dishes, search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, and Khmer PDF «សន្លឹកមុខម្ហូប». The source includes six owner dish photos after reviewed `T018` added `dish-82` (បាយស + បាយឆា); 77 other dishes and all three packages use `/images/fallback.webp`. The six probable image matches remain unconfirmed. The reviewed `T017` skill at `.codex/skills/wedding-menu-images/SKILL.md` guides future owner-photo imports. Pushing `main` starts the Pages deployment workflow.
 
 ## Last session
 
-Completed, reviewed (`APPROVED`), and locally committed `T016`: converted five matched owner photos into 480w and 960w WebP pairs and routed only their dishes to those assets. Completed and reviewed (`APPROVED`) `T017`: versioned the reusable skill and linked it to the three project agent instruction roots and local Codex skills directory. Original source images remain untouched and uncommitted.
+Completed and reviewed (`APPROVED`) `T018`: the clearly matched white-and-fried rice photo now has 480w/960w WebP assets and is wired only to `dish-82`. The image verifier, typecheck, 64 tests, subpath build, and rendered phone/desktop card and dialog checks passed. Original source images remain untouched and uncommitted.
 
 ## Next steps
 

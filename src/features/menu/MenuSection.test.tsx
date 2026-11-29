@@ -237,7 +237,6 @@ describe('MenuSection', () => {
     const placeholderDishNames = [
       'ប្រហិតស្រួយ',
       'គ្រឿងក្លែមសាមគ្គី',
-      'បាយស + បាយឆា',
       'បង្អែមលោតឆិត',
       'បានគាត់ត្រ',
     ];
@@ -253,6 +252,14 @@ describe('MenuSection', () => {
       expect(dialogImg).not.toHaveAttribute('srcset');
       await user.click(within(dialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
     }
+
+    const riceCardImg = screen.getByAltText('បាយស + បាយឆា');
+    expect(riceCardImg).toHaveAttribute('src', '/images/dishes/dish-82-480.webp');
+    expect(riceCardImg).toHaveAttribute('srcset');
+    await user.click(screen.getByRole('button', { name: /បាយស \+ បាយឆា/ }));
+    const riceDialogImg = within(screen.getByRole('dialog')).getByRole('img');
+    expect(riceDialogImg).toHaveAttribute('src', '/images/dishes/dish-82-960.webp');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
 
     await user.click(within(categoryNav).getByRole('button', { name: 'បាយស បាយឆា' }));
     expect(screen.getByText('1 មុខ')).toBeInTheDocument();

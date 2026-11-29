@@ -195,12 +195,12 @@ describe('filterDishes helpers', () => {
         uniqueCount += 1;
       }
     }
-    expect(uniqueCount).toBe(5);
-    expect(placeholderCount).toBe(78);
-    expect(publishedPlaceholderCount).toBe(76);
+    expect(uniqueCount).toBe(6);
+    expect(placeholderCount).toBe(77);
+    expect(publishedPlaceholderCount).toBe(75);
     expect(uniqueCount + placeholderCount).toBe(DISHES.length);
 
-    const photographedIds = ['dish-14', 'dish-24', 'dish-34', 'dish-51', 'dish-73'];
+    const photographedIds = ['dish-14', 'dish-24', 'dish-34', 'dish-51', 'dish-73', 'dish-82'];
     expect(DISHES.filter((dish) => dish.image !== '/images/fallback.webp').map((dish) => dish.id)).toEqual(
       photographedIds,
     );

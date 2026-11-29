@@ -402,6 +402,23 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Developer report: Created `.codex/skills/wedding-menu-images/SKILL.md` as the canonical skill and linked `~/.codex/skills/wedding-menu-images` to it. Updated `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `brain/RULES.md`, `brain/DECISIONS.md`, and `brain/NOW.md` for cross-agent discovery and the user's standing reviewed commit-and-push direction. System `quick_validate.py`, symlink target check, and `git diff --check` pass. No product code or original PNG changed; no commit or push yet.
 - Reviewer verdict: APPROVED (0 blocking findings; independently validated skill frontmatter with the system `quick_validate.py`, local symlink target, concise match/crop/optimizer/verifier/data/render/staging rules, and consistent standing commit-and-push instructions across AGENTS/GEMINI/CLAUDE/RULES/DECISIONS/NOW. `git diff --check` passes; original PNGs remain untouched and untracked.)
 
+## T018 — Add the clearly matched white-and-fried rice photo from the current catalog
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Audit `menus/image_match_review.md` against the current `src/data/dishes.ts` for any additional exact, visually supported match. The owner has explicitly said the six probable rows remain unconfirmed; do not promote any probable or ambiguous match. `IMG_7586.PNG` visibly shows both white rice and fried rice and matches current `dish-82` (`បាយស + បាយឆា`), a dish added to the app after the original paper list.
+  - Use `.codex/skills/wedding-menu-images/SKILL.md` and the existing optimizer to create `public/images/dishes/dish-82-{480,960}.webp`; inspect both 4:3 crops and route only `dish-82` to `{ photoSource: 'unique' }` in `src/data/dishes.ts`. Preserve all IDs/names/categories/packages and the 33 untracked owner source PNGs.
+  - Update seeded-data image counts/ID assertions in tests, `brain/OWNER_IMAGE_GUIDE.md`, and `brain/NOW.md`. Update `menus/image_match_review.md` to distinguish matching the original paper list from matching the current app catalog, move `IMG_7586.PNG` to a confirmed current-catalog match, and note that the six probable matches still need owner confirmation. Record this decision in `brain/DECISIONS.md` if useful.
+- Spec reference: `spec.md` §4 and §6 image requirements; `brain/OWNER_IMAGE_GUIDE.md`; `menus/image_match_review.md`; `brain/RULES.md`.
+- Acceptance criteria:
+  - `dish-82` card/detail dialog use the exact distinct 480w/960w WebP variants; six dishes now have unique photos, the other 77 dish records and all three packages retain `/images/fallback.webp`.
+  - Generated assets are genuine WebP with the existing 480×360/960×720 budgets; both white and fried rice remain visible after cropping. Original PNG remains untouched and outside the commit/build.
+  - Independent audit does not publish any owner-unconfirmed probable or ambiguous image mapping; review document clearly records why `IMG_7586.PNG` now matches `dish-82` despite not being in the original paper list.
+  - `npm run verify:images`, `npm run typecheck`, `npm test`, and `npm run build` pass; reviewer checks rendered card/detail on phone and desktop. After review approval, stage only intended files, commit and push under the owner's standing direction, and verify Pages workflow/live asset.
+- Developer report: Audited the current catalog and found only one additional visually clear match, `IMG_7586.PNG` → `dish-82` (`បាយស + បាយឆា`); the owner-unconfirmed six probable rows and other ambiguous photos remain unassigned. Generated and visually inspected `dish-82` 480/960 WebP crops (31 KB / 84 KB), routed that one dish to `photoSource: 'unique'`, updated seeded tests, review mapping, owner guide, NOW, and DECISIONS. `npm run verify:images` reports 6 unique / 77 placeholders, `npm run typecheck`, 64/64 tests, `npm run build`, and `git diff --check` pass; production build contains no PNG. Source originals untouched and uncommitted. Reviewer to check rendered card/dialog.
+- Reviewer verdict: APPROVED (0 blocking findings; independently verified 15 genuine WebPs, 6 unique / 77 placeholder dishes, 3 package placeholders, distinct hashes, typecheck, 64/64 tests, subpath build, and Chrome dish-82 card/960w dialog at 375px and 1440px with no overflow. Both rice types are visible in the crops; six probable matches remain unconfirmed and 33 source PNGs remain untouched/untracked.)
+
 ## Task template
 
 ```md

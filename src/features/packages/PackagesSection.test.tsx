@@ -271,6 +271,8 @@ describe('PackagesSection', () => {
       const thumbImg = within(dialogItems[index]).getByRole('img');
       if (name === 'ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)') {
         expect(thumbImg).toHaveAttribute('src', '/images/dishes/dish-24-480.webp');
+      } else if (name === 'បាយស + បាយឆា') {
+        expect(thumbImg).toHaveAttribute('src', '/images/dishes/dish-82-480.webp');
       } else {
         expect(thumbImg).toHaveAttribute('src', '/images/fallback.webp');
         expect(thumbImg).not.toHaveAttribute('srcset');
