@@ -109,7 +109,7 @@ export const DISHES: readonly Dish[] = [
   createDish(51, 'dish-51', 'តុងយ៉ាំបង្គារ', 'soups', { photoSource: 'unique' }),
   createDish(52, 'dish-52', 'តុងយ៉ាំ', 'soups', { photoSource: 'unique' }),
   createDish(53, 'dish-53', 'តុងយ៉ាំបង្កង', 'soups', { photoSource: 'unique' }),
-  createDish(54, 'dish-54', 'ម្ជូរព្រៃបង្គារ សាច់មាន់', 'soups'),
+  createDish(54, 'dish-54', 'ម្ជូរព្រៃបង្គារ សាច់មាន់', 'soups', { photoSource: 'unique' }),
   createDish(55, 'dish-55', 'ម្ជូរថៃសាច់មាន់', 'soups', { photoSource: 'unique' }),
   createDish(56, 'dish-56', 'ម្ជូរស្លឹកត្រមូង ទា មាន់', 'soups', { photoSource: 'unique' }),
   createDish(57, 'dish-57', 'ម្ជូរស្លឹកត្រមូង', 'soups', { photoSource: 'unique' }),

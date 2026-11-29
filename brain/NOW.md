@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (96 published; `dish-11`, `dish-33`, `dish-39`, `dish-74`, `dish-75`, `dish-extra-khtei`, and `dish-extra-roti` hidden) with 94 owner dish photos (`191` WebP assets total), while 9 dishes (2 published: `dish-54` and `dish-65`) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
+MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (96 published; `dish-11`, `dish-33`, `dish-39`, `dish-74`, `dish-75`, `dish-extra-khtei`, and `dish-extra-roti` hidden) with 95 owner dish photos (`193` WebP assets total), while 8 dishes (only `1` published: `dish-65`) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
 
 ## Last session
 
-Fast-track batch import: imported 3 new soup photos (`dish-58` `ម៉ាំង៉ូវទា`, `dish-59` `ម៉ាំង៉ូវមាន់`, and `dish-55` `ម្ជូរថៃសាច់មាន់`) via `npm run import:dishes` (`94` unique dish photos across `191` WebP assets; only `2` published placeholder dishes remaining: `dish-54` and `dish-65`).
+Fast-track import: imported photo for `dish-54` (`ម្ជូរព្រៃបង្គារ សាច់មាន់`) from `menus/មីនុយថែមថ្មី/ម្ជូរព្រៃបង្គារ សាច់មាន់.png` via `npm run import:dishes` (`95` unique dish photos across `193` WebP assets; only `1` published placeholder dish remaining: `dish-65` `ម្ជូរទឹកដូង`).
 
 ## Next steps
 
