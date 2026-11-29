@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (100 published; `dish-11`, `dish-75`, and `dish-extra-roti` hidden) with 84 owner dish photos (`171` WebP assets total), while 19 dishes (16 published) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
+MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (96 published; `dish-11`, `dish-33`, `dish-39`, `dish-74`, `dish-75`, `dish-extra-khtei`, and `dish-extra-roti` hidden) with 84 owner dish photos (`171` WebP assets total), while 19 dishes (12 published) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
 
 ## Last session
 
-Fast-track catalog update: renamed `dish-extra-roti` («រ៉ូទី») to «មាន់រ៉ូទី» and hid it (`isPublished: false`) as a duplicate of already-photographed `dish-97` («មាន់រ៉ូទី» in `specials`) so guests see only one «មាន់រ៉ូទី» with its real photo; previously imported 6 batch photos (`dish-90`, `dish-04`, `dish-67`, `dish-101`–`dish-103`) via `npm run import:dishes`.
+Fast-track catalog cleanup: hid `dish-39` («មាន់»), `dish-33` («ទាខៃ»), `dish-74` («បានគាត់ត្រ»), and `dish-extra-khtei` («ខ្ទី») (`isPublished: false`) per owner request (`96` published dishes remaining across `84` photographed + `12` placeholder); previously consolidated duplicate `dish-extra-roti` («រ៉ូទី») into `dish-97` («មាន់រ៉ូទី»).
 
 ## Next steps
 

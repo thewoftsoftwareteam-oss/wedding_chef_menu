@@ -86,13 +86,15 @@ export const DISHES: readonly Dish[] = [
   createDish(30, 'dish-30', 'អាម៉ុកសាច់ត្រី', 'specials', { photoSource: 'unique' }),
   createDish(31, 'dish-31', 'អាម៉ុកសាច់មាន់', 'specials', { photoSource: 'unique' }),
   createDish(32, 'dish-32', 'ទាទឹម', 'specials', { photoSource: 'unique' }),
-  createDish(33, 'dish-33', 'ទាខៃ', 'specials'),
+  // OCR/unclear fragment hidden per owner request.
+  createDish(33, 'dish-33', 'ទាខៃ', 'specials', { isPublished: false }),
   createDish(34, 'dish-34', 'ឆាមឹកម្រេច', 'stir-fries', { photoSource: 'unique' }),
   createDish(35, 'dish-35', 'ឆាម្រេចក្តាម', 'stir-fries', { photoSource: 'unique' }),
   createDish(36, 'dish-36', 'ឆាគ្រឿងក្តាម', 'stir-fries', { photoSource: 'unique' }),
   createDish(37, 'dish-37', 'ស៊ុបក្តាម', 'soups', { photoSource: 'unique' }),
   createDish(38, 'dish-38', 'មាន់បំពងជូរអែម', 'appetizers', { photoSource: 'unique' }),
-  createDish(39, 'dish-39', 'មាន់', 'specials'),
+  // OCR/incomplete label hidden per owner request.
+  createDish(39, 'dish-39', 'មាន់', 'specials', { isPublished: false }),
   createDish(40, 'dish-40', 'ឆាគ្រឿងការីសាច់មាន់', 'stir-fries', { photoSource: 'unique' }),
   createDish(41, 'dish-41', 'ដុតត្រីសាបាក់', 'specials', { photoSource: 'unique' }),
   createDish(42, 'dish-42', 'មឹកបំពង់បំពង', 'appetizers', { photoSource: 'unique' }),
@@ -127,10 +129,12 @@ export const DISHES: readonly Dish[] = [
   createDish(71, 'dish-71', 'ត្រីជប៉ុនបំពង', 'appetizers', { photoSource: 'unique' }),
   createDish(72, 'dish-72', 'សម្លរម្ជូរយួនសាច់មាន់', 'soups', { photoSource: 'unique' }),
   createDish(73, 'dish-73', 'ទាអាំង', 'specials', { photoSource: 'unique' }),
-  createDish(74, 'dish-74', 'បានគាត់ត្រ', 'sides'),
+  // OCR/unclear fragment hidden per owner request.
+  createDish(74, 'dish-74', 'បានគាត់ត្រ', 'sides', { isPublished: false }),
   // Non-dish raw entry from menus/menu_and_services_list.md kept hidden pending owner clarification.
   createDish(75, 'dish-75', '175-8', 'sides', { isPublished: false }),
-  createDish(76, 'dish-extra-khtei', 'ខ្ទី', 'sides'),
+  // OCR/unclear fragment hidden per owner request.
+  createDish(76, 'dish-extra-khtei', 'ខ្ទី', 'sides', { isPublished: false }),
   // Duplicate of published dish-97 («មាន់រ៉ូទី») kept hidden so guests see only the photographed entry.
   createDish(77, 'dish-extra-roti', 'មាន់រ៉ូទី', 'specials', { isPublished: false }),
   createDish(78, 'dish-78', 'ញាំបង្គារជើងមាន់', 'salads'),
