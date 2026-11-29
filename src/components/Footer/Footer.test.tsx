@@ -49,4 +49,30 @@ describe('Footer', () => {
       expect(text).not.toContain(legacy);
     }
   });
+
+  it('renders all 3 SITE_INFO addresses and 4 phone links in exact order', () => {
+    render(<Footer shopInfo={SITE_INFO} />);
+
+    const addressItems = screen
+      .getAllByRole('listitem')
+      .filter((item) => item.textContent?.startsWith('អាសយដ្ឋានទី'));
+    expect(addressItems.map((item) => item.textContent?.trim())).toEqual([
+      'អាសយដ្ឋានទី១៖ ឃុំខ្នារសណ្ដាយ ស្រុកបន្ទាយស្រី ខេត្តសៀមរាប',
+      'អាសយដ្ឋានទី២៖ ភូមិខ្នារ សង្កាត់ជ្រាវ ក្រុង/ខេត្តសៀមរាប',
+      'អាសយដ្ឋានទី៣៖ ភូមិបន្ទាយស្រី ឃុំដំដែក ស្រុកសូទ្រនិគម ខេត្តសៀមរាប',
+    ]);
+
+    const phoneLinks = screen.getAllByRole('link');
+    expect(
+      phoneLinks.map((link) => ({
+        text: link.textContent?.trim(),
+        href: link.getAttribute('href'),
+      })),
+    ).toEqual([
+      { text: '092 98 23 00', href: 'tel:092982300' },
+      { text: '012 67 30 49', href: 'tel:012673049' },
+      { text: '0888 98 23 00', href: 'tel:0888982300' },
+      { text: '096 49 78 343', href: 'tel:0964978343' },
+    ]);
+  });
 });

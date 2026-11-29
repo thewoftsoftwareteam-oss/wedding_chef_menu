@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SITE_INFO } from '../../data/site';
 import type { ShopInfo } from '../../types/menu';
 import type { ResolvedWeddingPackage } from '../packages/resolvePackages';
 import { buildHandoffSummary, type HandoffSummary } from './handoffSummary';
@@ -199,6 +200,27 @@ describe('pdfSummary & pdfActions', () => {
     expect(lines.join('')).toBe(sample);
     for (const line of lines) {
       expect(line.startsWith('\u17D2')).toBe(false);
+    }
+  });
+
+  it('formats all 4 SITE_INFO phone numbers without price wording and wraps cleanly under constrained width', () => {
+    const summary = buildHandoffSummary([], {}, SITE_INFO, [SAMPLE_PACKAGE])!;
+    const doc = buildPdfDocumentContent(summary, SITE_INFO);
+
+    expect(doc.phonesLine).toBe(
+      'លេខទូរស័ព្ទ៖ 092 98 23 00 / 012 67 30 49 / 0888 98 23 00 / 096 49 78 343',
+    );
+    expect(JSON.stringify(doc)).not.toMatch(/[$៛]|USD|KHR|paid|receipt/i);
+
+    const measure = (sample: string) => sample.length * 10;
+    const wrapped = wrapTextLines(doc.phonesLine, 450, measure);
+    expect(wrapped.length).toBeGreaterThan(1);
+    for (const line of wrapped) {
+      expect(measure(line)).toBeLessThanOrEqual(450);
+    }
+    expect(wrapped.join(' ')).toBe(doc.phonesLine);
+    for (const phone of SITE_INFO.phones) {
+      expect(wrapped.some((line) => line.includes(phone))).toBe(true);
     }
   });
 
