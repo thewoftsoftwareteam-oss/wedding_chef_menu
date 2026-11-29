@@ -1,5 +1,12 @@
 # Decision log (newest on top)
 
+## 2026-11-29 — Import 49 owner photos from `menus/មីនុយថែមថ្មី/`, upgrade 3 low-res cutouts, fix 2 names, and add 6 dishes
+- Audited 56 owner-supplied files in `menus/មីនុយថែមថ្មី/` and imported 49 clean matches into `public/images/dishes/` via `scripts/optimize-dish-image.mjs`, leaving all 56 source files untouched and untracked.
+- Replaced 3 low-res `T019` cutouts (`dish-28` `មាន់ទឹម`, `dish-49` `ស្ងោរជ្រក់បង្គារ`, `dish-68` `ត្រីបឹងកញ្ឆែត`), while keeping the 4 clear `T019` originals (`dish-14`, `dish-43`, `dish-44`, `dish-46`) and leaving duplicate `បង្គារបំពង.PNG`, `ត្រីសុងហឺចំហុយ.png`, `ត្រីក្រហមចំហុយ.png`, `សម្លរឈន់ឆាយ.png`, and 2nd variant `ទាអាំង២.PNG` unused.
+- Paused `យ៉ាហនសាច់គោ.png` due to overlaid text/emoji banner, and left `ឆ្អឹងជំនីឆាជូរ.png` unused because it is binary-identical to `មឹកឆាគ្រឿង.png` (keeping `dish-18` `ឆ្អឹងជំនីឆាជូរ` as placeholder).
+- Wired 40 existing placeholder dishes (`28` exact, `8` spelling/variant, `4` close OCR-typo matches), fixed 2 dish names (`dish-29` `អាម៉ុកក្នុងដួង` → `អាម៉ុកក្នុងដូង`, `dish-64` `ក្រូចអាំង` → `គ្រួចអាំង`), and appended 6 newly photographed published dishes (`dish-94`–`dish-99`), bringing the catalog to `99` dishes (`97` published, `75` unique photos, `24` placeholders).
+- Pre-framed non-3:2/bordered shots via temporary copies before conversion: trimmed pink/red graphic borders inside `dish-62` (`ម្ជូរព្រៃសៀមរាប`), cropped `dish-64` (`គ្រួចអាំង`) and `dish-94` (`គ្រួចបំពង`) cleanly around the bamboo quail trays without dumbbells/foot/wall, shifted `dish-56` (`ម្ជូរស្លឹកត្រមូង ទា មាន់`) right to center the bowl, soft-corner white-framed `dish-12` (`ចាបបំពង`) so zero sparrows clip, and framed `dish-06`, `dish-29`, `dish-66`, `dish-95` to eliminate distracting background edges.
+
 ## 2026-11-29 — Apply owner-confirmed 33-image audit, fix mismatches/spellings, and add 10 dishes
 - Owner renamed all 33 `menus/*.PNG` files with confirmed Khmer dish names and resolved all prior ambiguous/mismatched items.
 - Kept `dish-14` (`បង្គារបំពង`), `dish-24` (`ឆាចំរុះ`), and `dish-82` (`បាយស + បាយឆា`, 1st rice variant); left duplicate `បង្ការបំពង.PNG` and all `*២.PNG` second-variant files (`គ្រឿងក្លែមសាមគ្គី២.PNG`, `បាយស-បាយឆា២.PNG`, `ហ៊ួគឹង២.PNG`) unused.

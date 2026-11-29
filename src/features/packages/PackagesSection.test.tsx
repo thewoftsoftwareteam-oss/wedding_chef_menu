@@ -294,13 +294,25 @@ describe('PackagesSection', () => {
       'src',
       '/images/dishes/dish-09-480.webp',
     );
+    expect(within(specialDialog).getByAltText('ភ្លាបង្គា')).toHaveAttribute(
+      'src',
+      '/images/fallback.webp',
+    );
     expect(within(specialDialog).getByAltText('ត្រីក្រហមចំហុយ')).toHaveAttribute(
       'src',
       '/images/dishes/dish-44-480.webp',
     );
+    expect(within(specialDialog).getByAltText('បង្គារសាំងហ្គាពួ')).toHaveAttribute(
+      'src',
+      '/images/dishes/dish-20-480.webp',
+    );
+    expect(within(specialDialog).getByAltText('ឆ្អឹងជំនីបំពងជូរអែម')).toHaveAttribute(
+      'src',
+      '/images/dishes/dish-17-480.webp',
+    );
     expect(within(specialDialog).getByAltText('ទាអាំង')).toHaveAttribute(
       'src',
-      '/images/fallback.webp',
+      '/images/dishes/dish-73-480.webp',
     );
     expect(within(specialDialog).getByAltText('តុងយ៉ាំបង្កង')).toHaveAttribute(
       'src',

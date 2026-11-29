@@ -144,6 +144,12 @@ describe('filterDishes helpers', () => {
       filterDishes({ dishes: DISHES, categoryId: 'sides', searchQuery: 'បង្កង' }).map((d) => d.id),
     ).toEqual(['dish-79']);
     expect(
+      filterDishes({ dishes: DISHES, categoryId: 'soups', searchQuery: 'បៅហឺ' }).map((d) => d.id),
+    ).toEqual(['dish-99']);
+    expect(
+      filterDishes({ dishes: DISHES, categoryId: 'specials', searchQuery: 'គ្រួច' }).map((d) => d.id),
+    ).toEqual(['dish-64']);
+    expect(
       filterDishes({ dishes: DISHES, categoryId: ALL_CATEGORY_ID, searchQuery: '175' }),
     ).toEqual([]);
   });
@@ -165,10 +171,10 @@ describe('filterDishes helpers', () => {
 
     const dishIds = new Set(DISHES.map((dish) => dish.id));
     expect(dishIds.size).toBe(DISHES.length);
-    expect(DISHES.length).toBe(93);
+    expect(DISHES.length).toBe(99);
 
     const published = getPublishedDishes(DISHES);
-    expect(published.length).toBe(91);
+    expect(published.length).toBe(97);
     expect(new Set(published.map((dish) => dish.name)).size).toBe(published.length);
     expect(
       published.some((dish) => dish.id === 'dish-11' || dish.id === 'dish-75' || dish.name === '175-8'),
@@ -182,10 +188,12 @@ describe('filterDishes helpers', () => {
     expect(DISHES.find((dish) => dish.id === 'dish-10')?.name).toBe('ចែយ៉ពពា');
     expect(DISHES.find((dish) => dish.id === 'dish-11')?.name).toBe('ចាបបំពង');
     expect(DISHES.find((dish) => dish.id === 'dish-22')?.name).toBe('ឆាបិស្ទឹក');
+    expect(DISHES.find((dish) => dish.id === 'dish-29')?.name).toBe('អាម៉ុកក្នុងដូង');
     expect(DISHES.find((dish) => dish.id === 'dish-46')?.name).toBe('ស្ងោរឈន់ឆាយ');
     expect(DISHES.find((dish) => dish.id === 'dish-50')?.name).toBe('ស្ងោរជ្រក់បង្កង');
     expect(DISHES.find((dish) => dish.id === 'dish-54')?.name).toBe('ម្ជូរព្រៃបង្គារ សាច់មាន់');
     expect(DISHES.find((dish) => dish.id === 'dish-63')?.name).toBe('ហ៊ួគឹង');
+    expect(DISHES.find((dish) => dish.id === 'dish-64')?.name).toBe('គ្រួចអាំង');
     expect(DISHES.find((dish) => dish.id === 'dish-68')?.name).toBe('ត្រីបឹងកញ្ឆែត');
 
     expect(
@@ -207,6 +215,12 @@ describe('filterDishes helpers', () => {
       { order: 91, id: 'dish-91', name: 'ទាប៉េកាំង', categoryId: 'specials', isPublished: true },
       { order: 92, id: 'dish-92', name: 'មាន់ត្រជាក់', categoryId: 'specials', isPublished: true },
       { order: 93, id: 'dish-93', name: 'បាយហាយណាំ', categoryId: 'rice', isPublished: true },
+      { order: 94, id: 'dish-94', name: 'គ្រួចបំពង', categoryId: 'appetizers', isPublished: true },
+      { order: 95, id: 'dish-95', name: 'តុងយ៉ាំសាច់មាន់', categoryId: 'soups', isPublished: true },
+      { order: 96, id: 'dish-96', name: 'ត្រីចំហុយ', categoryId: 'specials', isPublished: true },
+      { order: 97, id: 'dish-97', name: 'មាន់រ៉ូទី', categoryId: 'specials', isPublished: true },
+      { order: 98, id: 'dish-98', name: 'យ៉ាហនសាច់ត្រី', categoryId: 'soups', isPublished: true },
+      { order: 99, id: 'dish-99', name: 'ស៊ុបបៅហឺ', categoryId: 'soups', isPublished: true },
     ]);
 
     let uniqueCount = 0;
@@ -226,30 +240,70 @@ describe('filterDishes helpers', () => {
         uniqueCount += 1;
       }
     }
-    expect(uniqueCount).toBe(29);
-    expect(placeholderCount).toBe(64);
-    expect(publishedPlaceholderCount).toBe(62);
+    expect(uniqueCount).toBe(75);
+    expect(placeholderCount).toBe(24);
+    expect(publishedPlaceholderCount).toBe(22);
     expect(uniqueCount + placeholderCount).toBe(DISHES.length);
 
     const photographedIds = [
       'dish-01',
       'dish-02',
       'dish-03',
+      'dish-05',
+      'dish-06',
+      'dish-07',
+      'dish-08',
       'dish-09',
       'dish-10',
+      'dish-12',
+      'dish-13',
       'dish-14',
+      'dish-15',
+      'dish-16',
+      'dish-17',
+      'dish-19',
+      'dish-20',
+      'dish-21',
+      'dish-22',
+      'dish-23',
       'dish-24',
+      'dish-25',
+      'dish-26',
+      'dish-27',
       'dish-28',
+      'dish-29',
+      'dish-30',
+      'dish-31',
+      'dish-32',
+      'dish-34',
+      'dish-35',
+      'dish-36',
+      'dish-37',
+      'dish-38',
+      'dish-40',
       'dish-41',
+      'dish-42',
       'dish-43',
       'dish-44',
+      'dish-45',
       'dish-46',
+      'dish-47',
+      'dish-48',
       'dish-49',
       'dish-50',
       'dish-51',
       'dish-53',
+      'dish-56',
+      'dish-61',
+      'dish-62',
       'dish-63',
+      'dish-64',
+      'dish-66',
       'dish-68',
+      'dish-70',
+      'dish-71',
+      'dish-72',
+      'dish-73',
       'dish-82',
       'dish-84',
       'dish-85',
@@ -261,6 +315,12 @@ describe('filterDishes helpers', () => {
       'dish-91',
       'dish-92',
       'dish-93',
+      'dish-94',
+      'dish-95',
+      'dish-96',
+      'dish-97',
+      'dish-98',
+      'dish-99',
     ];
     expect(DISHES.filter((dish) => dish.image !== '/images/fallback.webp').map((dish) => dish.id)).toEqual(
       photographedIds,
@@ -271,10 +331,39 @@ describe('filterDishes helpers', () => {
       expect(dish?.image960).toBe(`/images/dishes/${id}-960.webp`);
     }
 
-    for (const revertedId of ['dish-34', 'dish-73']) {
-      const revertedDish = DISHES.find((item) => item.id === revertedId);
-      expect(revertedDish?.image).toBe('/images/fallback.webp');
-      expect(revertedDish?.image960).toBeUndefined();
+    const placeholderIds = [
+      'dish-04',
+      'dish-11',
+      'dish-18',
+      'dish-33',
+      'dish-39',
+      'dish-52',
+      'dish-54',
+      'dish-55',
+      'dish-57',
+      'dish-58',
+      'dish-59',
+      'dish-60',
+      'dish-65',
+      'dish-67',
+      'dish-69',
+      'dish-74',
+      'dish-75',
+      'dish-extra-khtei',
+      'dish-extra-roti',
+      'dish-78',
+      'dish-79',
+      'dish-80',
+      'dish-81',
+      'dish-83',
+    ];
+    expect(DISHES.filter((dish) => dish.image === '/images/fallback.webp').map((dish) => dish.id)).toEqual(
+      placeholderIds,
+    );
+    for (const placeholderId of placeholderIds) {
+      const placeholderDish = DISHES.find((item) => item.id === placeholderId);
+      expect(placeholderDish?.image).toBe('/images/fallback.webp');
+      expect(placeholderDish?.image960).toBeUndefined();
     }
 
     expect(filterDishesByCategory(DISHES, 'sides').map((dish) => dish.id)).toEqual([

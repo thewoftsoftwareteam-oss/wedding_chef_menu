@@ -222,34 +222,44 @@ describe('MenuSection', () => {
       'បង្អែម',
     ]);
 
-    expect(screen.getByText('91 មុខ')).toBeInTheDocument();
+    expect(screen.getByText('97 មុខ')).toBeInTheDocument();
     expect(screen.queryByText('175-8')).not.toBeInTheDocument();
     expect(screen.queryByText('យ៉ព៣')).not.toBeInTheDocument();
     expect(screen.queryByText('ចបំពង')).not.toBeInTheDocument();
     expect(screen.queryByText('ឆាបិស្លឹក')).not.toBeInTheDocument();
     expect(screen.queryByText('ប្តូរព្រៃបង្គារ សាច់មាន់')).not.toBeInTheDocument();
     expect(screen.queryByText('ញាំបង្គារជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក')).not.toBeInTheDocument();
+    expect(screen.queryByText('អាម៉ុកក្នុងដួង')).not.toBeInTheDocument();
     expect(screen.queryByText('សម្លរឈន់ឆាយ')).not.toBeInTheDocument();
     expect(screen.queryByText('ស្ងោរជ្រក់បង្កង់')).not.toBeInTheDocument();
     expect(screen.queryByText('ហ៊ូគឹង')).not.toBeInTheDocument();
+    expect(screen.queryByText('ក្រូចអាំង')).not.toBeInTheDocument();
     expect(screen.queryByText('ត្រីបឹងកញ្ជែត')).not.toBeInTheDocument();
 
     expect(screen.getByText('ញ៉ាំបង្គារជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក')).toBeInTheDocument();
     expect(screen.getByText('ចែយ៉ពពា')).toBeInTheDocument();
     expect(screen.getAllByText('ចាបបំពង')).toHaveLength(1);
     expect(screen.getByText('ឆាបិស្ទឹក')).toBeInTheDocument();
+    expect(screen.getByText('អាម៉ុកក្នុងដូង')).toBeInTheDocument();
     expect(screen.getByText('ស្ងោរឈន់ឆាយ')).toBeInTheDocument();
     expect(screen.getByText('ស្ងោរជ្រក់បង្កង')).toBeInTheDocument();
     expect(screen.getByText('ម្ជូរព្រៃបង្គារ សាច់មាន់')).toBeInTheDocument();
     expect(screen.getByText('ហ៊ួគឹង')).toBeInTheDocument();
+    expect(screen.getByText('គ្រួចអាំង')).toBeInTheDocument();
     expect(screen.getByText('ត្រីបឹងកញ្ឆែត')).toBeInTheDocument();
     expect(screen.getByText('គ្រាប់ចន្ទី')).toBeInTheDocument();
     expect(screen.getByText('មហាសម្បត្តិទាំង៥')).toBeInTheDocument();
     expect(screen.getByText('បាយហាយណាំ')).toBeInTheDocument();
+    expect(screen.getByText('គ្រួចបំពង')).toBeInTheDocument();
+    expect(screen.getByText('តុងយ៉ាំសាច់មាន់')).toBeInTheDocument();
+    expect(screen.getByText('ត្រីចំហុយ')).toBeInTheDocument();
+    expect(screen.getByText('មាន់រ៉ូទី')).toBeInTheDocument();
+    expect(screen.getByText('យ៉ាហនសាច់ត្រី')).toBeInTheDocument();
+    expect(screen.getByText('ស៊ុបបៅហឺ')).toBeInTheDocument();
 
     const placeholderDishNames = [
-      'ឆាមឹកម្រេច',
-      'ទាអាំង',
+      'ឆ្អឹងជំនីឆាជូរ',
+      'ភ្លាបង្គា',
       'បង្អែមលោតឆិត',
       'បានគាត់ត្រ',
     ];
@@ -272,14 +282,21 @@ describe('MenuSection', () => {
 
     const photographedSamples = [
       { id: 'dish-01', name: 'ប្រហិតស្រួយ' },
-      { id: 'dish-41', name: 'ដុតត្រីសាបាក់' },
-      { id: 'dish-51', name: 'តុងយ៉ាំបង្គារ' },
-      { id: 'dish-53', name: 'តុងយ៉ាំបង្កង' },
-      { id: 'dish-63', name: 'ហ៊ួគឹង' },
+      { id: 'dish-06', name: 'ញាំមីសួរ' },
+      { id: 'dish-12', name: 'ចាបបំពង' },
+      { id: 'dish-28', name: 'មាន់ទឹម' },
+      { id: 'dish-29', name: 'អាម៉ុកក្នុងដូង' },
+      { id: 'dish-34', name: 'ឆាមឹកម្រេច' },
+      { id: 'dish-49', name: 'ស្ងោរជ្រក់បង្គារ' },
+      { id: 'dish-56', name: 'ម្ជូរស្លឹកត្រមូង ទា មាន់' },
+      { id: 'dish-62', name: 'ម្ជូរព្រៃសៀមរាប' },
+      { id: 'dish-64', name: 'គ្រួចអាំង' },
+      { id: 'dish-66', name: 'ភ្លាក្រៅអង្គការ' },
       { id: 'dish-68', name: 'ត្រីបឹងកញ្ឆែត' },
-      { id: 'dish-82', name: 'បាយស + បាយឆា' },
-      { id: 'dish-89', name: 'ស្តេកសាច់គោម្រេច' },
-      { id: 'dish-93', name: 'បាយហាយណាំ' },
+      { id: 'dish-73', name: 'ទាអាំង' },
+      { id: 'dish-94', name: 'គ្រួចបំពង' },
+      { id: 'dish-95', name: 'តុងយ៉ាំសាច់មាន់' },
+      { id: 'dish-99', name: 'ស៊ុបបៅហឺ' },
     ];
     for (const sample of photographedSamples) {
       const cardImg = screen.getByAltText(sample.name);
