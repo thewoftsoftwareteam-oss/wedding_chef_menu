@@ -6,7 +6,9 @@ import { CATEGORIES } from '../../data/categories';
 import { DISHES } from '../../data/dishes';
 import { WEDDING_PACKAGES } from '../../data/packages';
 import type { Category, Dish, WeddingPackage } from '../../types/menu';
+import { toKhmerDigits } from '../../utils/khmer';
 import { PackagesSection } from './PackagesSection';
+import { resolvePublishedPackages } from './resolvePackages';
 
 const TEST_CATEGORIES: Category[] = [
   { id: 'appetizers', name: 'ម្ហូបបំពង និងគ្រឿងក្លែម', order: 1 },
@@ -210,8 +212,11 @@ describe('PackagesSection', () => {
     expect(thumbImg).toHaveAttribute('src', '/images/fallback.webp');
   });
 
-  it('renders seeded pkg-traditional with ៨ មុខ and all 8 confirmed dishes in order across card and dialog', async () => {
+  it('renders all seeded packages dynamically with resolved dish order, names, categories, and thumbnails across cards and dialogs', async () => {
     const user = userEvent.setup();
+    const resolvedPackages = resolvePublishedPackages(WEDDING_PACKAGES, DISHES);
+    const categoryNameById = new Map(CATEGORIES.map((category) => [category.id, category.name]));
+
     render(
       <PackagesSection
         categories={CATEGORIES}
@@ -221,105 +226,68 @@ describe('PackagesSection', () => {
       />,
     );
 
-    const expectedDishes = [
-      'គ្រឿងក្លែមសាមគ្គី',
-      'ញាំបង្គារជើងមាន់',
-      'ខបង្គារនំប៉័ង',
-      'ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)',
-      'ត្រីតុកែចំហុយទឹកស៊ីអ៉ីវ',
-      'សម្លម្ជូរពងត្រី + ត្រីឆ្អើរ',
-      'បាយស + បាយឆា',
-      'បង្អែមលោតឆិត',
-    ];
-    const khmerNumbers = ['១', '២', '៣', '៤', '៥', '៦', '៧', '៨'];
+    expect(screen.getByRole('heading', { name: 'កញ្ចប់ម្ហូបរោងការ' })).toBeInTheDocument();
+    expect(screen.getByText(`${toKhmerDigits(resolvedPackages.length)} កញ្ចប់`)).toBeInTheDocument();
 
-    for (const pkgName of ['កញ្ចប់មង្គលការប្រពៃណី', 'កញ្ចប់មង្គលការពិសេស', 'កញ្ចប់ជប់លៀងគ្រួសារ']) {
-      const cardImg = screen.getByAltText(pkgName);
-      expect(cardImg).toHaveAttribute('src', '/images/fallback.webp');
-      expect(cardImg).not.toHaveAttribute('srcset');
-    }
-
-    const traditionalList = screen.getByRole('list', {
-      name: 'មុខម្ហូបក្នុង កញ្ចប់មង្គលការប្រពៃណី',
-    });
-    const traditionalCard = traditionalList.closest('article');
-    expect(traditionalCard).not.toBeNull();
-    expect(within(traditionalCard!).getByText('៨ មុខ')).toBeInTheDocument();
-
-    const cardItems = within(traditionalList).getAllByRole('listitem');
-    expect(cardItems.map((item) => item.textContent)).toEqual(
-      expectedDishes.map((name, index) => `${khmerNumbers[index]}.${name}`),
-    );
-
-    await user.click(
-      screen.getByRole('button', { name: 'មើលព័ត៌មានកញ្ចប់ កញ្ចប់មង្គលការប្រពៃណី' }),
-    );
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('៨ មុខម្ហូប')).toBeInTheDocument();
-
-    const dialogHero = within(dialog).getByAltText('កញ្ចប់មង្គលការប្រពៃណី');
-    expect(dialogHero).toHaveAttribute('src', '/images/fallback.webp');
-    expect(dialogHero).not.toHaveAttribute('srcset');
-
-    const dialogList = within(dialog).getByRole('list');
-    const dialogItems = within(dialogList).getAllByRole('listitem');
-    expect(dialogItems).toHaveLength(8);
-    const traditionalThumbMap = new Map<string, string>([
-      ['គ្រឿងក្លែមសាមគ្គី', '/images/dishes/dish-02-480.webp'],
-      ['ខបង្គារនំប៉័ង', '/images/dishes/dish-79-480.webp'],
-      ['ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)', '/images/dishes/dish-24-480.webp'],
-      ['សម្លម្ជូរពងត្រី + ត្រីឆ្អើរ', '/images/dishes/dish-81-480.webp'],
-      ['បាយស + បាយឆា', '/images/dishes/dish-82-480.webp'],
-    ]);
-    expectedDishes.forEach((name, index) => {
-      expect(
-        within(dialogItems[index]).getByText(`${khmerNumbers[index]}. ${name}`),
-      ).toBeInTheDocument();
-      const thumbImg = within(dialogItems[index]).getByRole('img');
-      const uniqueSrc = traditionalThumbMap.get(name);
-      if (uniqueSrc) {
-        expect(thumbImg).toHaveAttribute('src', uniqueSrc);
+    for (const pkg of resolvedPackages) {
+      const cardImg = screen.getByAltText(pkg.name);
+      expect(cardImg).toHaveAttribute('src', pkg.image);
+      if (pkg.image960) {
+        expect(cardImg).toHaveAttribute('srcset');
       } else {
-        expect(thumbImg).toHaveAttribute('src', '/images/fallback.webp');
-        expect(thumbImg).not.toHaveAttribute('srcset');
+        expect(cardImg).not.toHaveAttribute('srcset');
       }
-    });
-    expect(within(dialog).getByText('បាយស បាយឆា')).toBeInTheDocument();
-    expect(within(dialog).getByText('បង្អែម')).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
-    await user.click(
-      screen.getByRole('button', { name: 'មើលព័ត៌មានកញ្ចប់ កញ្ចប់មង្គលការពិសេស' }),
-    );
-    const specialDialog = screen.getByRole('dialog');
-    expect(within(specialDialog).getByAltText('គាវបំពង')).toHaveAttribute(
-      'src',
-      '/images/dishes/dish-09-480.webp',
-    );
-    expect(within(specialDialog).getByAltText('ភ្លាបង្គា')).toHaveAttribute(
-      'src',
-      '/images/fallback.webp',
-    );
-    expect(within(specialDialog).getByAltText('ត្រីក្រហមចំហុយ')).toHaveAttribute(
-      'src',
-      '/images/dishes/dish-44-480.webp',
-    );
-    expect(within(specialDialog).getByAltText('បង្គារសាំងហ្គាពួ')).toHaveAttribute(
-      'src',
-      '/images/dishes/dish-20-480.webp',
-    );
-    expect(within(specialDialog).getByAltText('ឆ្អឹងជំនីបំពងជូរអែម')).toHaveAttribute(
-      'src',
-      '/images/dishes/dish-17-480.webp',
-    );
-    expect(within(specialDialog).getByAltText('ទាអាំង')).toHaveAttribute(
-      'src',
-      '/images/dishes/dish-73-480.webp',
-    );
-    expect(within(specialDialog).getByAltText('តុងយ៉ាំបង្កង')).toHaveAttribute(
-      'src',
-      '/images/dishes/dish-53-480.webp',
-    );
+      const cardList = screen.getByRole('list', {
+        name: `មុខម្ហូបក្នុង ${pkg.name}`,
+      });
+      const cardArticle = cardList.closest('article');
+      expect(cardArticle).not.toBeNull();
+      expect(
+        within(cardArticle!).getByText(`${toKhmerDigits(pkg.dishes.length)} មុខ`),
+      ).toBeInTheDocument();
+
+      const cardItems = within(cardList).getAllByRole('listitem');
+      expect(cardItems.map((item) => item.textContent)).toEqual(
+        pkg.dishes.map((dish, index) => `${toKhmerDigits(index + 1)}.${dish.name}`),
+      );
+
+      await user.click(
+        screen.getByRole('button', { name: `មើលព័ត៌មានកញ្ចប់ ${pkg.name}` }),
+      );
+      const dialog = screen.getByRole('dialog');
+      expect(
+        within(dialog).getByText(`${toKhmerDigits(pkg.dishes.length)} មុខម្ហូប`),
+      ).toBeInTheDocument();
+
+      const dialogHero = within(dialog).getByAltText(pkg.name);
+      expect(dialogHero).toHaveAttribute('src', pkg.image960 ?? pkg.image);
+      if (pkg.image960) {
+        expect(dialogHero).toHaveAttribute('srcset');
+      } else {
+        expect(dialogHero).not.toHaveAttribute('srcset');
+      }
+
+      const dialogList = within(dialog).getByRole('list');
+      const dialogItems = within(dialogList).getAllByRole('listitem');
+      expect(dialogItems).toHaveLength(pkg.dishes.length);
+
+      pkg.dishes.forEach((dish, index) => {
+        const row = dialogItems[index];
+        expect(
+          within(row).getByText(`${toKhmerDigits(index + 1)}. ${dish.name}`),
+        ).toBeInTheDocument();
+        expect(
+          within(row).getByText(categoryNameById.get(dish.categoryId)!),
+        ).toBeInTheDocument();
+
+        const thumbImg = within(row).getByAltText(dish.name);
+        expect(thumbImg).toHaveAttribute('src', dish.image);
+        expect(thumbImg).not.toHaveAttribute('srcset');
+      });
+
+      await user.click(within(dialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
+    }
   });
 
   it('synchronizes package selection across PackageCard and PackageDialog without nested buttons and emits aria-live announcements', async () => {

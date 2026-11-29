@@ -1,13 +1,9 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import vm from 'node:vm';
+import { loadTsModule } from './lib/ts-loader.mjs';
 import { inspectWebpFile } from './lib/webp.mjs';
-
-const require = createRequire(import.meta.url);
-const ts = require('typescript');
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
@@ -18,54 +14,6 @@ const MAX_480_BYTES = 60 * 1024;
 const MAX_960_BYTES = 150 * 1024;
 const MAX_OG_BYTES = 150 * 1024;
 const MAX_FAVICON_BYTES = 60 * 1024;
-
-function loadTsModule(tsFilePath, cache = new Map()) {
-  const absPath = path.resolve(tsFilePath);
-  if (cache.has(absPath)) {
-    return cache.get(absPath);
-  }
-
-  const source = fs.readFileSync(absPath, 'utf8');
-  const transpiled = ts.transpileModule(source, {
-    fileName: absPath,
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true,
-    },
-    reportDiagnostics: true,
-  });
-
-  if (transpiled.diagnostics && transpiled.diagnostics.length > 0) {
-    const messages = transpiled.diagnostics
-      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
-      .join('; ');
-    throw new Error(`TypeScript transpile diagnostics in ${absPath}: ${messages}`);
-  }
-
-  const moduleObj = { exports: {} };
-  cache.set(absPath, moduleObj.exports);
-
-  const localRequire = (specifier) => {
-    if (specifier.startsWith('.')) {
-      const candidate = path.resolve(path.dirname(absPath), `${specifier.replace(/\.tsx?$/, '')}.ts`);
-      if (fs.existsSync(candidate)) {
-        return loadTsModule(candidate, cache);
-      }
-    }
-    return require(specifier);
-  };
-
-  const sandbox = {
-    module: moduleObj,
-    exports: moduleObj.exports,
-    require: localRequire,
-    console,
-  };
-  vm.runInNewContext(transpiled.outputText, sandbox, { filename: absPath });
-  cache.set(absPath, moduleObj.exports);
-  return moduleObj.exports;
-}
 
 function resolvePublicImagePath(publicUrlPath) {
   if (typeof publicUrlPath !== 'string' || !publicUrlPath.startsWith('/images/') || !publicUrlPath.endsWith('.webp')) {

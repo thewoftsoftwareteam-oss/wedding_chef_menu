@@ -4,6 +4,8 @@ Read `spec.md` for product scope and acceptance criteria. Read `brain/PROJECT.md
 
 For implementation requests, use the project `coordinator` agent. The coordinator creates and assigns a scoped task to `developer`, then sends the completed work to `reviewer`. Wait for the review result and resolve findings before marking a task done. Keep concurrent edits to the same files out of separate agents. The main thread remains responsible for user communication and the final result.
 
+For routine owner photo and `dishes.ts`/`packages.ts` content updates, follow the canonical **Fast-Track Content Rule** in [brain/RULES.md](brain/RULES.md#fast-track-content-rule); any code, UI, CSS, test, script, config, or rule change still requires the full `coordinator` → `developer` → `reviewer` workflow.
+
 This is a public wedding chef menu with a browser-local basket for selected dishes. Guests can open a prepared Telegram message to the owner or download a Khmer-readable PDF titled «សន្លឹកមុខម្ហូប». They confirm sending in Telegram; do not claim delivery merely because the chat opened. It has no automatic website ordering or payment flow. Include dishes by category and wedding food packages. Keep data, feature logic, and reusable UI separate. Use a clean, modern, Khmer-first design without gradients, responsive on phones, tablets, and desktops. Every image file used by the site must be a genuine optimized `.webp` file. The maintainer edits menu content directly in source code; no backend or admin is planned.
 
 For owner dish or package photo imports, use [wedding-menu-images](.codex/skills/wedding-menu-images/SKILL.md).

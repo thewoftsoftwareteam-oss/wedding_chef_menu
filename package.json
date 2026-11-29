@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "optimize:dish-image": "node scripts/optimize-dish-image.mjs",
+    "import:dishes": "node scripts/import-dishes.mjs",
     "verify:images": "node scripts/verify-dish-images.mjs"
   },
   "dependencies": {

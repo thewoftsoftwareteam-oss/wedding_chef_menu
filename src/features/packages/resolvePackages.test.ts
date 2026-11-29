@@ -73,12 +73,12 @@ describe('resolvePublishedPackages', () => {
   });
 
   it('validates seeded WEDDING_PACKAGES against published DISHES', () => {
-    const publishedDishIds = new Set(
-      DISHES.filter((dish) => dish.isPublished).map((dish) => dish.id),
-    );
+    const publishedDishes = DISHES.filter((dish) => dish.isPublished);
+    const publishedDishIds = new Set(publishedDishes.map((dish) => dish.id));
+    const dishById = new Map(DISHES.map((dish) => [dish.id, dish]));
     const packageIds = new Set(WEDDING_PACKAGES.map((pkg) => pkg.id));
     expect(packageIds.size).toBe(WEDDING_PACKAGES.length);
-    expect(WEDDING_PACKAGES.length).toBeGreaterThanOrEqual(3);
+    expect(WEDDING_PACKAGES.length).toBeGreaterThan(0);
 
     expect(resolvePackageImages('pkg-traditional')).toEqual({ image: '/images/fallback.webp' });
     expect(resolvePackageImages('pkg-traditional', 'unique')).toEqual({
@@ -87,8 +87,14 @@ describe('resolvePublishedPackages', () => {
     });
 
     for (const pkg of WEDDING_PACKAGES) {
-      expect(pkg.image).toBe('/images/fallback.webp');
-      expect(pkg.image960).toBeUndefined();
+      expect(pkg.image.endsWith('.webp')).toBe(true);
+      if (pkg.image === '/images/fallback.webp') {
+        expect(pkg.image960).toBeUndefined();
+      } else {
+        expect(pkg.image).toBe(`/images/packages/${pkg.id}-480.webp`);
+        expect(pkg.image960).toBe(`/images/packages/${pkg.id}-960.webp`);
+      }
+
       expect(pkg.dishIds.includes('dish-11')).toBe(false);
       expect(pkg.dishIds.includes('dish-75')).toBe(false);
       expect(new Set(pkg.dishIds).size).toBe(pkg.dishIds.length);
@@ -97,33 +103,17 @@ describe('resolvePublishedPackages', () => {
       }
     }
 
+    const expectedPackages = [...WEDDING_PACKAGES]
+      .filter((pkg) => pkg.isPublished)
+      .sort((a, b) => a.order - b.order);
     const resolved = resolvePublishedPackages(WEDDING_PACKAGES, DISHES);
-    expect(resolved.length).toBe(WEDDING_PACKAGES.length);
-    for (let i = 0; i < resolved.length; i++) {
-      expect(resolved[i].dishes.length).toBe(WEDDING_PACKAGES[i].dishIds.length);
-    }
+    expect(resolved.map((pkg) => pkg.id)).toEqual(expectedPackages.map((pkg) => pkg.id));
 
-    const traditional = resolved.find((pkg) => pkg.id === 'pkg-traditional');
-    expect(traditional).toBeDefined();
-    expect(traditional?.dishes.map((dish) => dish.id)).toEqual([
-      'dish-02',
-      'dish-78',
-      'dish-79',
-      'dish-24',
-      'dish-80',
-      'dish-81',
-      'dish-82',
-      'dish-83',
-    ]);
-    expect(traditional?.dishes.map((dish) => dish.name)).toEqual([
-      'គ្រឿងក្លែមសាមគ្គី',
-      'ញាំបង្គារជើងមាន់',
-      'ខបង្គារនំប៉័ង',
-      'ឆាចំរុះ (ផ្សិត, ពោត, មឹក, បង្គារ)',
-      'ត្រីតុកែចំហុយទឹកស៊ីអ៉ីវ',
-      'សម្លម្ជូរពងត្រី + ត្រីឆ្អើរ',
-      'បាយស + បាយឆា',
-      'បង្អែមលោតឆិត',
-    ]);
+    for (let i = 0; i < resolved.length; i++) {
+      expect(resolved[i].dishes.map((dish) => dish.id)).toEqual(expectedPackages[i].dishIds);
+      expect(resolved[i].dishes.map((dish) => dish.name)).toEqual(
+        expectedPackages[i].dishIds.map((id) => dishById.get(id)?.name),
+      );
+    }
   });
 });

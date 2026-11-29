@@ -11,6 +11,29 @@
 - Keep the UI clean, modern, Khmer-first, and responsive across phones, tablets, desktops, and orientations. Do not use gradients.
 - Every image file loaded by the site must be a genuine optimized `.webp` file. Convert source images before adding them to production assets; do not merely rename extensions.
 
+## Fast-Track Content Rule
+
+Use this fast-track path for routine owner photo and menu data updates instead of the full multi-agent loop.
+
+### Eligible ONLY when ALL hold
+- Changes are limited to adding or replacing `.webp` photos under `public/images/dishes/` or `public/images/packages/` via `npm run import:dishes` or `npm run optimize:dish-image`, and/or editing `src/data/dishes.ts` or `src/data/packages.ts` (`createDish`, `photoSource`, `name`, `categoryId`, `order`, `dishIds`, `description`, `isPublished`).
+- **Zero** edits to UI components, CSS, `src/features/`, `src/types/`, `src/utils/`, `src/app/`, `src/data/categories.ts` category slugs, `scripts/`, `package.json`, `vite.config.ts`, `index.html`, `.github/`, tests, or rule files.
+
+### Fast-Track Execution
+- Runs directly in the main session (skips the `coordinator` → `developer` → `reviewer` 3-agent loop).
+- Skips headless Chrome UI re-runs when no UI or CSS changed.
+- Keeps tracking compact: optional 1-line update to `brain/NOW.md`; do not regenerate `menus/image_match_review.md`, `brain/OWNER_IMAGE_GUIDE.md`, `brain/DECISIONS.md`, or `brain/TASKS.md` entries unless structural changes happen.
+
+### Never Skipped
+- Confident visual/name matching (leave ambiguous items on `/images/fallback.webp`).
+- Keeping `menus/` source originals untouched and untracked.
+- Visual crop or `--contact-sheet` inspection via `read_file`, deleting temporary crop/contact-sheet files before staging.
+- Passing `npm run verify:images && npm run typecheck && npm test && npm run build && git diff --check`.
+- Narrow staging, clean commit message (no AI trailers), pushing `main` (unless publishing is paused), verifying the GitHub Actions deployment workflow and live HTTP 200 assets, and never sending real Telegram messages.
+
+### Full Workflow Mandatory
+- Any change touching code, UI, CSS, tests, scripts, config, or rule files requires the full `coordinator` → `developer` → `reviewer` workflow.
+
 ## Commits
 
 The owner's standing instruction authorizes committing and pushing completed, reviewed project work. A push to `main` starts the GitHub Pages deployment workflow; verify the workflow and live site. Follow any later user instruction that pauses or narrows publishing. Never force-push or include unrelated untracked files.
