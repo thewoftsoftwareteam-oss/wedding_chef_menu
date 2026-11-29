@@ -41,10 +41,10 @@ const SAMPLE_PACKAGE: ResolvedWeddingPackage = {
     },
     {
       id: 'dish-78',
-      name: 'ញាំបង្គារជើងមាន់',
+      name: 'ញាំបង្គាជើងមាន់',
       categoryId: 'salads',
       image: '/images/dishes/salads-480.webp',
-      imageAlt: 'ញាំបង្គារជើងមាន់',
+      imageAlt: 'ញាំបង្គាជើងមាន់',
       order: 78,
       isPublished: true,
     },
@@ -74,10 +74,10 @@ describe('pdfSummary & pdfActions', () => {
         {
           dish: {
             id: 'dish-03',
-            name: 'ញាំបង្គារជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក',
+            name: 'ញាំបង្គាជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក',
             categoryId: 'salads',
             image: '/images/dishes/salads-480.webp',
-            imageAlt: 'ញាំបង្គារជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក',
+            imageAlt: 'ញាំបង្គាជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក',
             order: 3,
             isPublished: true,
           },
@@ -114,7 +114,7 @@ describe('pdfSummary & pdfActions', () => {
       { orderLabel: '១.', name: 'ប្រហិតស្រួយ', categoryName: 'ម្ហូបបំពង និងគ្រឿងក្លែម' },
       {
         orderLabel: '២.',
-        name: 'ញាំបង្គារជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក',
+        name: 'ញាំបង្គាជើងមាន់-សាច់មាន់មឹកត្រយ៉ូងចេក',
         categoryName: 'ញាំ និងភ្លា',
       },
     ]);
@@ -132,7 +132,7 @@ describe('pdfSummary & pdfActions', () => {
         orderLabel: '១.',
         name: 'កញ្ចប់មង្គលការប្រពៃណី',
         dishCountLabel: '២ មុខ',
-        dishNames: ['គ្រឿងក្លែមសាមគ្គី', 'ញាំបង្គារជើងមាន់'],
+        dishNames: ['គ្រឿងក្លែមសាមគ្គី', 'ញាំបង្គាជើងមាន់'],
       },
     ]);
     expect(pkgOnlyDoc.dishRows).toEqual([]);
@@ -188,7 +188,7 @@ describe('pdfSummary & pdfActions', () => {
   });
 
   it('wraps Khmer text cleanly on grapheme boundaries without splitting subscripts mid-cluster', () => {
-    const sample = 'ញាំបង្គារជើងមាន់';
+    const sample = 'ញាំបង្គាជើងមាន់';
     const graphemes = segmentGraphemes(sample);
     // Coeng subscript cluster e.g. 'ង្គ' stays intact as one grapheme cluster or grouped cleanly
     expect(graphemes.join('')).toBe(sample);

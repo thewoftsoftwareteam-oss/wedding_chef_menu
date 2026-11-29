@@ -69,7 +69,7 @@ export function PackageDialog({
                   aria-pressed={isSelected}
                   onClick={() => onToggleSelect(pkg.id)}
                 >
-                  {isSelected ? '✓ បានរើសឈុតក្នុងកន្រ្តក' : 'រើសឈុតនេះដាក់កន្រ្តក'}
+                  {isSelected ? '✓ បានរើសឈុតក្នុងកន្ត្រក' : 'រើសឈុតនេះដាក់កន្ត្រក'}
                 </button>
               </div>
             ) : null}

@@ -87,7 +87,7 @@ describe('filterDishes helpers', () => {
   });
 
   it('normalizes search queries and combines searchQuery with categoryId while hiding unpublished dishes', () => {
-    expect(normalizeSearchQuery('  តុងយ៉ាំ   បង្គារ  ')).toBe('តុងយ៉ាំ បង្គារ');
+    expect(normalizeSearchQuery('  តុងយ៉ាំ   បង្គា  ')).toBe('តុងយ៉ាំ បង្គា');
     expect(normalizeSearchQuery('  Soup   Mix ')).toBe('soup mix');
 
     const input: Dish[] = [
@@ -103,10 +103,10 @@ describe('filterDishes helpers', () => {
       },
       {
         id: 'd2',
-        name: 'តុងយ៉ាំបង្គារ',
+        name: 'តុងយ៉ាំបង្គា',
         categoryId: 'soups',
         image: '/images/dishes/soups-480.webp',
-        imageAlt: 'តុងយ៉ាំបង្គារ',
+        imageAlt: 'តុងយ៉ាំបង្គា',
         order: 2,
         isPublished: true,
       },
@@ -221,5 +221,45 @@ describe('filterDishes helpers', () => {
       categorizedPublishedTotal += categoryDishes.length;
     }
     expect(categorizedPublishedTotal).toBe(published.length);
+  });
+
+  it('enforces Khmer dictionary spelling consistency in DISHES while preserving colloquial menu terms', () => {
+    const legacyTypos = [
+      'បង្គារ',
+      'សម្លរ',
+      'ឆាចំរុះ',
+      'ទឹកស៊ីអ៉ីវ',
+      'មីសួរ',
+      'លោតឆិត',
+      'កណ្តុរ',
+      'ក្តាម',
+      'ញ៉ាំ',
+    ];
+
+    for (const dish of DISHES) {
+      for (const typo of legacyTypos) {
+        expect(dish.name).not.toContain(typo);
+        expect(dish.imageAlt).not.toContain(typo);
+      }
+      expect(dish.name).not.toContain('\u1793\u17D2\u179A\u17D2\u178F');
+    }
+
+    const preservedColloquialTerms = [
+      'ត្រយ៉ូងចេក',
+      'ត្រីតុកែ',
+      'សាំងហ្គាពួ',
+      'ស៊ុបបៅហឺ',
+      'ឆាបិស្ទឹក',
+      'ចែយ៉ពពា',
+      'សាច់គោទ្រនួច',
+      'ភ្លាក្រៅអង្គការ',
+      'ម៉ាំង៉ូវ',
+      'ឈន់ឆាយ',
+      'យាវគោពោះគោ',
+    ];
+
+    for (const term of preservedColloquialTerms) {
+      expect(DISHES.some((dish) => dish.name.includes(term))).toBe(true);
+    }
   });
 });

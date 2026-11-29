@@ -47,7 +47,7 @@ export function Footer({ shopInfo, extraBottomSpace = false }: FooterProps) {
 
           <section className={styles.section} aria-labelledby="footer-services-heading">
             <h2 id="footer-services-heading" className={styles.heading}>
-              សេវាកម្ម និងការកម្ម៉ង់
+              សេវាកម្ម និងការកុម្ម៉ង់
             </h2>
             <ul className={styles.noteList}>
               {shopInfo.serviceNotes.map((note) => (

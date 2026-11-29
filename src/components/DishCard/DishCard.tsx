@@ -53,8 +53,8 @@ export function DishCard({
             aria-pressed={isSelected}
             aria-label={
               isSelected
-                ? `ដក ${dish.name} ចេញពីកន្រ្តក`
-                : `រើស ${dish.name} ដាក់ក្នុងកន្រ្តក`
+                ? `ដក ${dish.name} ចេញពីកន្ត្រក`
+                : `រើស ${dish.name} ដាក់ក្នុងកន្ត្រក`
             }
             onClick={() => onToggleSelect(dish.id)}
           >

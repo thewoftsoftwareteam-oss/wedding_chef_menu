@@ -30,10 +30,10 @@ const DISHES: Dish[] = [
   },
   {
     id: 'dish-37',
-    name: 'ស៊ុបក្តាម',
+    name: 'ស៊ុបក្ដាម',
     categoryId: 'soups',
     image: '/images/dishes/soups-480.webp',
-    imageAlt: 'ស៊ុបក្តាម',
+    imageAlt: 'ស៊ុបក្ដាម',
     order: 2,
     isPublished: true,
   },
@@ -163,7 +163,7 @@ describe('basketLogic', () => {
     expect(dishOnlyText).toContain(SHOP_INFO.shopName);
     expect(dishOnlyText).toContain('២ មុខ');
     expect(dishOnlyText).toContain('១. ប្រហិតស្រួយ (ម្ហូបបំពង និងគ្រឿងក្លែម)');
-    expect(dishOnlyText).toContain('២. ស៊ុបក្តាម (សម្ល និងស៊ុប)');
+    expect(dishOnlyText).toContain('២. ស៊ុបក្ដាម (សម្ល និងស៊ុប)');
     expect(dishOnlyText).not.toContain('មុខម្ហូបរើសបន្ថែម');
     expect(dishOnlyText).not.toMatch(/[$៛]|USD|KHR/);
 
@@ -172,7 +172,7 @@ describe('basketLogic', () => {
     expect(packageOnlyText).toContain('ឈុតម្ហូបរោងការដែលបានរើស');
     expect(packageOnlyText).toContain('១. កញ្ចប់មង្គលការប្រពៃណី (២ មុខ)');
     expect(packageOnlyText).toContain('   - ១. ប្រហិតស្រួយ');
-    expect(packageOnlyText).toContain('   - ២. ស៊ុបក្តាម');
+    expect(packageOnlyText).toContain('   - ២. ស៊ុបក្ដាម');
     expect(packageOnlyText).not.toContain('មុខម្ហូបរើសបន្ថែម');
     expect(packageOnlyText).not.toMatch(/[$៛]|USD|KHR/);
 

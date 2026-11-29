@@ -111,8 +111,8 @@ export function MenuSection({
       if (dish) {
         setSelectionAnnouncement(
           willSelect
-            ? `បានរើស ${dish.name} ដាក់ក្នុងកន្រ្តក`
-            : `បានដក ${dish.name} ចេញពីកន្រ្តក`,
+            ? `បានរើស ${dish.name} ដាក់ក្នុងកន្ត្រក`
+            : `បានដក ${dish.name} ចេញពីកន្ត្រក`,
         );
       }
     },

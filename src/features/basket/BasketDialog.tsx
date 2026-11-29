@@ -128,12 +128,12 @@ export function BasketDialog({
     >
       <div className={styles.content}>
         <h2 id={titleId} className={styles.title}>
-          កន្រ្តកម្ហូបដែលបានរើស
+          កន្ត្រកម្ហូបដែលបានរើស
         </h2>
 
         {isEmpty ? (
           <div className={styles.emptyState}>
-            <p className={styles.emptyText}>មិនទាន់មានម្ហូបក្នុងកន្រ្តកនៅឡើយទេ</p>
+            <p className={styles.emptyText}>មិនទាន់មានម្ហូបក្នុងកន្ត្រកនៅឡើយទេ</p>
             <button
               ref={returnToMenuRef}
               type="button"
@@ -277,7 +277,7 @@ export function BasketDialog({
                 aria-label="បញ្ជាក់ការលុបបញ្ជីម្ហូបទាំងមូល"
               >
                 <p className={styles.confirmText}>
-                  តើអ្នកប្រាកដជាចង់លុបបញ្ជីទាំងអស់ចេញពីកន្រ្តកមែនទេ?
+                  តើអ្នកប្រាកដជាចង់លុបបញ្ជីទាំងអស់ចេញពីកន្ត្រកមែនទេ?
                 </p>
                 <div className={styles.confirmActions}>
                   <button

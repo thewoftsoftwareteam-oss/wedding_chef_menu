@@ -28,11 +28,11 @@ const TEST_DISHES: Dish[] = [
   },
   {
     id: 'dish-2',
-    name: 'តុងយ៉ាំបង្គារ',
+    name: 'តុងយ៉ាំបង្គា',
     categoryId: 'soups',
     image: '/images/dishes/soups-480.webp',
     image960: '/images/dishes/soups-960.webp',
-    imageAlt: 'តុងយ៉ាំបង្គារ',
+    imageAlt: 'តុងយ៉ាំបង្គា',
     order: 2,
     isPublished: true,
   },
@@ -148,7 +148,7 @@ describe('PackagesSection', () => {
     expect(within(dialog).getByText('ឈុតម្ហូបពេញនិយមសម្រាប់តុភ្ញៀវ')).toBeInTheDocument();
     expect(within(dialog).getByText('១. ប្រហិតស្រួយ')).toBeInTheDocument();
     expect(within(dialog).getByText('ម្ហូបបំពង និងគ្រឿងក្លែម')).toBeInTheDocument();
-    expect(within(dialog).getByText('២. តុងយ៉ាំបង្គារ')).toBeInTheDocument();
+    expect(within(dialog).getByText('២. តុងយ៉ាំបង្គា')).toBeInTheDocument();
     expect(within(dialog).getByText('សម្ល និងស៊ុប')).toBeInTheDocument();
 
     const heroImg = within(dialog).getByAltText('កញ្ចប់មង្គលការប្រពៃណី');
@@ -319,7 +319,7 @@ describe('PackagesSection', () => {
     expect(container.querySelectorAll('article button button')).toHaveLength(0);
 
     const selectBtn = screen.getByRole('button', {
-      name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្រ្តក',
+      name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក',
     });
     expect(selectBtn).toHaveAttribute('aria-pressed', 'false');
     expect(selectBtn).toHaveTextContent('រើសឈុតនេះ');
@@ -327,12 +327,12 @@ describe('PackagesSection', () => {
     await user.click(selectBtn);
 
     const selectedBtn = screen.getByRole('button', {
-      name: 'ដក កញ្ចប់មង្គលការប្រពៃណី ចេញពីកន្រ្តក',
+      name: 'ដក កញ្ចប់មង្គលការប្រពៃណី ចេញពីកន្ត្រក',
     });
     expect(selectedBtn).toHaveAttribute('aria-pressed', 'true');
     expect(selectedBtn).toHaveTextContent('✓ បានរើសឈុត');
     expect(
-      screen.getByText('បានរើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្រ្តក'),
+      screen.getByText('បានរើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក'),
     ).toHaveAttribute('aria-live', 'polite');
 
     await user.click(
@@ -340,21 +340,21 @@ describe('PackagesSection', () => {
     );
     const dialog = screen.getByRole('dialog');
     const dialogToggle = within(dialog).getByRole('button', {
-      name: '✓ បានរើសឈុតក្នុងកន្រ្តក',
+      name: '✓ បានរើសឈុតក្នុងកន្ត្រក',
     });
     expect(dialogToggle).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(dialogToggle);
     expect(
-      within(dialog).getByRole('button', { name: 'រើសឈុតនេះដាក់កន្រ្តក' }),
+      within(dialog).getByRole('button', { name: 'រើសឈុតនេះដាក់កន្ត្រក' }),
     ).toHaveAttribute('aria-pressed', 'false');
     expect(
-      screen.getByText('បានដក កញ្ចប់មង្គលការប្រពៃណី ចេញពីកន្រ្តក'),
+      screen.getByText('បានដក កញ្ចប់មង្គលការប្រពៃណី ចេញពីកន្ត្រក'),
     ).toHaveAttribute('aria-live', 'polite');
 
     await user.keyboard('{Escape}');
     expect(
-      screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្រ្តក' }),
+      screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក' }),
     ).toHaveAttribute('aria-pressed', 'false');
   });
 });

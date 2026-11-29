@@ -37,11 +37,11 @@ const TEST_DISHES: Dish[] = [
   },
   {
     id: 'dish-3',
-    name: 'ស៊ុបក្តាម',
+    name: 'ស៊ុបក្ដាម',
     categoryId: 'soups',
     image: '/images/dishes/soups-480.webp',
     image960: '/images/dishes/soups-960.webp',
-    imageAlt: 'ស៊ុបក្តាម',
+    imageAlt: 'ស៊ុបក្ដាម',
     order: 3,
     isPublished: true,
   },
@@ -57,11 +57,11 @@ const TEST_DISHES: Dish[] = [
   },
   {
     id: 'dish-5',
-    name: 'តុងយ៉ាំបង្គារ',
+    name: 'តុងយ៉ាំបង្គា',
     categoryId: 'soups',
     image: '/images/dishes/soups-480.webp',
     image960: '/images/dishes/soups-960.webp',
-    imageAlt: 'តុងយ៉ាំបង្គារ',
+    imageAlt: 'តុងយ៉ាំបង្គា',
     order: 5,
     isPublished: true,
   },
@@ -83,7 +83,7 @@ describe('MenuSection', () => {
     expect(screen.getByRole('button', { name: 'ទាំងអស់' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('5 មុខ')).toBeInTheDocument();
     expect(screen.getByText('ប្រហិតស្រួយ')).toBeInTheDocument();
-    expect(screen.getByText('តុងយ៉ាំបង្គារ')).toBeInTheDocument();
+    expect(screen.getByText('តុងយ៉ាំបង្គា')).toBeInTheDocument();
     expect(screen.queryByText('175-8')).not.toBeInTheDocument();
 
     const images = screen.getAllByRole('img');
@@ -98,7 +98,7 @@ describe('MenuSection', () => {
     await user.click(screen.getByRole('button', { name: 'សម្ល និងស៊ុប' }));
     expect(screen.getByRole('button', { name: 'សម្ល និងស៊ុប' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('2 មុខ')).toBeInTheDocument();
-    expect(screen.getByText('ស៊ុបក្តាម')).toBeInTheDocument();
+    expect(screen.getByText('ស៊ុបក្ដាម')).toBeInTheDocument();
     expect(screen.queryByText('ប្រហិតស្រួយ')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'ប្រភេទទទេ' }));
@@ -284,9 +284,9 @@ describe('MenuSection', () => {
     render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
 
     const searchInput = screen.getByRole('searchbox', { name: 'ស្វែងរកតាមឈ្មោះម្ហូប' });
-    await user.type(searchInput, 'បង្គារ');
+    await user.type(searchInput, 'បង្គា');
     expect(screen.getByText('1 មុខ')).toBeInTheDocument();
-    expect(screen.getByText('តុងយ៉ាំបង្គារ')).toBeInTheDocument();
+    expect(screen.getByText('តុងយ៉ាំបង្គា')).toBeInTheDocument();
     expect(screen.queryByText('ប្រហិតស្រួយ')).not.toBeInTheDocument();
 
     // Clear button next to the input clears query and returns focus to the search input.
@@ -313,7 +313,7 @@ describe('MenuSection', () => {
     await user.click(within(categoryEmptyStatus).getByRole('button', { name: 'បង្ហាញប្រភេទទាំងអស់' }));
     expect(screen.getByRole('button', { name: 'ទាំងអស់' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('1 មុខ')).toBeInTheDocument();
-    expect(screen.getByText('ស៊ុបក្តាម')).toBeInTheDocument();
+    expect(screen.getByText('ស៊ុបក្ដាម')).toBeInTheDocument();
   });
 
   it('syncs --menu-sticky-offset and disables sticky pinning on short viewports or oversized toolbars', () => {

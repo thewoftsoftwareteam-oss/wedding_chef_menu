@@ -42,9 +42,9 @@ export function Header({
               hasSelections ? styles.basketButtonActive : ''
             }`}
             onClick={(event) => onOpenBasket(event.currentTarget)}
-            aria-label={`បើកកន្រ្តកម្ហូប (${countLabel})`}
+            aria-label={`បើកកន្ត្រកម្ហូប (${countLabel})`}
           >
-            <span>កន្រ្តកម្ហូប</span>
+            <span>កន្ត្រកម្ហូប</span>
             <span className={styles.basketBadge}>{countLabel}</span>
           </button>
         ) : null}

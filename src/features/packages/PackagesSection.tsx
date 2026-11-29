@@ -60,8 +60,8 @@ export function PackagesSection({
       if (pkg) {
         setSelectionAnnouncement(
           willSelect
-            ? `បានរើស ${pkg.name} ដាក់ក្នុងកន្រ្តក`
-            : `បានដក ${pkg.name} ចេញពីកន្រ្តក`,
+            ? `បានរើស ${pkg.name} ដាក់ក្នុងកន្ត្រក`
+            : `បានដក ${pkg.name} ចេញពីកន្ត្រក`,
         );
       }
     },

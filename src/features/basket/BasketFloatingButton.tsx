@@ -30,9 +30,9 @@ export function BasketFloatingButton({
         type="button"
         className={styles.button}
         onClick={(event) => onOpen(event.currentTarget)}
-        aria-label={`មើលកន្រ្តកម្ហូប (${countLabel})`}
+        aria-label={`មើលកន្ត្រកម្ហូប (${countLabel})`}
       >
-        <span>មើលកន្រ្តក</span>
+        <span>មើលកន្ត្រក</span>
         <span className={styles.badge}>{countLabel}</span>
       </button>
     </div>

@@ -64,7 +64,7 @@ export function DishDialog({
                   aria-pressed={isSelected}
                   onClick={() => onToggleSelect(dish.id)}
                 >
-                  {isSelected ? '✓ បានរើសក្នុងកន្រ្តក' : 'រើសម្ហូបដាក់កន្រ្តក'}
+                  {isSelected ? '✓ បានរើសក្នុងកន្ត្រក' : 'រើសម្ហូបដាក់កន្ត្រក'}
                 </button>
               </div>
             ) : null}

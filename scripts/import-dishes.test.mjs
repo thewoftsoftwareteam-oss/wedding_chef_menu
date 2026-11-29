@@ -284,8 +284,8 @@ describe('parseDishFilename', () => {
       isVariant: false,
     });
 
-    const nfdWithZwsp = '\u1789\u17b6\u17c6\u200bមីសួរ.png';
-    expect(parseDishFilename(`/tmp/${nfdWithZwsp}`, validCatIds).name).toBe('ញាំមីសួរ');
+    const nfdWithZwsp = '\u1789\u17b6\u17c6\u200bមីសួ.png';
+    expect(parseDishFilename(`/tmp/${nfdWithZwsp}`, validCatIds).name).toBe('ញាំមីសួ');
   });
 
   it('rejects unknown explicit category suffixes clearly', () => {
@@ -301,18 +301,32 @@ describe('parseDishFilename', () => {
 describe('Khmer normalization and batch matching', () => {
   it('normalizes subscripts, separators, diacritics, and spelling variants', () => {
     expect(normalizeKhmerKey('ឆាគ្រឿងការីក្ដាម')).toBe(normalizeKhmerKey('ឆាគ្រឿងការីក្តាម'));
+    expect(normalizeKhmerSecondaryKey('ស៊ុបក្ដាម')).toBe(normalizeKhmerSecondaryKey('ស៊ុបក្តាម'));
     expect(normalizeKhmerKey('បាយស+បាយឆា')).toBe('បាយស បាយឆា');
     expect(normalizeKhmerKey('បាយស-បាយឆា')).toBe('បាយស បាយឆា');
-    expect(normalizeKhmerSecondaryKey('តុងយ៉ាំបង្គារ')).toBe(
-      normalizeKhmerSecondaryKey('តុងយាំបង្គារ'),
+    expect(normalizeKhmerSecondaryKey('តុងយ៉ាំបង្គា')).toBe(
+      normalizeKhmerSecondaryKey('តុងយាំបង្គា'),
     );
     expect(normalizeKhmerSecondaryKey('សម្លរជីឆាយ')).toBe(
       normalizeKhmerSecondaryKey('សម្លជីឆាយ'),
     );
     expect(normalizeKhmerSecondaryKey('បង្ការបំពង')).toBe(
-      normalizeKhmerSecondaryKey('បង្គារបំពង'),
+      normalizeKhmerSecondaryKey('បង្គាបំពង'),
     );
-    expect(diceSimilarity('បង្ការបំពង', 'បង្គារបំពង')).toBe(1);
+    expect(normalizeKhmerSecondaryKey('បង្គារបំពង')).toBe(
+      normalizeKhmerSecondaryKey('បង្គាបំពង'),
+    );
+    expect(normalizeKhmerSecondaryKey('ឆាចំរុះ')).toBe(
+      normalizeKhmerSecondaryKey('ឆាចម្រុះ'),
+    );
+    expect(normalizeKhmerSecondaryKey('ញាំមីសួរ')).toBe(
+      normalizeKhmerSecondaryKey('ញាំមីសួ'),
+    );
+    expect(normalizeKhmerSecondaryKey('បង្អែមលោតឆិត')).toBe(
+      normalizeKhmerSecondaryKey('បង្អែមលតឆិត'),
+    );
+    expect(diceSimilarity('បង្ការបំពង', 'បង្គាបំពង')).toBe(1);
+    expect(diceSimilarity('បង្គារបំពង', 'បង្គាបំពង')).toBe(1);
   });
 
   it('handles SHA-256 duplicates, non-variant target priority, ambiguity, NEW vs SKIPPED, and force/skipExisting', async () => {
@@ -321,7 +335,7 @@ describe('Khmer normalization and batch matching', () => {
     const imgDuplicate = path.join(dir, 'ឆ្អឹងជំនីឆាជូរ.png');
     const imgVariantFirst = path.join(dir, 'ភ្លាបង្គា-2.png');
     const imgCanonical = path.join(dir, 'ភ្លាបង្គា.png');
-    const imgAmbiguous = path.join(dir, 'តុងយ៉ាំបង្គ.png');
+    const imgAmbiguous = path.join(dir, 'តុងយ៉ាំបង្.png');
     const imgNewWithCat = path.join(dir, 'ស៊ុបផ្សិតថ្មី--soups.png');
     const imgNoCat = path.join(dir, 'ម្ហូបអត់ប្រភេទ.png');
 
@@ -358,7 +372,7 @@ describe('Khmer normalization and batch matching', () => {
       },
       {
         id: 'dish-51',
-        name: 'តុងយ៉ាំបង្គារ',
+        name: 'តុងយ៉ាំបង្គា',
         categoryId: 'soups',
         image: '/images/fallback.webp',
         isPublished: true,
@@ -401,8 +415,8 @@ describe('Khmer normalization and batch matching', () => {
     expect(byFile.get('ភ្លាបង្គា-2.png')?.status).toBe('SKIPPED');
     expect(byFile.get('ភ្លាបង្គា-2.png')?.reason).toMatch(/Duplicate target dish-04/);
 
-    expect(byFile.get('តុងយ៉ាំបង្គ.png')?.status).toBe('SKIPPED');
-    expect(byFile.get('តុងយ៉ាំបង្គ.png')?.reason).toMatch(/Ambiguous/);
+    expect(byFile.get('តុងយ៉ាំបង្.png')?.status).toBe('SKIPPED');
+    expect(byFile.get('តុងយ៉ាំបង្.png')?.reason).toMatch(/Ambiguous/);
 
     expect(byFile.get('ស៊ុបផ្សិតថ្មី--soups.png')?.status).toBe('NEW');
     expect(byFile.get('ស៊ុបផ្សិតថ្មី--soups.png')?.categoryId).toBe('soups');

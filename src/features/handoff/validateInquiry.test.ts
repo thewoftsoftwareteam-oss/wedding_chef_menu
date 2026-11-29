@@ -20,7 +20,7 @@ describe('validateEventInquiry', () => {
         guestName: 'សុខ ចាន់ដា',
         contact: '092 98 23 00',
         eventDate: '2026-11-28',
-        eventLocation: 'ឃុំខ្នារសណ្តាយ សៀមរាប',
+        eventLocation: 'ឃុំខ្នារសណ្ដាយ សៀមរាប',
         note: 'សម្រាប់ពិធីមង្គលការ',
       },
       refDate,

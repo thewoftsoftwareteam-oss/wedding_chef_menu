@@ -156,7 +156,10 @@ export function normalizeKhmerSecondaryKey(text) {
   return normalizeKhmerKey(text)
     .replace(/[\u17c9-\u17d1\u17d3\u17dd]/g, '')
     .replace(/សម្លរ/g, 'សម្ល')
-    .replace(/បង្ការ/g, 'បង្គារ')
+    .replace(/បង្គារ|បង្ការ/g, 'បង្គា')
+    .replace(/ចំរុះ/g, 'ចម្រុះ')
+    .replace(/មីសួរ/g, 'មីសួ')
+    .replace(/លោតឆិត/g, 'លតឆិត')
     .replace(/\s+/g, '');
 }
 

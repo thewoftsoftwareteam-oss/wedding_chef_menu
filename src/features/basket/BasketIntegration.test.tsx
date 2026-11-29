@@ -20,16 +20,16 @@ describe('Basket integration', () => {
     expect(container.querySelectorAll('article button button')).toHaveLength(0);
 
     const selectCardBtn = screen.getByRole('button', {
-      name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្រ្តក',
+      name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្ត្រក',
     });
     expect(selectCardBtn).toHaveAttribute('aria-pressed', 'false');
 
     await user.click(selectCardBtn);
     expect(
-      screen.getByRole('button', { name: 'ដក ប្រហិតស្រួយ ចេញពីកន្រ្តក' }),
+      screen.getByRole('button', { name: 'ដក ប្រហិតស្រួយ ចេញពីកន្ត្រក' }),
     ).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'មើលកន្រ្តកម្ហូប (១ មុខ)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ មុខ)' })).toBeInTheDocument();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
 
     // Open DishDialog for a second dish and select it from inside the dialog
@@ -38,14 +38,14 @@ describe('Basket integration', () => {
     });
     await user.click(secondDetailBtn);
     const dialog = screen.getByRole('dialog');
-    const dialogToggle = within(dialog).getByRole('button', { name: 'រើសម្ហូបដាក់កន្រ្តក' });
+    const dialogToggle = within(dialog).getByRole('button', { name: 'រើសម្ហូបដាក់កន្ត្រក' });
     await user.click(dialogToggle);
     expect(
-      within(dialog).getByRole('button', { name: '✓ បានរើសក្នុងកន្រ្តក' }),
+      within(dialog).getByRole('button', { name: '✓ បានរើសក្នុងកន្ត្រក' }),
     ).toHaveAttribute('aria-pressed', 'true');
 
     await user.keyboard('{Escape}');
-    expect(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (២ មុខ)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (២ មុខ)' })).toBeInTheDocument();
 
     // Simulate reload with stale unpublished dish-75 injected into localStorage
     unmount();
@@ -55,7 +55,7 @@ describe('Basket integration', () => {
     );
 
     render(<App />);
-    expect(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (២ មុខ)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (២ មុខ)' })).toBeInTheDocument();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01","dish-04"]}');
   });
 
@@ -74,7 +74,7 @@ describe('Basket integration', () => {
 
     render(<App />);
 
-    const floatingBtn = screen.getByRole('button', { name: 'មើលកន្រ្តកម្ហូប (២ មុខ)' });
+    const floatingBtn = screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (២ មុខ)' });
     await user.click(floatingBtn);
 
     const dialog = screen.getByRole('dialog');
@@ -118,7 +118,7 @@ describe('Basket integration', () => {
     await user.click(within(dialog).getByRole('button', { name: 'បញ្ជាក់ការលុប' }));
 
     expect(
-      within(dialog).getByText('មិនទាន់មានម្ហូបក្នុងកន្រ្តកនៅឡើយទេ'),
+      within(dialog).getByText('មិនទាន់មានម្ហូបក្នុងកន្ត្រកនៅឡើយទេ'),
     ).toBeInTheDocument();
     const returnBtn = within(dialog).getByRole('button', { name: 'ត្រឡប់ទៅមីនុយ' });
     expect(returnBtn).toHaveFocus();
@@ -127,18 +127,18 @@ describe('Basket integration', () => {
     // Closing after clearing when opened from unmounted floating button returns focus safely to header basket trigger
     await user.click(returnBtn);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (០ មុខ)' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' })).toHaveFocus();
   });
 
   it('traps Tab and restores focus to Header basket button on Escape', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    const headerBtn = screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (០ មុខ)' });
+    const headerBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' });
     await user.click(headerBtn);
 
     const dialog = screen.getByRole('dialog');
-    const emptyMsg = within(dialog).getByText('មិនទាន់មានម្ហូបក្នុងកន្រ្តកនៅឡើយទេ');
+    const emptyMsg = within(dialog).getByText('មិនទាន់មានម្ហូបក្នុងកន្ត្រកនៅឡើយទេ');
     const closeBtn = within(dialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' });
 
     await user.click(emptyMsg);
@@ -162,10 +162,10 @@ describe('Basket integration', () => {
     expect(container.querySelectorAll('article button button')).toHaveLength(0);
 
     await user.click(
-      screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្រ្តក' }),
+      screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក' }),
     );
-    expect(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ ឈុត)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'មើលកន្រ្តកម្ហូប (១ ឈុត)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ ឈុត)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ ឈុត)' })).toBeInTheDocument();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
       '{"dishIds":[],"packageIds":["pkg-traditional"]}',
     );
@@ -175,14 +175,14 @@ describe('Basket integration', () => {
       screen.getByRole('button', { name: 'មើលព័ត៌មានកញ្ចប់ កញ្ចប់មង្គលការពិសេស' }),
     );
     const pkgDialog = screen.getByRole('dialog');
-    await user.click(within(pkgDialog).getByRole('button', { name: 'រើសឈុតនេះដាក់កន្រ្តក' }));
+    await user.click(within(pkgDialog).getByRole('button', { name: 'រើសឈុតនេះដាក់កន្ត្រក' }));
     await user.keyboard('{Escape}');
 
     await user.click(
-      screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្រ្តក' }),
+      screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្ត្រក' }),
     );
     expect(
-      screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (២ ឈុត • ១ មុខ)' }),
+      screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (២ ឈុត • ១ មុខ)' }),
     ).toBeInTheDocument();
 
     // Simulate reload with invalid/unpublished package & dish IDs in localStorage
@@ -197,14 +197,14 @@ describe('Basket integration', () => {
 
     render(<App />);
     expect(
-      screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ ឈុត • ១ មុខ)' }),
+      screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ ឈុត • ១ មុខ)' }),
     ).toBeInTheDocument();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
       '{"dishIds":["dish-01"],"packageIds":["pkg-traditional"]}',
     );
 
     // Open BasketDialog and inspect mixed package + dish sections, fallback thumb, and copy text
-    await user.click(screen.getByRole('button', { name: 'មើលកន្រ្តកម្ហូប (១ ឈុត • ១ មុខ)' }));
+    await user.click(screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ ឈុត • ១ មុខ)' }));
     const basketDialog = screen.getByRole('dialog');
     expect(within(basketDialog).getByText('ឈុតម្ហូបរោងការដែលបានរើស')).toBeInTheDocument();
     expect(within(basketDialog).getByText('១. កញ្ចប់មង្គលការប្រពៃណី')).toBeInTheDocument();
@@ -220,7 +220,7 @@ describe('Basket integration', () => {
     const copiedText = writeTextMock.mock.calls[0][0] as string;
     expect(copiedText).toContain('១ ឈុត • ១ មុខ');
     expect(copiedText).toContain('កញ្ចប់មង្គលការប្រពៃណី');
-    expect(copiedText).toContain('ញាំបង្គារជើងមាន់');
+    expect(copiedText).toContain('ញាំបង្គាជើងមាន់');
     expect(copiedText).toContain('មុខម្ហូបរើសបន្ថែម');
     expect(copiedText).toContain('ប្រហិតស្រួយ');
 

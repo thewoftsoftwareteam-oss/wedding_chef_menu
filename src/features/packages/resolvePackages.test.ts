@@ -18,10 +18,10 @@ describe('resolvePublishedPackages', () => {
       },
       {
         id: 'd2',
-        name: 'ស៊ុបក្តាម',
+        name: 'ស៊ុបក្ដាម',
         categoryId: 'soups',
         image: '/images/dishes/soups-480.webp',
-        imageAlt: 'ស៊ុបក្តាម',
+        imageAlt: 'ស៊ុបក្ដាម',
         order: 2,
         isPublished: true,
       },

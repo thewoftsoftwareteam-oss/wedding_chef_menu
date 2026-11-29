@@ -27,14 +27,14 @@ describe('Handoff integration', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (០ មុខ)' }));
+    await user.click(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' }));
     const emptyDialog = screen.getByRole('dialog');
     expect(within(emptyDialog).queryByText('ព័ត៌មានកម្មវិធី និងការផ្ញើទៅម្ចាស់')).not.toBeInTheDocument();
     expect(within(emptyDialog).queryByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' })).not.toBeInTheDocument();
     await user.keyboard('{Escape}');
 
-    await user.click(screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្រ្តក' }));
-    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' }));
+    await user.click(screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្ត្រក' }));
+    await user.click(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' }));
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('ព័ត៌មានកម្មវិធី និងការផ្ញើទៅម្ចាស់')).toBeInTheDocument();
@@ -87,7 +87,7 @@ describe('Handoff integration', () => {
     });
 
     const { unmount } = render(<App />);
-    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' }));
+    await user.click(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' }));
     const dialog = screen.getByRole('dialog');
 
     const contactInput = within(dialog).getByLabelText(/លេខទំនាក់ទំនង/);
@@ -123,7 +123,7 @@ describe('Handoff integration', () => {
     // Verify inquiry state is ephemeral (not persisted across reload)
     unmount();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' }));
+    await user.click(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' }));
     expect(screen.getByLabelText(/លេខទំនាក់ទំនង/)).toHaveValue('');
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
   });
@@ -142,7 +142,7 @@ describe('Handoff integration', () => {
     const downloadSpy = vi.spyOn(pdfActions, 'downloadPdfBlob').mockImplementation(() => {});
 
     render(<App />);
-    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' }));
+    await user.click(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' }));
     const dialog = screen.getByRole('dialog');
 
     expect(
@@ -197,7 +197,7 @@ describe('Handoff integration', () => {
     );
 
     render(<App />);
-    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ មុខ)' }));
+    await user.click(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' }));
     const dialog = screen.getByRole('dialog');
 
     const shareButton = within(dialog).getByRole('button', { name: 'ចែករំលែក PDF' });
@@ -220,9 +220,9 @@ describe('Handoff integration', () => {
     render(<App />);
 
     await user.click(
-      screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្រ្តក' }),
+      screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក' }),
     );
-    await user.click(screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ ឈុត)' }));
+    await user.click(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ ឈុត)' }));
 
     const dialog = screen.getByRole('dialog');
     const telegramLink = within(dialog).getByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' });
@@ -231,7 +231,7 @@ describe('Handoff integration', () => {
     const pkgOnlyDecoded = decodeURIComponent(pkgOnlyHref.split('?text=')[1]);
     expect(pkgOnlyDecoded).toContain('១ ឈុត');
     expect(pkgOnlyDecoded).toContain('កញ្ចប់មង្គលការប្រពៃណី');
-    expect(pkgOnlyDecoded).toContain('បង្អែមលោតឆិត');
+    expect(pkgOnlyDecoded).toContain('បង្អែមលតឆិត');
     expect(pkgOnlyDecoded).not.toMatch(/[$៛]|USD|KHR|វិក្កយបត្រ|ទូទាត់/);
 
     await user.click(within(dialog).getByRole('button', { name: 'ទាញយកសន្លឹកមុខម្ហូប (PDF)' }));
@@ -244,10 +244,10 @@ describe('Handoff integration', () => {
 
     await user.keyboard('{Escape}');
     await user.click(
-      screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្រ្តក' }),
+      screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្ត្រក' }),
     );
     await user.click(
-      screen.getByRole('button', { name: 'បើកកន្រ្តកម្ហូប (១ ឈុត • ១ មុខ)' }),
+      screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ ឈុត • ១ មុខ)' }),
     );
 
     const mixedDialog = screen.getByRole('dialog');

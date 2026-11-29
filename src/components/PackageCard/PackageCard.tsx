@@ -72,8 +72,8 @@ export function PackageCard({
               aria-pressed={isSelected}
               aria-label={
                 isSelected
-                  ? `ដក ${pkg.name} ចេញពីកន្រ្តក`
-                  : `រើស ${pkg.name} ដាក់ក្នុងកន្រ្តក`
+                  ? `ដក ${pkg.name} ចេញពីកន្ត្រក`
+                  : `រើស ${pkg.name} ដាក់ក្នុងកន្ត្រក`
               }
               onClick={() => onToggleSelect(pkg.id)}
             >
