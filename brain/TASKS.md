@@ -382,6 +382,26 @@ Statuses: `backlog` → `assigned` → `ready for review` → `changes requested
 - Developer report: Converted `IMG_7572` → `dish-14`, `IMG_7594` → `dish-24`, `IMG_7582` → `dish-34`, `IMG_7589` → `dish-51`, and `IMG_7583` → `dish-73`; generated ten `480x360`/`960x720` WebP files with no damaging crop, routed the five dish IDs to `photoSource: 'unique'`, updated seeded integrity tests and owner documentation. `npm run typecheck`, all 64 Vitest tests, `npm run verify:images` (13 assets / 5 unique), `npm run build`, and `git diff --check` pass. Original source images untouched. Reviewer to inspect rendered card/dialog visuals.
 - Reviewer verdict: APPROVED (0 blocking findings; independently verified 5 unique / 78 placeholder dishes, 13 genuine WebP assets with distinct hashes and valid dimensions/byte budgets, 64/64 tests, typecheck, subpath build, and Chrome card/dialog rendering at 375px and 1440px with no page overflow. `dish-14` is softer but retains the full plate. Source originals untouched and uncommitted.)
 
+## T017 — Create a reusable skill for adding confirmed owner menu photos
+
+- Status: done
+- Assignee: none
+- Scope:
+  - Create one canonical, versioned project skill at `.codex/skills/wedding-menu-images/SKILL.md` with YAML `name` and discriminating `description`; link the same canonical path from `AGENTS.md`, `GEMINI.md`, and `CLAUDE.md` for image-addition tasks and make it discoverable on this machine via a symlink at `~/.codex/skills/wedding-menu-images` to that canonical directory. Do not duplicate skill content.
+  - Cover both owner dish and wedding-package photos: identify exact catalog ID from `src/data/dishes.ts` or `src/data/packages.ts`, require confident visual/name matching (leave ambiguous assets as placeholders until owner confirms), preserve source originals, use existing `npm run optimize:dish-image` and `npm run verify:images`, inspect 4:3 crops, wire `photoSource: 'unique'`, and verify rendered card/detail dialog on phone and desktop.
+  - Define narrow staging and review rules: keep untracked source PNGs and unrelated files out of commits; follow `AGENTS.md` coordinator → developer → reviewer loop; commit reviewed work and push only when the user has authorized that push. Note that pushing `main` starts the GitHub Pages workflow.
+  - Reconcile project instructions with the user's newer standing direction to commit and push completed, reviewed work: update `AGENTS.md`, `GEMINI.md`, and `brain/RULES.md` so they no longer require a fresh push request for every change; record the decision in `brain/DECISIONS.md`. Clarify that `main` push starts Pages deployment and the result should be verified.
+  - Validate the skill with the system skill-creator `quick_validate.py`, inspect the symlink target, and update `brain/NOW.md` / `brain/DECISIONS.md` only if needed for durable discovery. No product code changes unless a concrete obstacle requires them.
+- Spec reference: `spec.md` §4 and §6 image rules; `brain/OWNER_IMAGE_GUIDE.md`; `menus/image_match_review.md`; `AGENTS.md` and skill-creator guidance.
+- Acceptance criteria:
+  - Skill frontmatter and structure pass `quick_validate.py`; its description targets this repo's owner-photo import requests without attracting unrelated image work.
+  - Skill instructions use the existing optimizer/verifier rather than reimplementing conversion; state crop inspection, genuine WebP validation, exact data wiring, rendered card/dialog checks, and preservation of untracked originals.
+  - Canonical skill is tracked in Git, linked from all three project instruction roots, and `~/.codex/skills/wedding-menu-images` resolves to it on this machine; no duplicate canonical copies or unintended repo modifications.
+  - Project instructions consistently reflect the standing commit-and-push preference, while preserving user overrides and review before push.
+  - Independent reviewer approves; only intended files are staged, then commit and push per current user authorization. Source PNGs remain untouched and uncommitted.
+- Developer report: Created `.codex/skills/wedding-menu-images/SKILL.md` as the canonical skill and linked `~/.codex/skills/wedding-menu-images` to it. Updated `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `brain/RULES.md`, `brain/DECISIONS.md`, and `brain/NOW.md` for cross-agent discovery and the user's standing reviewed commit-and-push direction. System `quick_validate.py`, symlink target check, and `git diff --check` pass. No product code or original PNG changed; no commit or push yet.
+- Reviewer verdict: APPROVED (0 blocking findings; independently validated skill frontmatter with the system `quick_validate.py`, local symlink target, concise match/crop/optimizer/verifier/data/render/staging rules, and consistent standing commit-and-push instructions across AGENTS/GEMINI/CLAUDE/RULES/DECISIONS/NOW. `git diff --check` passes; original PNGs remain untouched and untracked.)
+
 ## Task template
 
 ```md

@@ -13,6 +13,8 @@ Do NOT ask me to re-explain anything that is written here.
 
 Project agents live in `.claude/agents/`. The `coordinator` is the default agent for this project. It records tasks in `brain/TASKS.md`, assigns implementation to `developer`, and sends every completed task to `reviewer`. Only an approved review closes a task. Keep `spec.md` as the product reference.
 
+For owner dish or package photo imports, use the canonical workflow in `.codex/skills/wedding-menu-images/SKILL.md`.
+
 ## Rules for Claude
 1. At session start: greet me with a 3-line recap — current focus, last
    session's outcome, suggested next step.

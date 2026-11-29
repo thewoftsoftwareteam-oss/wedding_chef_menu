@@ -1,6 +1,11 @@
 # Decision log (newest on top)
 
-## 2026-11-29 — Commit locally only unless the user explicitly requests a push
+## 2026-11-29 — Standing authorization for reviewed commits and pushes
+- The owner clarified that completed work should be committed and pushed after the project reviewer approves it, superseding the earlier local-commit-only instruction below.
+- A push to `main` triggers the GitHub Pages workflow; verify deployment and respect any later user instruction to pause or limit publishing.
+- The reusable owner-photo workflow is versioned at `.codex/skills/wedding-menu-images/SKILL.md` and linked into the local Codex skills directory.
+
+## 2026-11-29 — Commit locally only unless the user explicitly requests a push (superseded)
 - The user instructed us not to push automatically (`កុំទាន់ push code គ្រាន់តែ commit បានហើយ`).
 - After reviewer approval, commit changes locally on `main` only and leave `git push` / deployment until the user explicitly requests a push for that change.
 

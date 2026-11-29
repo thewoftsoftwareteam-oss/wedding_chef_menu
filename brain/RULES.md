@@ -13,7 +13,7 @@
 
 ## Commits
 
-Commit reviewed changes locally only. Never run `git push`, deploy, or publish unless the user explicitly asks to push for that change.
+The owner's standing instruction authorizes committing and pushing completed, reviewed project work. A push to `main` starts the GitHub Pages deployment workflow; verify the workflow and live site. Follow any later user instruction that pauses or narrows publishing. Never force-push or include unrelated untracked files.
 
 Never add a `Co-Authored-By: Claude ...` trailer (or any other Claude/Anthropic attribution) to a
 commit message. Commits here carry the human author only.
