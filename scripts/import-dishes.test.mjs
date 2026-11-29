@@ -1,11 +1,10 @@
 // @vitest-environment node
-import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
-import { afterEach, describe, expect, it } from 'vitest';
-import { runImportDishes, parseImportArgs } from './import-dishes.mjs';
+import zlib from 'node:zlib';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { importDishes, parseImportArgs, runImportDishes } from './import-dishes.mjs';
 import {
   diceSimilarity,
   matchBatchInputs,
@@ -16,13 +15,15 @@ import {
 import { updateDishesSource } from './lib/dishes-updater.mjs';
 import {
   REPO_ROOT,
+  VARIANTS,
   buildContactSheet,
+  ensurePythonPillow,
+  findCwebpBinary,
   optimizeItemImage,
   parseCropRect,
+  renderPreviewCrop,
 } from './lib/optimize-image.mjs';
 import { inspectWebpFile } from './lib/webp.mjs';
-
-const execFileAsync = promisify(execFile);
 
 const TEST_CATEGORIES = [
   { id: 'appetizers', name: 'អាហារសាមគ្គី', order: 1 },
@@ -30,6 +31,20 @@ const TEST_CATEGORIES = [
   { id: 'stir-fries', name: 'ម្ហូបឆា', order: 3 },
   { id: 'soups', name: 'សម្ល និងស៊ុប', order: 5 },
 ];
+
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
 
 const tempDirs = [];
 
@@ -39,35 +54,177 @@ function createTempDir(prefix = 'import-dishes-test-') {
   return dir;
 }
 
-async function createSolidPng(filePath, width, height, color = [180, 90, 40], rightHalfColor = null) {
-  const script = `
-import sys
-from PIL import Image
-
-out_path = sys.argv[1]
-w, h = int(sys.argv[2]), int(sys.argv[3])
-r, g, b = int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6])
-img = Image.new('RGB', (w, h), (r, g, b))
-if len(sys.argv) >= 10 and sys.argv[7] != '':
-    rr, gg, bb = int(sys.argv[7]), int(sys.argv[8]), int(sys.argv[9])
-    right = Image.new('RGB', (w // 2, h), (rr, gg, bb))
-    img.paste(right, (w // 2, 0))
-img.save(out_path, format='PNG')
-`;
-  const args = [
-    '-c',
-    script,
-    filePath,
-    String(width),
-    String(height),
-    String(color[0]),
-    String(color[1]),
-    String(color[2]),
-  ];
-  if (rightHalfColor) {
-    args.push(String(rightHalfColor[0]), String(rightHalfColor[1]), String(rightHalfColor[2]));
+function crc32(buffer) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buffer.length; i += 1) {
+    crc = CRC_TABLE[(crc ^ buffer[i]) & 0xff] ^ (crc >>> 8);
   }
-  await execFileAsync('python3', args);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function makePngChunk(type, data) {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(data.length, 0);
+  const crcInput = Buffer.concat([typeBuf, data]);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(crcInput), 0);
+  return Buffer.concat([lenBuf, crcInput, crcBuf]);
+}
+
+async function createSolidPng(filePath, width, height, color = [180, 90, 40], rightHalfColor = null) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+
+  const stride = 1 + width * 3;
+  const row = Buffer.alloc(stride);
+  row[0] = 0;
+  const splitX = rightHalfColor ? Math.floor(width / 2) : width;
+  for (let x = 0; x < width; x += 1) {
+    const [r, g, b] = x < splitX ? color : rightHalfColor;
+    const offset = 1 + x * 3;
+    row[offset] = r;
+    row[offset + 1] = g;
+    row[offset + 2] = b;
+  }
+
+  const raw = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y += 1) {
+    row.copy(raw, y * stride);
+  }
+
+  const png = Buffer.concat([
+    PNG_SIGNATURE,
+    makePngChunk('IHDR', ihdr),
+    makePngChunk('IDAT', zlib.deflateSync(raw)),
+    makePngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
+  await fs.promises.writeFile(filePath, png);
+}
+
+function readPngDimensions(filePath) {
+  const buf = fs.readFileSync(filePath);
+  if (
+    buf.length < 24 ||
+    !buf.subarray(0, 8).equals(PNG_SIGNATURE) ||
+    buf.toString('ascii', 12, 16) !== 'IHDR'
+  ) {
+    throw new Error(`Invalid PNG file: ${filePath}`);
+  }
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+  };
+}
+
+function createMinimalWebpBuffer(width, height, targetBytes = 64, tag = '') {
+  const payloadSize = Math.max(5, targetBytes - 20);
+  const paddedPayloadSize = payloadSize + (payloadSize & 1);
+  const totalBytes = 20 + paddedPayloadSize;
+
+  const buf = Buffer.alloc(totalBytes);
+  buf.write('RIFF', 0, 'ascii');
+  buf.writeUInt32LE(totalBytes - 8, 4);
+  buf.write('WEBP', 8, 'ascii');
+  buf.write('VP8L', 12, 'ascii');
+  buf.writeUInt32LE(payloadSize, 16);
+  buf[20] = 0x2f;
+  const packed = (((height - 1) & 0x3fff) << 14) | ((width - 1) & 0x3fff);
+  buf.writeUInt32LE(packed >>> 0, 21);
+
+  if (tag && totalBytes > 25) {
+    const tagBuf = Buffer.from(tag, 'utf8');
+    tagBuf.copy(buf, 25, 0, Math.min(tagBuf.length, totalBytes - 25));
+  }
+  return buf;
+}
+
+function createMockExecFile({ getWebpBytes, pillowError } = {}) {
+  const resizeCalls = [];
+  const cwebpCalls = [];
+  const contactSheetCalls = [];
+
+  async function execFileImpl(cmd, args) {
+    if (cmd === 'python3' && args[0] === '-c' && String(args[1]).includes('out_480')) {
+      const [, , inputPath, out480, out960, cropArg] = args;
+      resizeCalls.push({ inputPath, out480, out960, cropArg });
+
+      if (pillowError) {
+        const err = new Error('python3 resize failed');
+        err.stderr = pillowError;
+        throw err;
+      }
+
+      const { width: rawW, height: rawH } = readPngDimensions(inputPath);
+      let srcW = rawW;
+      let srcH = rawH;
+
+      if (cropArg) {
+        const [cx, cy, cw, ch] = cropArg.split(',').map(Number);
+        if (cx < 0 || cy < 0 || cw <= 0 || ch <= 0 || cx + cw > rawW || cy + ch > rawH) {
+          const err = new Error('Command failed: python3');
+          err.stderr = `Crop rectangle (${cx},${cy},${cw},${ch}) exceeds image bounds (${rawW}x${rawH}).`;
+          throw err;
+        }
+        srcW = cw;
+        srcH = ch;
+      }
+
+      const stderr =
+        out960 !== '-' && (srcW < 960 || srcH < 720)
+          ? `[warn] Source image is ${srcW}x${srcH} (< 960x720); upscaling may reduce sharpness.\n`
+          : '';
+
+      await createSolidPng(out480, 480, 360, [30, 80, 210]);
+      if (out960 !== '-') {
+        await createSolidPng(out960, 960, 720, [30, 80, 210]);
+      }
+
+      return { stdout: '', stderr };
+    }
+
+    if (cmd === 'python3' && args[0] === '-c' && String(args[1]).includes('manifest_path')) {
+      const [, , manifestPath, outputPath] = args;
+      const entries = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      contactSheetCalls.push({ manifestPath, outputPath, entries });
+      await createSolidPng(outputPath, 400, 160, [250, 248, 245], [154, 52, 18]);
+      return { stdout: '', stderr: '' };
+    }
+
+    if (path.basename(cmd) === 'cwebp') {
+      const qIdx = args.indexOf('-q');
+      const outIdx = args.indexOf('-o');
+      const quality = Number(args[qIdx + 1]);
+      const pngPath = args[outIdx - 1];
+      const outWebpPath = args[outIdx + 1];
+
+      cwebpCalls.push({ cmd, quality, pngPath, outWebpPath });
+
+      const { width, height } = readPngDimensions(pngPath);
+      const targetBytes = getWebpBytes
+        ? getWebpBytes({ width, height, quality, pngPath })
+        : width === 480
+          ? 20 * 1024
+          : 60 * 1024;
+
+      const webpBuf = createMinimalWebpBuffer(
+        width,
+        height,
+        targetBytes,
+        `${path.basename(pngPath)}@q${quality}`,
+      );
+      await fs.promises.writeFile(outWebpPath, webpBuf);
+      return { stdout: '', stderr: '' };
+    }
+
+    throw new Error(`Unexpected execFileImpl call: ${cmd} ${args.join(' ')}`);
+  }
+
+  return { execFileImpl, resizeCalls, cwebpCalls, contactSheetCalls };
 }
 
 afterEach(() => {
@@ -127,7 +284,6 @@ describe('parseDishFilename', () => {
       isVariant: false,
     });
 
-    // Strip zero-width characters and normalize NFD to NFC.
     const nfdWithZwsp = '\u1789\u17b6\u17c6\u200bមីសួរ.png';
     expect(parseDishFilename(`/tmp/${nfdWithZwsp}`, validCatIds).name).toBe('ញាំមីសួរ');
   });
@@ -318,8 +474,49 @@ export const DISHES: readonly Dish[] = [
   });
 });
 
-describe('optimizeItemImage crop and import-dishes end-to-end', () => {
-  it('validates crop bounds and applies --crop before 4:3 framing and low-res warning', async () => {
+describe('dependency availability checks (ensurePythonPillow & findCwebpBinary)', () => {
+  it('throws clear error when python3/PIL is unavailable without reading or writing module cache', () => {
+    expect(() =>
+      ensurePythonPillow({ spawnSyncImpl: () => ({ status: 1, error: null }) }),
+    ).toThrow(/python3 with Pillow \(PIL\) is required/);
+
+    expect(() =>
+      ensurePythonPillow({ spawnSyncImpl: () => ({ error: new Error('ENOENT') }) }),
+    ).toThrow(/python3 with Pillow \(PIL\) is required/);
+
+    expect(() => ensurePythonPillow({ spawnSyncImpl: () => ({ status: 0 }) })).not.toThrow();
+
+    expect(() =>
+      ensurePythonPillow({ spawnSyncImpl: () => ({ status: 1, error: null }) }),
+    ).toThrow(/python3 with Pillow \(PIL\) is required/);
+  });
+
+  it('probes cwebp candidates and throws when cwebp is missing without touching module cache', () => {
+    const probed = [];
+    expect(() =>
+      findCwebpBinary({
+        spawnSyncImpl: (cmd) => {
+          probed.push(cmd);
+          return { status: 1, error: null };
+        },
+      }),
+    ).toThrow(/Could not find `cwebp`/);
+    expect(probed).toEqual(['cwebp', '/opt/homebrew/bin/cwebp', '/usr/local/bin/cwebp', '/usr/bin/cwebp']);
+
+    expect(
+      findCwebpBinary({
+        spawnSyncImpl: (cmd) => ({ status: cmd === '/usr/local/bin/cwebp' ? 0 : 1 }),
+      }),
+    ).toBe('/usr/local/bin/cwebp');
+
+    expect(() =>
+      findCwebpBinary({ spawnSyncImpl: () => ({ status: 1, error: null }) }),
+    ).toThrow(/Could not find `cwebp`/);
+  });
+});
+
+describe('optimizeItemImage and renderPreviewCrop with pure-Node DI', () => {
+  it('validates crop bounds, propagates --crop and low-res warnings, and outputs verified WebPs', async () => {
     const dir = createTempDir();
     const inputPng = path.join(dir, 'split.png');
     const outDir = path.join(dir, 'out');
@@ -329,52 +526,242 @@ describe('optimizeItemImage crop and import-dishes end-to-end', () => {
     expect(() => parseCropRect('-1,0,100,100')).toThrow();
     expect(() => parseCropRect('0,0,0,100')).toThrow();
 
+    const mock = createMockExecFile();
+
     await expect(
-      optimizeItemImage({
-        inputPath: inputPng,
-        itemId: 'dish-04',
-        crop: '1000,0,700,600',
-        outputDirOverride: outDir,
-      }),
+      optimizeItemImage(
+        {
+          inputPath: inputPng,
+          itemId: 'dish-04',
+          crop: '1000,0,700,600',
+          outputDirOverride: outDir,
+        },
+        { execFileImpl: mock.execFileImpl },
+      ),
     ).rejects.toThrow(/exceeds image bounds/);
 
     const warnings = [];
-    const cropped = await optimizeItemImage({
-      inputPath: inputPng,
-      itemId: 'dish-04',
-      crop: '800,0,800,600',
-      outputDirOverride: outDir,
-      onWarn: (msg) => warnings.push(msg),
-    });
+    const cropped = await optimizeItemImage(
+      {
+        inputPath: inputPng,
+        itemId: 'dish-04',
+        crop: '800,0,800,600',
+        outputDirOverride: outDir,
+        onWarn: (msg) => warnings.push(msg),
+      },
+      { execFileImpl: mock.execFileImpl },
+    );
 
+    expect(mock.resizeCalls.at(-1)?.cropArg).toBe('800,0,800,600');
     expect(warnings.join('')).toMatch(/800x600 \(< 960x720\)/);
     expect(cropped.results.map((r) => [r.width, r.height])).toEqual([
       [480, 360],
       [960, 720],
     ]);
 
-    const webp480 = path.join(outDir, 'dish-04-480.webp');
-    const info480 = inspectWebpFile(webp480);
-    expect(info480.width).toBe(480);
-    expect(info480.height).toBe(360);
+    const info480 = inspectWebpFile(path.join(outDir, 'dish-04-480.webp'));
+    const info960 = inspectWebpFile(path.join(outDir, 'dish-04-960.webp'));
+    expect(info480).toMatchObject({ format: 'VP8L', width: 480, height: 360 });
+    expect(info960).toMatchObject({ format: 'VP8L', width: 960, height: 720 });
 
-    const { stdout } = await execFileAsync('python3', [
-      '-c',
-      "import sys; from PIL import Image; im = Image.open(sys.argv[1]).convert('RGB'); print(','.join(map(str, im.getpixel((240, 180)))))",
-      webp480,
-    ]);
-    const [r, g, b] = stdout.trim().split(',').map(Number);
-    expect(b).toBeGreaterThan(r + 100);
-    expect(b).toBeGreaterThan(g);
+    const failingPillowMock = createMockExecFile({ pillowError: 'PIL decoder error' });
+    await expect(
+      optimizeItemImage(
+        {
+          inputPath: inputPng,
+          itemId: 'dish-04',
+          outputDirOverride: outDir,
+        },
+        { execFileImpl: failingPillowMock.execFileImpl },
+      ),
+    ).rejects.toThrow(/Failed to prepare cropped PNGs with Pillow: PIL decoder error/);
+
+    await expect(
+      optimizeItemImage(
+        {
+          inputPath: inputPng,
+          itemId: 'dish-04',
+          outputDirOverride: outDir,
+        },
+        {
+          execFileImpl: mock.execFileImpl,
+          ensurePillowImpl: () => {
+            throw new Error('simulated missing Pillow');
+          },
+        },
+      ),
+    ).rejects.toThrow(/simulated missing Pillow/);
+
+    await expect(
+      optimizeItemImage(
+        {
+          inputPath: inputPng,
+          itemId: 'dish-04',
+          outputDirOverride: outDir,
+        },
+        {
+          execFileImpl: mock.execFileImpl,
+          findCwebpImpl: () => {
+            throw new Error('simulated missing cwebp');
+          },
+        },
+      ),
+    ).rejects.toThrow(/simulated missing cwebp/);
+
+    const previewOut = path.join(dir, 'preview.png');
+    await renderPreviewCrop(
+      { inputPath: inputPng, outputPath: previewOut, crop: '800,0,800,600' },
+      { execFileImpl: mock.execFileImpl },
+    );
+    expect(mock.resizeCalls.at(-1)?.out960).toBe('-');
+    expect(mock.resizeCalls.at(-1)?.cropArg).toBe('800,0,800,600');
+    expect(readPngDimensions(previewOut)).toEqual({ width: 480, height: 360 });
   });
 
-  it('rejects contact-sheet paths inside public/', async () => {
+  it('retries VARIANTS qualities until targetBytes, marks aboveTarget, and rejects over hardMaxBytes', async () => {
+    const dir = createTempDir();
+    const inputPng = path.join(dir, 'dish.png');
+    await createSolidPng(inputPng, 1200, 900, [180, 90, 40]);
+
+    const retryMock = createMockExecFile({
+      getWebpBytes: ({ width, quality }) => {
+        if (width === 960) {
+          return 90 * 1024;
+        }
+        if (quality === 82) return 50 * 1024;
+        if (quality === 78) return 48 * 1024;
+        return 40 * 1024;
+      },
+    });
+
+    const retryResult = await optimizeItemImage(
+      {
+        inputPath: inputPng,
+        itemId: 'dish-04',
+        outputDirOverride: path.join(dir, 'retry-out'),
+      },
+      { execFileImpl: retryMock.execFileImpl },
+    );
+
+    const qualities480 = retryMock.cwebpCalls
+      .filter((c) => path.basename(c.pngPath).includes('-480.png'))
+      .map((c) => c.quality);
+    expect(qualities480).toEqual([82, 78, 74]);
+    expect(retryResult.results[0]).toMatchObject({
+      width: 480,
+      quality: 74,
+      aboveTarget: false,
+      bytes: 40 * 1024,
+    });
+
+    const aboveTargetMock = createMockExecFile({
+      getWebpBytes: ({ width, quality }) => {
+        if (width === 960) {
+          return 100 * 1024;
+        }
+        return quality === 82 ? 50 * 1024 : 52 * 1024;
+      },
+    });
+
+    const aboveTargetResult = await optimizeItemImage(
+      {
+        inputPath: inputPng,
+        itemId: 'dish-05',
+        outputDirOverride: path.join(dir, 'above-out'),
+      },
+      { execFileImpl: aboveTargetMock.execFileImpl },
+    );
+    const all480Attempts = aboveTargetMock.cwebpCalls
+      .filter((c) => path.basename(c.pngPath).includes('-480.png'))
+      .map((c) => c.quality);
+    expect(all480Attempts).toEqual(VARIANTS[0].qualities);
+    expect(aboveTargetResult.results[0]).toMatchObject({
+      width: 480,
+      quality: 82,
+      aboveTarget: true,
+      bytes: 50 * 1024,
+    });
+
+    const overLimitMock = createMockExecFile({
+      getWebpBytes: ({ width }) => (width === 480 ? 65 * 1024 : 100 * 1024),
+    });
+
+    await expect(
+      optimizeItemImage(
+        {
+          inputPath: inputPng,
+          itemId: 'dish-06',
+          outputDirOverride: path.join(dir, 'over-out'),
+        },
+        { execFileImpl: overLimitMock.execFileImpl },
+      ),
+    ).rejects.toThrow(/480x360 WebP .* exceeds hard limit/);
+  });
+});
+
+function writeTempCatalog(dir, categories, dishCalls) {
+  const categoriesFile = path.join(dir, 'categories.ts');
+  fs.writeFileSync(
+    categoriesFile,
+    `export const CATEGORIES = ${JSON.stringify(categories, null, 2)};\n`,
+    'utf8',
+  );
+
+  const dishesSource = `export const DISHES = [\n  ${dishCalls.join('\n  ')}\n];
+function createDish(order, id, name, categoryId, options = {}) {
+  return {
+    id,
+    name,
+    categoryId,
+    image: options.photoSource === 'unique' ? '/images/dishes/' + id + '-480.webp' : '/images/fallback.webp',
+    order,
+    isPublished: options.isPublished ?? true,
+  };
+}
+`;
+  const dishesFile = path.join(dir, 'dishes.ts');
+  fs.writeFileSync(dishesFile, dishesSource, 'utf8');
+  return { categoriesFile, dishesFile, dishesSource };
+}
+
+describe('buildContactSheet and importDishes end-to-end with pure-Node DI', () => {
+  it('rejects contact-sheet paths inside public/ and builds sheet via DI outside public/', async () => {
     await expect(
       buildContactSheet([], path.join(REPO_ROOT, 'public', 'temp-sheet.png')),
     ).rejects.toThrow(/must NOT be inside public\//);
+
+    const dir = createTempDir();
+    const sheetPath = path.join(dir, 'sheet.png');
+    const thumbPath = path.join(dir, 'thumb.webp');
+    await fs.promises.writeFile(thumbPath, createMinimalWebpBuffer(480, 360, 1024));
+
+    const mock = createMockExecFile();
+    const res = await buildContactSheet(
+      [
+        {
+          imagePath: thumbPath,
+          id: 'dish-04',
+          categoryId: 'salads',
+          name: 'ភ្លាបង្គា',
+          status: 'MATCH',
+        },
+      ],
+      sheetPath,
+      { execFileImpl: mock.execFileImpl },
+    );
+
+    expect(res).toEqual({ outputPath: sheetPath, count: 1 });
+    expect(mock.contactSheetCalls).toHaveLength(1);
+    expect(mock.contactSheetCalls[0].entries[0]).toMatchObject({
+      imagePath: thumbPath,
+      id: 'dish-04',
+      categoryId: 'salads',
+      status: 'MATCH',
+    });
+    expect(readPngDimensions(sheetPath)).toEqual({ width: 400, height: 160 });
   });
 
-  it('supports --dry-run (no writes) and --apply --update-data --concurrency 2 --contact-sheet', async () => {
+  it('supports --dry-run (no writes + preview contact sheet) and --apply --update-data --concurrency 2 --contact-sheet', async () => {
     const dir = createTempDir();
     const outDir = path.join(dir, 'webp-out');
     const sheetPath = path.join(dir, 'contact-sheet.png');
@@ -387,33 +774,17 @@ describe('optimizeItemImage crop and import-dishes end-to-end', () => {
     await createSolidPng(dishExistingImg, 1200, 900, [190, 120, 60]);
     await createSolidPng(dishNewImg, 1200, 900, [60, 150, 90]);
 
-    const tempCategories = path.join(dir, 'categories.ts');
-    fs.writeFileSync(
-      tempCategories,
-      `export const CATEGORIES = [
-  { id: 'salads', name: 'ញាំ និងភ្លា', order: 1 },
-  { id: 'desserts', name: 'បង្អែម', order: 2 },
-];\n`,
-      'utf8',
-    );
+    const { categoriesFile: tempCategories, dishesFile: tempDishes, dishesSource: initialDishesTs } =
+      writeTempCatalog(
+        dir,
+        [
+          { id: 'salads', name: 'ញាំ និងភ្លា', order: 1 },
+          { id: 'desserts', name: 'បង្អែម', order: 2 },
+        ],
+        ["createDish(1, 'dish-04', 'ភ្លាបង្គា', 'salads'),"],
+      );
 
-    const initialDishesTs = `export const DISHES = [
-  createDish(1, 'dish-04', 'ភ្លាបង្គា', 'salads'),
-];
-function createDish(order, id, name, categoryId, options = {}) {
-  return {
-    id,
-    name,
-    categoryId,
-    image: options.photoSource === 'unique' ? '/images/dishes/' + id + '-480.webp' : '/images/fallback.webp',
-    order,
-    isPublished: options.isPublished ?? true,
-  };
-}
-`;
-    const tempDishes = path.join(dir, 'dishes.ts');
-    fs.writeFileSync(tempDishes, initialDishesTs, 'utf8');
-
+    const dryMock = createMockExecFile();
     const dryOptions = parseImportArgs([
       '--dir',
       inputDir,
@@ -428,13 +799,16 @@ function createDish(order, id, name, categoryId, options = {}) {
       '--output-dir',
       outDir,
     ]);
-    const dryResult = await runImportDishes(dryOptions);
+    const dryResult = await importDishes(dryOptions, { execFileImpl: dryMock.execFileImpl });
     expect(dryResult.mode).toBe('dry-run');
     expect(dryResult.counts).toEqual({ match: 1, newDishes: 1, skipped: 0, errors: 0 });
     expect(fs.existsSync(outDir)).toBe(false);
     expect(fs.readFileSync(tempDishes, 'utf8')).toBe(initialDishesTs);
-    expect(fs.existsSync(drySheetPath)).toBe(true);
+    expect(readPngDimensions(drySheetPath)).toEqual({ width: 400, height: 160 });
+    expect(dryMock.contactSheetCalls[0].entries).toHaveLength(2);
+    expect(dryMock.contactSheetCalls[0].entries[0].sizeLabel).toBe('dry-run preview');
 
+    const applyMock = createMockExecFile();
     const applyOptions = parseImportArgs([
       '--dir',
       inputDir,
@@ -451,13 +825,21 @@ function createDish(order, id, name, categoryId, options = {}) {
       '--output-dir',
       outDir,
     ]);
-    const applyResult = await runImportDishes(applyOptions);
+    const applyResult = await importDishes(applyOptions, { execFileImpl: applyMock.execFileImpl });
     expect(applyResult.mode).toBe('apply');
     expect(applyResult.counts).toEqual({ match: 1, newDishes: 1, skipped: 0, errors: 0 });
 
     for (const id of ['dish-04', 'dish-5']) {
-      expect(inspectWebpFile(path.join(outDir, `${id}-480.webp`)).width).toBe(480);
-      expect(inspectWebpFile(path.join(outDir, `${id}-960.webp`)).width).toBe(960);
+      expect(inspectWebpFile(path.join(outDir, `${id}-480.webp`))).toMatchObject({
+        format: 'VP8L',
+        width: 480,
+        height: 360,
+      });
+      expect(inspectWebpFile(path.join(outDir, `${id}-960.webp`))).toMatchObject({
+        format: 'VP8L',
+        width: 960,
+        height: 720,
+      });
     }
 
     const updatedDishesTs = fs.readFileSync(tempDishes, 'utf8');
@@ -467,11 +849,11 @@ function createDish(order, id, name, categoryId, options = {}) {
     expect(updatedDishesTs).toContain(
       "createDish(2, 'dish-5', 'បង្អែមថ្មី', 'desserts', { photoSource: 'unique' }),",
     );
-    expect(fs.existsSync(sheetPath)).toBe(true);
-    expect(fs.statSync(sheetPath).size).toBeGreaterThan(1000);
+    expect(readPngDimensions(sheetPath)).toEqual({ width: 400, height: 160 });
+    expect(applyMock.contactSheetCalls[0].entries).toHaveLength(2);
   });
 
-  it('supports --manifest entries with custom id, name, categoryId, and per-item crop', async () => {
+  it('supports --manifest entries with custom id, name, categoryId, and per-item crop propagation', async () => {
     const dir = createTempDir();
     const outDir = path.join(dir, 'webp-out');
     const customImg = path.join(dir, 'photo-a.png');
@@ -479,34 +861,13 @@ function createDish(order, id, name, categoryId, options = {}) {
     await createSolidPng(customImg, 1600, 1200, [200, 50, 50], [40, 90, 200]);
     await createSolidPng(newImg, 1200, 900, [50, 170, 90]);
 
-    const tempCategories = path.join(dir, 'categories.ts');
-    fs.writeFileSync(
-      tempCategories,
-      `export const CATEGORIES = [
-  { id: 'salads', name: 'ញាំ និងភ្លា', order: 1 },
-  { id: 'soups', name: 'សម្ល និងស៊ុប', order: 2 },
-];\n`,
-      'utf8',
-    );
-
-    const tempDishes = path.join(dir, 'dishes.ts');
-    fs.writeFileSync(
-      tempDishes,
-      `export const DISHES = [
-  createDish(10, 'dish-10', 'ភ្លាបង្គា', 'salads'),
-];
-function createDish(order, id, name, categoryId, options = {}) {
-  return {
-    id,
-    name,
-    categoryId,
-    image: options.photoSource === 'unique' ? '/images/dishes/' + id + '-480.webp' : '/images/fallback.webp',
-    order,
-    isPublished: options.isPublished ?? true,
-  };
-}
-`,
-      'utf8',
+    const { categoriesFile: tempCategories, dishesFile: tempDishes } = writeTempCatalog(
+      dir,
+      [
+        { id: 'salads', name: 'ញាំ និងភ្លា', order: 1 },
+        { id: 'soups', name: 'សម្ល និងស៊ុប', order: 2 },
+      ],
+      ["createDish(10, 'dish-10', 'ភ្លាបង្គា', 'salads'),"],
     );
 
     const manifestPath = path.join(dir, 'manifest.json');
@@ -519,7 +880,8 @@ function createDish(order, id, name, categoryId, options = {}) {
       'utf8',
     );
 
-    const result = await runImportDishes(
+    const mock = createMockExecFile();
+    const result = await importDishes(
       parseImportArgs([
         '--manifest',
         manifestPath,
@@ -532,11 +894,33 @@ function createDish(order, id, name, categoryId, options = {}) {
         '--output-dir',
         outDir,
       ]),
+      { execFileImpl: mock.execFileImpl },
     );
 
     expect(result.counts).toEqual({ match: 1, newDishes: 1, skipped: 0, errors: 0 });
-    expect(inspectWebpFile(path.join(outDir, 'dish-10-480.webp')).width).toBe(480);
-    expect(inspectWebpFile(path.join(outDir, 'dish-11-960.webp')).width).toBe(960);
+    expect(mock.resizeCalls.find((c) => c.inputPath === customImg)?.cropArg).toBe('800,0,800,600');
+    expect(mock.resizeCalls.find((c) => c.inputPath === newImg)?.cropArg).toBe('');
+
+    expect(inspectWebpFile(path.join(outDir, 'dish-10-480.webp'))).toMatchObject({
+      format: 'VP8L',
+      width: 480,
+      height: 360,
+    });
+    expect(inspectWebpFile(path.join(outDir, 'dish-10-960.webp'))).toMatchObject({
+      format: 'VP8L',
+      width: 960,
+      height: 720,
+    });
+    expect(inspectWebpFile(path.join(outDir, 'dish-11-480.webp'))).toMatchObject({
+      format: 'VP8L',
+      width: 480,
+      height: 360,
+    });
+    expect(inspectWebpFile(path.join(outDir, 'dish-11-960.webp'))).toMatchObject({
+      format: 'VP8L',
+      width: 960,
+      height: 720,
+    });
 
     const updated = fs.readFileSync(tempDishes, 'utf8');
     expect(updated).toContain(
@@ -545,5 +929,80 @@ function createDish(order, id, name, categoryId, options = {}) {
     expect(updated).toContain(
       "createDish(11, 'dish-11', 'ស៊ុបពិសេស', 'soups', { photoSource: 'unique' }),",
     );
+  });
+
+  it('forwards optimizeItemImpl, renderPreviewCropImpl, and contactSheetImpl without probing host binaries', async () => {
+    expect(runImportDishes).toBe(importDishes);
+
+    const dir = createTempDir();
+    const outDir = path.join(dir, 'webp-out');
+    const imgPath = path.join(dir, 'ភ្លាបង្គា.png');
+    await createSolidPng(imgPath, 1200, 900, [100, 120, 140]);
+
+    const { categoriesFile: tempCategories, dishesFile: tempDishes } = writeTempCatalog(
+      dir,
+      [{ id: 'salads', name: 'ញាំ និងភ្លា', order: 1 }],
+      ["createDish(1, 'dish-04', 'ភ្លាបង្គា', 'salads'),"],
+    );
+
+    const renderPreviewCropImpl = vi.fn(async ({ outputPath }) => {
+      await createSolidPng(outputPath, 480, 360, [100, 120, 140]);
+      return outputPath;
+    });
+    const contactSheetImpl = vi.fn(async (entries, outputPath) => ({
+      outputPath,
+      count: entries.length,
+    }));
+
+    const dryRes = await importDishes(
+      parseImportArgs([
+        '--dishes-file',
+        tempDishes,
+        '--categories-file',
+        tempCategories,
+        '--contact-sheet',
+        path.join(dir, 'dry-sheet.png'),
+        imgPath,
+      ]),
+      { renderPreviewCropImpl, contactSheetImpl },
+    );
+    expect(dryRes.counts).toEqual({ match: 1, newDishes: 0, skipped: 0, errors: 0 });
+    expect(renderPreviewCropImpl).toHaveBeenCalledTimes(1);
+    expect(contactSheetImpl).toHaveBeenCalledTimes(1);
+
+    const optimizeItemImpl = vi.fn(async ({ itemId }) => {
+      const p480 = path.join(outDir, `${itemId}-480.webp`);
+      const p960 = path.join(outDir, `${itemId}-960.webp`);
+      await fs.promises.mkdir(outDir, { recursive: true });
+      await fs.promises.writeFile(p480, createMinimalWebpBuffer(480, 360, 1024));
+      await fs.promises.writeFile(p960, createMinimalWebpBuffer(960, 720, 2048));
+      return {
+        itemId,
+        target: { outputDir: outDir },
+        results: [
+          { width: 480, height: 360, bytes: 1024, outputPath: p480 },
+          { width: 960, height: 720, bytes: 2048, outputPath: p960 },
+        ],
+      };
+    });
+
+    const applyRes = await importDishes(
+      parseImportArgs([
+        '--apply',
+        '--dishes-file',
+        tempDishes,
+        '--categories-file',
+        tempCategories,
+        '--output-dir',
+        outDir,
+        '--contact-sheet',
+        path.join(dir, 'apply-sheet.png'),
+        imgPath,
+      ]),
+      { optimizeItemImpl, contactSheetImpl },
+    );
+    expect(applyRes.counts).toEqual({ match: 1, newDishes: 0, skipped: 0, errors: 0 });
+    expect(optimizeItemImpl).toHaveBeenCalledTimes(1);
+    expect(contactSheetImpl).toHaveBeenCalledTimes(2);
   });
 });

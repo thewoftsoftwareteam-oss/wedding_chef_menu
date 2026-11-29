@@ -8,7 +8,7 @@ MVP application (`T001`–`T022`) is publicly live at `https://thewoftsoftwarete
 
 ## Last session
 
-Completed `T022` (approved by `reviewer`): added the canonical **Fast-Track Content Rule** in `brain/RULES.md` (cross-referenced from `AGENTS.md`, `GEMINI.md`, and `.codex/skills/wedding-menu-images/SKILL.md`), built the parallel batch importer `scripts/import-dishes.mjs` (`npm run import:dishes` with `--dry-run`, `--apply`, `--update-data`, `--concurrency`, `--contact-sheet`, `--crop`) backed by `scripts/lib/{ts-loader,optimize-image,dish-matcher,dishes-updater}.mjs`, and refactored seeded assertions in `filterDishes.test.ts`, `MenuSection.test.tsx`, `resolvePackages.test.ts`, and `PackagesSection.test.tsx` to be data-driven (`73/73` Vitest checks passing). Previous `T021` (`fac8043`) is already deployed live on GitHub Pages.
+Completed `T022` and `T023` (approved by `reviewer`): added the canonical **Fast-Track Content Rule** in `brain/RULES.md` (cross-referenced from `AGENTS.md`, `GEMINI.md`, and `.codex/skills/wedding-menu-images/SKILL.md`), built the parallel batch importer `scripts/import-dishes.mjs` (`npm run import:dishes` with `--dry-run`, `--apply`, `--update-data`, `--concurrency`, `--contact-sheet`, `--crop`) backed by `scripts/lib/{ts-loader,optimize-image,dish-matcher,dishes-updater}.mjs`, refactored seeded assertions in `filterDishes.test.ts`, `MenuSection.test.tsx`, `resolvePackages.test.ts`, and `PackagesSection.test.tsx` to be data-driven, and updated `scripts/import-dishes.test.mjs` + DI seams to run 100% in pure Node without external `PIL`/`cwebp` binaries (`77/77` Vitest checks passing).
 
 ## Next steps
 

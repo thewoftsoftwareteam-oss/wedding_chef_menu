@@ -231,16 +231,25 @@ export function resolveItemTarget(itemId, outputDirOverride) {
   };
 }
 
-export function findCwebpBinary() {
-  if (cachedCwebpBinary) {
+export function findCwebpBinary(deps = {}) {
+  if (deps.findCwebpImpl) {
+    return deps.findCwebpImpl();
+  }
+
+  // Only read/write module cache when using real host probes so injected mocks stay isolated.
+  const useCache = !deps.spawnSyncImpl;
+  if (useCache && cachedCwebpBinary) {
     return cachedCwebpBinary;
   }
 
+  const spawn = deps.spawnSyncImpl ?? spawnSync;
   const candidates = ['cwebp', '/opt/homebrew/bin/cwebp', '/usr/local/bin/cwebp', '/usr/bin/cwebp'];
   for (const candidate of candidates) {
-    const probe = spawnSync(candidate, ['-version'], { stdio: 'ignore' });
+    const probe = spawn(candidate, ['-version'], { stdio: 'ignore' });
     if (!probe.error && probe.status === 0) {
-      cachedCwebpBinary = candidate;
+      if (useCache) {
+        cachedCwebpBinary = candidate;
+      }
       return candidate;
     }
   }
@@ -249,18 +258,51 @@ export function findCwebpBinary() {
   );
 }
 
-export function ensurePythonPillow() {
-  if (pillowVerified) {
+export function ensurePythonPillow(deps = {}) {
+  if (deps.ensurePillowImpl) {
+    return deps.ensurePillowImpl();
+  }
+
+  const useCache = !deps.spawnSyncImpl;
+  if (useCache && pillowVerified) {
     return;
   }
 
-  const probe = spawnSync('python3', ['-c', 'import PIL'], { encoding: 'utf8' });
+  const spawn = deps.spawnSyncImpl ?? spawnSync;
+  const probe = spawn('python3', ['-c', 'import PIL'], { encoding: 'utf8' });
   if (probe.error || probe.status !== 0) {
     throw new Error(
       'python3 with Pillow (PIL) is required. Install it with `python3 -m pip install pillow`.',
     );
   }
-  pillowVerified = true;
+  if (useCache) {
+    pillowVerified = true;
+  }
+}
+
+function resolveExecFile(deps = {}) {
+  return deps.execFileImpl ?? execFileAsync;
+}
+
+function ensurePillowForDeps(deps = {}) {
+  if (deps.ensurePillowImpl) {
+    return deps.ensurePillowImpl();
+  }
+  // Skip host binary probing when pure-Node execFileImpl tests supply no spawnSyncImpl.
+  if (deps.execFileImpl && !deps.spawnSyncImpl) {
+    return;
+  }
+  return ensurePythonPillow(deps);
+}
+
+function findCwebpForDeps(deps = {}) {
+  if (deps.findCwebpImpl) {
+    return deps.findCwebpImpl();
+  }
+  if (deps.execFileImpl && !deps.spawnSyncImpl) {
+    return 'cwebp';
+  }
+  return findCwebpBinary(deps);
 }
 
 export function parseCropRect(cropValue) {
@@ -369,10 +411,17 @@ export function assertNotInPublicDir(targetPath) {
   }
 }
 
-async function runPythonResize(inputPath, out480Png, out960Png, cropRect, onWarn) {
+async function runPythonResize(
+  inputPath,
+  out480Png,
+  out960Png,
+  cropRect,
+  onWarn,
+  execImpl = execFileAsync,
+) {
   const cropArg = cropRect ? `${cropRect.x},${cropRect.y},${cropRect.w},${cropRect.h}` : '';
   try {
-    const { stderr } = await execFileAsync('python3', [
+    const result = await execImpl('python3', [
       '-c',
       PYTHON_RESIZE_SCRIPT,
       inputPath,
@@ -380,6 +429,7 @@ async function runPythonResize(inputPath, out480Png, out960Png, cropRect, onWarn
       out960Png,
       cropArg,
     ]);
+    const stderr = result?.stderr;
     if (stderr && stderr.trim().length > 0) {
       if (onWarn) {
         onWarn(stderr);
@@ -394,7 +444,13 @@ async function runPythonResize(inputPath, out480Png, out960Png, cropRect, onWarn
   }
 }
 
-async function encodeWebpWithinBudget(cwebpBin, pngPath, outWebpPath, variant) {
+async function encodeWebpWithinBudget(
+  cwebpBin,
+  pngPath,
+  outWebpPath,
+  variant,
+  execImpl = execFileAsync,
+) {
   let bestAttemptPath = null;
   let bestBytes = Infinity;
   let bestQuality = variant.qualities[0];
@@ -402,7 +458,7 @@ async function encodeWebpWithinBudget(cwebpBin, pngPath, outWebpPath, variant) {
   for (const quality of variant.qualities) {
     const attemptPath = `${outWebpPath}.q${quality}.webp`;
     try {
-      await execFileAsync(cwebpBin, [
+      await execImpl(cwebpBin, [
         '-quiet',
         '-metadata',
         'none',
@@ -465,26 +521,29 @@ async function encodeWebpWithinBudget(cwebpBin, pngPath, outWebpPath, variant) {
   };
 }
 
-export async function renderPreviewCrop({ inputPath, outputPath, crop, onWarn }) {
-  ensurePythonPillow();
+export async function renderPreviewCrop({ inputPath, outputPath, crop, onWarn }, deps = {}) {
+  ensurePillowForDeps(deps);
   const absInput = path.resolve(inputPath);
   if (!fs.existsSync(absInput) || !fs.statSync(absInput).isFile()) {
     throw new Error(`Input image not found or not a file: ${absInput}`);
   }
   const cropRect = parseCropRect(crop);
   await fs.promises.mkdir(path.dirname(path.resolve(outputPath)), { recursive: true });
-  await runPythonResize(absInput, path.resolve(outputPath), '-', cropRect, onWarn);
+  await runPythonResize(
+    absInput,
+    path.resolve(outputPath),
+    '-',
+    cropRect,
+    onWarn,
+    resolveExecFile(deps),
+  );
   return path.resolve(outputPath);
 }
 
-export async function optimizeItemImage({
-  inputPath,
-  itemId,
-  crop,
-  outputDirOverride,
-  cwebpBin,
-  onWarn,
-}) {
+export async function optimizeItemImage(
+  { inputPath, itemId, crop, outputDirOverride, cwebpBin, onWarn },
+  deps = {},
+) {
   const target = resolveItemTarget(itemId, outputDirOverride);
   const absInput = path.resolve(inputPath);
   if (!fs.existsSync(absInput) || !fs.statSync(absInput).isFile()) {
@@ -492,8 +551,9 @@ export async function optimizeItemImage({
   }
 
   const cropRect = parseCropRect(crop);
-  ensurePythonPillow();
-  const resolvedCwebp = cwebpBin || findCwebpBinary();
+  ensurePillowForDeps(deps);
+  const resolvedCwebp = cwebpBin || findCwebpForDeps(deps);
+  const execImpl = resolveExecFile(deps);
 
   const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'item-webp-'));
   try {
@@ -502,7 +562,14 @@ export async function optimizeItemImage({
       [960, path.join(tempDir, `${itemId}-960.png`)],
     ]);
 
-    await runPythonResize(absInput, pngByWidth.get(480), pngByWidth.get(960), cropRect, onWarn);
+    await runPythonResize(
+      absInput,
+      pngByWidth.get(480),
+      pngByWidth.get(960),
+      cropRect,
+      onWarn,
+      execImpl,
+    );
 
     const stagedResults = await Promise.all(
       VARIANTS.map(async (variant) => {
@@ -512,6 +579,7 @@ export async function optimizeItemImage({
           pngByWidth.get(variant.width),
           stagedOut,
           variant,
+          execImpl,
         );
         return { variant, stagedOut, encoded };
       }),
@@ -540,12 +608,13 @@ export async function optimizeItemImage({
   }
 }
 
-export async function buildContactSheet(entries, outputPath) {
+export async function buildContactSheet(entries, outputPath, deps = {}) {
   if (!outputPath || typeof outputPath !== 'string') {
     throw new Error('Contact sheet outputPath is required.');
   }
   assertNotInPublicDir(outputPath);
-  ensurePythonPillow();
+  ensurePillowForDeps(deps);
+  const execImpl = resolveExecFile(deps);
 
   const resolvedOut = path.resolve(outputPath);
   const normalizedEntries = entries.map((entry) => ({
@@ -566,7 +635,7 @@ export async function buildContactSheet(entries, outputPath) {
   try {
     const manifestPath = path.join(tempDir, 'entries.json');
     await fs.promises.writeFile(manifestPath, JSON.stringify(normalizedEntries), 'utf8');
-    await execFileAsync('python3', [
+    await execImpl('python3', [
       '-c',
       PYTHON_CONTACT_SHEET_SCRIPT,
       manifestPath,

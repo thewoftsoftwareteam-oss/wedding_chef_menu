@@ -293,7 +293,27 @@ function formatTable(rows) {
   return [formatRow(headers), separator, ...rows.map(formatRow)].join('\n');
 }
 
-export async function runImportDishes(options) {
+function ensureImportPillow(deps, needsDefaultPillow) {
+  if (deps.ensurePillowImpl) {
+    deps.ensurePillowImpl();
+    return;
+  }
+  if (deps.spawnSyncImpl || (!deps.execFileImpl && needsDefaultPillow)) {
+    ensurePythonPillow(deps);
+  }
+}
+
+function findImportCwebp(deps) {
+  if (deps.findCwebpImpl) {
+    return deps.findCwebpImpl();
+  }
+  if (deps.spawnSyncImpl || (!deps.execFileImpl && !deps.optimizeItemImpl)) {
+    return findCwebpBinary(deps);
+  }
+  return undefined;
+}
+
+export async function importDishes(options, deps = {}) {
   if (options.contactSheet) {
     assertNotInPublicDir(options.contactSheet);
   }
@@ -359,9 +379,14 @@ export async function runImportDishes(options) {
   let contactSheetResult = null;
   let dataUpdateResult = null;
 
+  const writeContactSheet =
+    deps.contactSheetImpl ?? ((entries, outPath) => buildContactSheet(entries, outPath, deps));
+
   if (!options.apply) {
     if (options.contactSheet) {
-      ensurePythonPillow();
+      ensureImportPillow(deps, !deps.renderPreviewCropImpl || !deps.contactSheetImpl);
+      const renderCrop =
+        deps.renderPreviewCropImpl ?? ((opts) => renderPreviewCrop(opts, deps));
       const tempPreviewDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'import-preview-'));
       try {
         const previewEntries = await mapWithConcurrency(
@@ -369,7 +394,7 @@ export async function runImportDishes(options) {
           options.concurrency,
           async (item, idx) => {
             const previewPath = path.join(tempPreviewDir, `${idx}-${item.resolvedTargetId}.png`);
-            await renderPreviewCrop({
+            await renderCrop({
               inputPath: item.file,
               outputPath: previewPath,
               crop: item.effectiveCrop,
@@ -387,18 +412,22 @@ export async function runImportDishes(options) {
             };
           },
         );
-        contactSheetResult = await buildContactSheet(previewEntries, options.contactSheet);
+        contactSheetResult = await writeContactSheet(previewEntries, options.contactSheet);
       } finally {
         await fs.promises.rm(tempPreviewDir, { recursive: true, force: true });
       }
     }
   } else {
-    ensurePythonPillow();
-    const cwebpBin = findCwebpBinary();
+    ensureImportPillow(
+      deps,
+      !deps.optimizeItemImpl || (Boolean(options.contactSheet) && !deps.contactSheetImpl),
+    );
+    const cwebpBin = findImportCwebp(deps);
+    const optimizeItem = deps.optimizeItemImpl ?? ((opts) => optimizeItemImage(opts, deps));
 
     await mapWithConcurrency(actionable, options.concurrency, async (item) => {
       try {
-        const result = await optimizeItemImage({
+        const result = await optimizeItem({
           inputPath: item.file,
           itemId: item.resolvedTargetId,
           crop: item.effectiveCrop,
@@ -436,7 +465,7 @@ export async function runImportDishes(options) {
           sizeLabel,
         };
       });
-      contactSheetResult = await buildContactSheet(sheetEntries, options.contactSheet);
+      contactSheetResult = await writeContactSheet(sheetEntries, options.contactSheet);
     }
 
     if (options.updateData) {
@@ -498,6 +527,8 @@ export async function runImportDishes(options) {
   };
 }
 
+export const runImportDishes = importDishes;
+
 async function main() {
   const options = parseImportArgs(process.argv.slice(2));
   if (options.help) {
@@ -505,7 +536,7 @@ async function main() {
     process.exit(0);
   }
 
-  const result = await runImportDishes(options);
+  const result = await importDishes(options);
   console.log(result.tableText);
   console.log('');
 
