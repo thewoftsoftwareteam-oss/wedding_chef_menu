@@ -4,11 +4,11 @@
 
 ## Current focus
 
-MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (96 published; `dish-11`, `dish-33`, `dish-39`, `dish-74`, `dish-75`, `dish-extra-khtei`, and `dish-extra-roti` hidden) with 84 owner dish photos (`171` WebP assets total), while 19 dishes (12 published) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
+MVP application (`T001`–`T023`) is publicly live at `https://thewoftsoftwareteam-oss.github.io/wedding_chef_menu/` with search, sticky toolbar, wedding package and individual dish selection, `@vannceo` Telegram handoff, Khmer PDF «សន្លឹកមុខម្ហូប», the **Fast-Track Content Rule** (`brain/RULES.md`), and the parallel batch photo importer (`npm run import:dishes`). The catalog holds 103 dishes (96 published; `dish-11`, `dish-33`, `dish-39`, `dish-74`, `dish-75`, `dish-extra-khtei`, and `dish-extra-roti` hidden) with 88 owner dish photos (`179` WebP assets total), while 15 dishes (8 published) and all 3 packages use `/images/fallback.webp`. Pushing `main` starts the Pages deployment workflow.
 
 ## Last session
 
-Fast-track catalog cleanup: hid `dish-39` («មាន់»), `dish-33` («ទាខៃ»), `dish-74` («បានគាត់ត្រ»), and `dish-extra-khtei` («ខ្ទី») (`isPublished: false`) per owner request (`96` published dishes remaining across `84` photographed + `12` placeholder); previously consolidated duplicate `dish-extra-roti` («រ៉ូទី») into `dish-97` («មាន់រ៉ូទី»).
+Fast-track batch import: imported 4 crimson-velvet studio photos (`dish-80` `ត្រីតុកែចំហុយទឹកស៊ីអ៉ីវ`, `dish-78` `ញាំបង្គារជើងមាន់`, `dish-52` `តុងយ៉ាំ`, and `dish-83` `បង្អែមលោតឆិត`, completing real photos for all 8 dishes in `pkg-traditional`) via `npm run import:dishes`; previously hid `dish-33`, `dish-39`, `dish-74`, and `dish-extra-khtei` (`96` published dishes remaining).
 
 ## Next steps
 
