@@ -584,4 +584,188 @@ describe('MenuSection', () => {
       }
     }
   });
+
+  it('coordinates stacked --appbar-sticky-offset, enforces 44% combined budget, and updates via MutationObserver without recursion', async () => {
+    const originalInnerHeight = window.innerHeight;
+    let mockControlsHeight = 111.3;
+
+    const getStickyEl = () => {
+      let node: HTMLElement | null = screen.getByRole('searchbox', { name: 'ស្វែងរកតាមឈ្មោះម្ហូប' });
+      while (node && !node.hasAttribute('data-sticky')) {
+        node = node.parentElement;
+      }
+      return node;
+    };
+
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.hasAttribute('data-sticky')) {
+          return {
+            width: 375,
+            height: mockControlsHeight,
+            top: 0,
+            left: 0,
+            bottom: mockControlsHeight,
+            right: 375,
+            x: 0,
+            y: 0,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        return {
+          width: 0,
+          height: 0,
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+
+    try {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+      document.documentElement.style.setProperty('--appbar-sticky-offset', '64.2px');
+
+      const { unmount } = render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
+      const stickyEl = getStickyEl();
+      expect(stickyEl).toHaveAttribute('data-sticky', 'true');
+      expect(document.documentElement.style.getPropertyValue('--menu-sticky-offset')).toBe(
+        '189px',
+      );
+
+      // Update --appbar-sticky-offset dynamically and confirm MutationObserver recalculates once without looping
+      const setPropertySpy = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
+      await act(async () => {
+        document.documentElement.style.setProperty('--appbar-sticky-offset', '120px');
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      const menuOffsetCalls = setPropertySpy.mock.calls.filter(
+        ([prop]) => prop === '--menu-sticky-offset',
+      );
+      expect(menuOffsetCalls).toHaveLength(1);
+      expect(menuOffsetCalls[0][1]).toBe('244px');
+      expect(stickyEl).toHaveAttribute('data-sticky', 'true');
+      expect(document.documentElement.style.getPropertyValue('--menu-sticky-offset')).toBe(
+        '244px',
+      );
+      setPropertySpy.mockRestore();
+
+      // Combined budget: controlsHeight (260) <= 34% (272), but appbarOffset (100) + controlsHeight (260) > 44% (352)
+      await act(async () => {
+        mockControlsHeight = 260;
+        document.documentElement.style.setProperty('--appbar-sticky-offset', '100px');
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      expect(stickyEl).toHaveAttribute('data-sticky', 'false');
+      expect(document.documentElement.style.getPropertyValue('--menu-sticky-offset')).toBe(
+        '112px',
+      );
+
+      unmount();
+      expect(document.documentElement.style.getPropertyValue('--menu-sticky-offset')).toBe('');
+    } finally {
+      rectSpy.mockRestore();
+      document.documentElement.style.removeProperty('--appbar-sticky-offset');
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+    }
+  });
+
+  it('restores vertical scroll on category switch cleanly below stacked appbar offset', async () => {
+    const user = userEvent.setup();
+    const originalInnerHeight = window.innerHeight;
+    const originalScrollYDescriptor = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    let stickyTop = 72;
+    const stickyHeight = 100;
+    const resultsTop = -250;
+    const mockScrollY = 600;
+
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.hasAttribute('data-sticky')) {
+          return {
+            width: 375,
+            height: stickyHeight,
+            top: stickyTop,
+            left: 0,
+            bottom: stickyTop + stickyHeight,
+            right: 375,
+            x: 0,
+            y: stickyTop,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        if (this.hasAttribute('data-transition')) {
+          return {
+            width: 375,
+            height: 1200,
+            top: resultsTop,
+            left: 0,
+            bottom: resultsTop + 1200,
+            right: 375,
+            x: 0,
+            y: resultsTop,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        return {
+          width: 0,
+          height: 0,
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+
+    try {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+      Object.defineProperty(window, 'scrollY', {
+        configurable: true,
+        get: () => mockScrollY,
+      });
+      document.documentElement.style.setProperty('--appbar-sticky-offset', '72px');
+
+      render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
+
+      await user.click(screen.getByRole('button', { name: 'សម្ល និងស៊ុប' }));
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
+      expect(scrollToSpy).toHaveBeenCalledWith({ top: 166, behavior: 'auto' });
+
+      // Shorter category shrinks section so sticky bar is pushed upward above pinnedTop; scroll target still clears pinnedBottom
+      scrollToSpy.mockClear();
+      stickyTop = 50;
+      await user.click(screen.getByRole('button', { name: 'ប្រភេទទទេ' }));
+      expect(scrollToSpy).toHaveBeenCalledTimes(1);
+      expect(scrollToSpy).toHaveBeenCalledWith({ top: 166, behavior: 'auto' });
+
+      // Not yet pinned directly beneath appbar (stickyTop > 72 + 1)
+      scrollToSpy.mockClear();
+      stickyTop = 74;
+      await user.click(screen.getByRole('button', { name: 'ម្ហូបបំពង' }));
+      expect(scrollToSpy).not.toHaveBeenCalled();
+    } finally {
+      rectSpy.mockRestore();
+      scrollToSpy.mockRestore();
+      document.documentElement.style.removeProperty('--appbar-sticky-offset');
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+      if (originalScrollYDescriptor) {
+        Object.defineProperty(window, 'scrollY', originalScrollYDescriptor);
+      } else {
+        Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+      }
+    }
+  });
 });

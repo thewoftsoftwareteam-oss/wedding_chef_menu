@@ -23,6 +23,21 @@ type MenuSectionProps = {
 
 const EAGER_CARD_COUNT = 4;
 
+function readAppbarStickyOffset(): number {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return 0;
+  }
+  const root = document.documentElement;
+  const raw =
+    root.style.getPropertyValue('--appbar-sticky-offset').trim() ||
+    window.getComputedStyle(root).getPropertyValue('--appbar-sticky-offset').trim();
+  if (!raw) {
+    return 0;
+  }
+  const parsed = Number.parseFloat(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.ceil(parsed) : 0;
+}
+
 export function MenuSection({
   categories,
   dishes,
@@ -48,19 +63,28 @@ export function MenuSection({
 
   useEffect(() => {
     const controlsEl = stickyControlsRef.current;
-    const rootStyle = document.documentElement.style;
+    const rootEl = document.documentElement;
+    const rootStyle = rootEl.style;
     if (!controlsEl) {
       return;
     }
 
+    let lastAppbarOffset = readAppbarStickyOffset();
+
     const updateStickyState = () => {
       const viewportHeight = window.innerHeight;
       const controlsHeight = controlsEl.getBoundingClientRect().height;
+      const appbarOffset = readAppbarStickyOffset();
+      lastAppbarOffset = appbarOffset;
       const fitsComfortably =
-        viewportHeight > 480 && controlsHeight <= viewportHeight * 0.34;
+        viewportHeight > 480 &&
+        controlsHeight <= viewportHeight * 0.34 &&
+        appbarOffset + controlsHeight <= viewportHeight * 0.44;
       setIsStickyEnabled(fitsComfortably);
-      if (fitsComfortably && controlsHeight > 0) {
-        rootStyle.setProperty('--menu-sticky-offset', `${Math.ceil(controlsHeight) + 12}px`);
+      const activeStickyBottom =
+        (fitsComfortably && controlsHeight > 0 ? Math.ceil(controlsHeight) : 0) + appbarOffset;
+      if (activeStickyBottom > 0) {
+        rootStyle.setProperty('--menu-sticky-offset', `${activeStickyBottom + 12}px`);
       } else {
         rootStyle.setProperty('--menu-sticky-offset', '0px');
       }
@@ -71,10 +95,23 @@ export function MenuSection({
     const resizeObserver =
       typeof ResizeObserver === 'function' ? new ResizeObserver(updateStickyState) : null;
     resizeObserver?.observe(controlsEl);
+
+    const styleObserver =
+      typeof MutationObserver === 'function'
+        ? new MutationObserver(() => {
+            const nextAppbarOffset = readAppbarStickyOffset();
+            if (nextAppbarOffset !== lastAppbarOffset) {
+              updateStickyState();
+            }
+          })
+        : null;
+    styleObserver?.observe(rootEl, { attributes: true, attributeFilter: ['style'] });
+
     window.addEventListener('resize', updateStickyState);
 
     return () => {
       resizeObserver?.disconnect();
+      styleObserver?.disconnect();
       window.removeEventListener('resize', updateStickyState);
       rootStyle.removeProperty('--menu-sticky-offset');
     };
@@ -113,18 +150,26 @@ export function MenuSection({
       return;
     }
 
-    const stickyRect = stickyControlsRef.current?.getBoundingClientRect();
-    const resultsRect = resultsRef.current?.getBoundingClientRect();
+    const stickyEl = stickyControlsRef.current;
+    const resultsEl = resultsRef.current;
+    if (!stickyEl || !resultsEl) {
+      return;
+    }
+
+    const stickyRect = stickyEl.getBoundingClientRect();
+    const resultsRect = resultsEl.getBoundingClientRect();
+    const computedTop = Number.parseFloat(window.getComputedStyle(stickyEl).top);
+    const pinnedTop =
+      Number.isFinite(computedTop) && computedTop >= 0 ? computedTop : readAppbarStickyOffset();
+    const pinnedBottom = pinnedTop + stickyRect.height;
 
     if (
-      stickyRect &&
-      resultsRect &&
       stickyRect.height > 0 &&
-      stickyRect.top <= 1 &&
-      resultsRect.top < stickyRect.bottom - 8
+      stickyRect.top <= pinnedTop + 1 &&
+      resultsRect.top < pinnedBottom - 8
     ) {
       window.scrollTo({
-        top: Math.max(0, Math.round(window.scrollY + resultsRect.top - stickyRect.bottom - 12)),
+        top: Math.max(0, Math.round(window.scrollY + resultsRect.top - pinnedBottom - 12)),
         behavior: 'auto',
       });
     }

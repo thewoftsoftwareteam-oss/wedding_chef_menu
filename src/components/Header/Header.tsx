@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { formatSelectionCountLabel } from '../../features/basket/basketLogic';
 import type { ShopInfo } from '../../types/menu';
@@ -20,13 +21,69 @@ export function Header({
   onOpenBasket,
   basketButtonRef,
 }: HeaderProps) {
+  const headerRef = useRef<HTMLElement>(null);
+  const [isStickyEnabled, setIsStickyEnabled] = useState(true);
+  const [isScrolled, setIsScrolled] = useState(false);
+
   const resolvedDishCount = dishCount ?? basketCount;
   const resolvedPackageCount = packageCount ?? 0;
   const hasSelections = resolvedDishCount + resolvedPackageCount > 0;
   const countLabel = formatSelectionCountLabel(resolvedDishCount, resolvedPackageCount);
 
+  useEffect(() => {
+    const headerEl = headerRef.current;
+    const rootStyle = document.documentElement.style;
+    if (!headerEl) {
+      return;
+    }
+
+    const updateStickyState = () => {
+      const viewportHeight = window.innerHeight;
+      const headerHeight = headerEl.getBoundingClientRect().height;
+      const fitsComfortably =
+        viewportHeight > 480 && headerHeight <= viewportHeight * 0.25;
+      setIsStickyEnabled(fitsComfortably);
+      if (fitsComfortably && headerHeight > 0) {
+        rootStyle.setProperty('--appbar-sticky-offset', `${Math.ceil(headerHeight)}px`);
+      } else {
+        rootStyle.setProperty('--appbar-sticky-offset', '0px');
+      }
+    };
+
+    updateStickyState();
+
+    const resizeObserver =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(updateStickyState) : null;
+    resizeObserver?.observe(headerEl);
+    window.addEventListener('resize', updateStickyState);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', updateStickyState);
+      rootStyle.removeProperty('--appbar-sticky-offset');
+    };
+  }, []);
+
+  useEffect(() => {
+    const updateScrollState = () => {
+      setIsScrolled(window.scrollY > 4);
+    };
+
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', updateScrollState);
+    };
+  }, []);
+
   return (
-    <header className={styles.header}>
+    <header
+      ref={headerRef}
+      className={styles.header}
+      data-sticky={isStickyEnabled ? 'true' : 'false'}
+      data-scrolled={isScrolled ? 'true' : 'false'}
+    >
       <div className={styles.inner}>
         <div className={styles.brandGroup}>
           <p className={styles.brand}>{shopInfo.shopName}</p>

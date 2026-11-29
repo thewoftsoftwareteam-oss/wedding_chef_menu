@@ -28,7 +28,7 @@
 
 .stickyControls {
   position: sticky;
-  top: 0;
+  top: var(--appbar-sticky-offset, 0px);
   z-index: 20;
   display: flex;
   flex-direction: column;
