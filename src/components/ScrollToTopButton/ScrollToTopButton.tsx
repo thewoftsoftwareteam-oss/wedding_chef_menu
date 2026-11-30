@@ -6,13 +6,11 @@ export const DEFAULT_LABEL = 'ត្រឡប់ទៅខាងលើ';
 
 type ScrollToTopButtonProps = {
   threshold?: number;
-  hasFloatingBasket?: boolean;
   label?: string;
 };
 
 export function ScrollToTopButton({
   threshold = DEFAULT_SCROLL_THRESHOLD,
-  hasFloatingBasket = false,
   label = DEFAULT_LABEL,
 }: ScrollToTopButtonProps) {
   const [isVisible, setIsVisible] = useState(false);
@@ -48,7 +46,6 @@ export function ScrollToTopButton({
     <button
       type="button"
       className={styles.button}
-      data-has-floating-basket={hasFloatingBasket ? 'true' : 'false'}
       onClick={handleClick}
       aria-label={label}
       title={label}

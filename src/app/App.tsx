@@ -7,7 +7,6 @@ import { DISHES } from '../data/dishes';
 import { WEDDING_PACKAGES } from '../data/packages';
 import { SITE_INFO } from '../data/site';
 import { BasketDialog } from '../features/basket/BasketDialog';
-import { BasketFloatingButton } from '../features/basket/BasketFloatingButton';
 import { useSelectionBasket } from '../features/basket/useSelectionBasket';
 import { HandoffSection } from '../features/handoff/HandoffSection';
 import { buildHandoffSummary } from '../features/handoff/handoffSummary';
@@ -72,14 +71,8 @@ export function App() {
           onToggleDish={toggleDish}
         />
       </main>
-      <Footer shopInfo={SITE_INFO} extraBottomSpace={selectedCount > 0} />
-      <BasketFloatingButton
-        count={selectedCount}
-        dishCount={resolvedItems.length}
-        packageCount={resolvedPackages.length}
-        onOpen={(trigger) => openBasket(true, trigger)}
-      />
-      <ScrollToTopButton hasFloatingBasket={selectedCount > 0} />
+      <Footer shopInfo={SITE_INFO} />
+      <ScrollToTopButton />
       <BasketDialog
         isOpen={Boolean(isBasketOpen)}
         items={resolvedItems}

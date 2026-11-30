@@ -57,7 +57,7 @@ describe('ScrollToTopButton', () => {
     expect(button).toHaveAttribute('type', 'button');
     expect(button).toHaveAttribute('aria-label', 'ត្រឡប់ទៅខាងលើ');
     expect(button).toHaveAttribute('title', 'ត្រឡប់ទៅខាងលើ');
-    expect(button).toHaveAttribute('data-has-floating-basket', 'false');
+    expect(button).not.toHaveAttribute('data-has-floating-basket');
 
     act(() => {
       scrollTo(DEFAULT_SCROLL_THRESHOLD);
@@ -70,11 +70,11 @@ describe('ScrollToTopButton', () => {
     const addListenerSpy = vi.spyOn(window, 'addEventListener');
     const removeListenerSpy = vi.spyOn(window, 'removeEventListener');
 
-    const { unmount } = render(<ScrollToTopButton threshold={400} hasFloatingBasket />);
+    const { unmount } = render(<ScrollToTopButton threshold={400} />);
 
     const button = screen.getByRole('button', { name: DEFAULT_LABEL });
     expect(button).toBeInTheDocument();
-    expect(button).toHaveAttribute('data-has-floating-basket', 'true');
+    expect(button).not.toHaveAttribute('data-has-floating-basket');
 
     const scrollRegistration = addListenerSpy.mock.calls.find(([type]) => type === 'scroll');
     expect(scrollRegistration).toBeDefined();
@@ -85,17 +85,17 @@ describe('ScrollToTopButton', () => {
     expect(removeListenerSpy).toHaveBeenCalledWith('scroll', registeredListener);
   });
 
-  it('reflects hasFloatingBasket attribute updates and custom label', () => {
+  it('supports custom label updates without floating-basket attributes', () => {
     mockScrollY(420);
-    const { rerender } = render(<ScrollToTopButton hasFloatingBasket={false} />);
+    const { rerender } = render(<ScrollToTopButton />);
 
     let button = screen.getByRole('button', { name: DEFAULT_LABEL });
-    expect(button).toHaveAttribute('data-has-floating-basket', 'false');
+    expect(button).not.toHaveAttribute('data-has-floating-basket');
 
-    rerender(<ScrollToTopButton hasFloatingBasket label="ឡើងលើ" />);
+    rerender(<ScrollToTopButton label="ឡើងលើ" />);
     button = screen.getByRole('button', { name: 'ឡើងលើ' });
-    expect(button).toHaveAttribute('data-has-floating-basket', 'true');
     expect(button).toHaveAttribute('title', 'ឡើងលើ');
+    expect(button).not.toHaveAttribute('data-has-floating-basket');
   });
 
   it('scrolls smoothly by default and uses instant scroll when prefers-reduced-motion matches', async () => {

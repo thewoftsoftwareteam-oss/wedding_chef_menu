@@ -33,12 +33,6 @@
     transform var(--transition-fast);
 }
 
-.button[data-has-floating-basket='true'] {
-  inset-block-end: calc(
-    max(var(--space-3), env(safe-area-inset-bottom)) + var(--floating-basket-offset, 3.75rem)
-  );
-}
-
 .button:hover {
   background-color: var(--color-accent-tint);
   border-color: var(--color-accent);
@@ -57,11 +51,7 @@
 @media (min-width: 640px) {
   .button {
     inset-inline-end: var(--space-6);
-    inset-block-end: var(--space-6);
-  }
-
-  .button[data-has-floating-basket='true'] {
-    inset-block-end: calc(var(--space-6) + var(--floating-basket-offset, 3.75rem));
+    inset-block-end: max(var(--space-6), env(safe-area-inset-bottom));
   }
 }
 

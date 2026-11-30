@@ -19,6 +19,7 @@ describe('Basket integration', () => {
     const { container, unmount } = render(<App />);
 
     expect(container.querySelectorAll('article button button')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
 
     const selectCardBtn = screen.getByRole('button', {
       name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្ត្រក',
@@ -35,7 +36,7 @@ describe('Basket integration', () => {
         `.${headerStyles.basketBadge}`,
       ),
     ).toHaveTextContent('១');
-    expect(screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ មុខ)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
 
     // Open DishDialog for a second dish and select it from inside the dialog
@@ -52,6 +53,7 @@ describe('Basket integration', () => {
 
     await user.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (២ មុខ)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
 
     // Simulate reload with stale unpublished dish-75 injected into localStorage
     unmount();
@@ -62,6 +64,7 @@ describe('Basket integration', () => {
 
     render(<App />);
     expect(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (២ មុខ)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01","dish-04"]}');
   });
 
@@ -80,8 +83,9 @@ describe('Basket integration', () => {
 
     render(<App />);
 
-    const floatingBtn = screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (២ មុខ)' });
-    await user.click(floatingBtn);
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
+    const headerBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (២ មុខ)' });
+    await user.click(headerBtn);
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('១. ប្រហិតស្រួយ')).toBeInTheDocument();
@@ -130,7 +134,6 @@ describe('Basket integration', () => {
     expect(returnBtn).toHaveFocus();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":[]}');
 
-    // Closing after clearing when opened from unmounted floating button returns focus safely to header basket trigger
     await user.click(returnBtn);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' })).toHaveFocus();
@@ -166,12 +169,13 @@ describe('Basket integration', () => {
 
     const { container, unmount } = render(<App />);
     expect(container.querySelectorAll('article button button')).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក' }),
     );
     expect(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ ឈុត)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ ឈុត)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
       '{"dishIds":[],"packageIds":["pkg-traditional"]}',
     );
@@ -192,6 +196,7 @@ describe('Basket integration', () => {
         `.${headerStyles.basketBadge}`,
       ),
     ).toHaveTextContent('៣');
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
 
     // Simulate reload with invalid/unpublished package & dish IDs in localStorage
     unmount();
@@ -209,12 +214,13 @@ describe('Basket integration', () => {
     });
     expect(reloadedHeaderBtn).toBeInTheDocument();
     expect(reloadedHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toHaveTextContent('២');
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
       '{"dishIds":["dish-01"],"packageIds":["pkg-traditional"]}',
     );
 
-    // Open BasketDialog and inspect mixed package + dish sections, fallback thumb, and copy text
-    await user.click(screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ ឈុត • ១ មុខ)' }));
+    // Open BasketDialog via Header and inspect mixed package + dish sections, fallback thumb, and copy text
+    await user.click(reloadedHeaderBtn);
     const basketDialog = screen.getByRole('dialog');
     expect(within(basketDialog).getByText('ឈុតម្ហូបរោងការដែលបានរើស')).toBeInTheDocument();
     expect(within(basketDialog).getByText('១. កញ្ចប់មង្គលការប្រពៃណី')).toBeInTheDocument();
@@ -254,21 +260,21 @@ describe('Basket integration', () => {
     await user.click(within(basketDialog).getByRole('button', { name: 'ត្រឡប់ទៅមីនុយ' }));
     const clearedHeaderBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' });
     expect(clearedHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toBeNull();
-    expect(screen.queryByRole('button', { name: /^មើលកន្ត្រកម្ហូប/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
   });
 
-  it('synchronizes Header corner Khmer badge from 0 to 1 to 3 across reload and back to 0 while keeping BasketFloatingButton', async () => {
+  it('synchronizes Header corner Khmer badge from 0 to 1 to 3 across reload and back to 0 without a bottom floating basket button', async () => {
     const user = userEvent.setup();
     const { unmount } = render(<App />);
 
     const initialHeaderBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' });
     expect(initialHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toBeNull();
-    expect(screen.queryByRole('button', { name: /^មើលកន្ត្រកម្ហូប/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្ត្រក' }));
     const oneItemHeaderBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' });
     expect(oneItemHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toHaveTextContent('១');
-    expect(screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ មុខ)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក' }),
@@ -278,9 +284,7 @@ describe('Basket integration', () => {
       name: 'បើកកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)',
     });
     expect(threeItemsHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toHaveTextContent('៣');
-    expect(
-      screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)' }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
 
     unmount();
     render(<App />);
@@ -288,9 +292,7 @@ describe('Basket integration', () => {
       name: 'បើកកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)',
     });
     expect(reloadedBtn.querySelector(`.${headerStyles.basketBadge}`)).toHaveTextContent('៣');
-    expect(
-      screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)' }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'ដក ប្រហិតស្រួយ ចេញពីកន្ត្រក' }));
     await user.click(
@@ -300,10 +302,10 @@ describe('Basket integration', () => {
 
     const zeroHeaderBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' });
     expect(zeroHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toBeNull();
-    expect(screen.queryByRole('button', { name: /^មើលកន្ត្រកម្ហូប/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
   });
 
-  it('toggles ScrollToTopButton visibility on scroll, updates basket clearance attribute, and scrolls to top on click', async () => {
+  it('toggles ScrollToTopButton visibility on scroll without floating-basket attributes or CSS offsets and scrolls to top on click', async () => {
     const user = userEvent.setup();
     const originalScrollYDescriptor = Object.getOwnPropertyDescriptor(window, 'scrollY');
     let currentScrollY = 0;
@@ -324,12 +326,19 @@ describe('Basket integration', () => {
       });
 
       const scrollTopButton = screen.getByRole('button', { name: 'ត្រឡប់ទៅខាងលើ' });
-      expect(scrollTopButton).toHaveAttribute('data-has-floating-basket', 'false');
+      expect(scrollTopButton).not.toHaveAttribute('data-has-floating-basket');
+      expect(
+        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
+      ).toBe('');
 
       await user.click(
         screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្ត្រក' }),
       );
-      expect(scrollTopButton).toHaveAttribute('data-has-floating-basket', 'true');
+      expect(scrollTopButton).not.toHaveAttribute('data-has-floating-basket');
+      expect(
+        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
+      ).toBe('');
+      expect(screen.queryByRole('button', { name: /មើលកន្ត្រក/ })).not.toBeInTheDocument();
 
       await user.click(scrollTopButton);
       expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
@@ -339,124 +348,6 @@ describe('Basket integration', () => {
       } else {
         delete (window as { scrollY?: number }).scrollY;
       }
-    }
-  });
-
-  it('updates --floating-basket-offset from wrapped BasketFloatingButton height and cleans up on empty and unmount', async () => {
-    const user = userEvent.setup();
-    const originalResizeObserverDescriptor = Object.getOwnPropertyDescriptor(
-      window,
-      'ResizeObserver',
-    );
-    const originalGetBoundingClientRect = HTMLElement.prototype.getBoundingClientRect;
-    let mockBasketHeight = 127.6;
-    let resizeObserverCallback: ResizeObserverCallback | null = null;
-    const observeMock = vi.fn();
-    const disconnectMock = vi.fn();
-
-    class MockResizeObserver {
-      constructor(callback: ResizeObserverCallback) {
-        resizeObserverCallback = callback;
-      }
-      observe = observeMock;
-      unobserve = vi.fn();
-      disconnect = disconnectMock;
-    }
-
-    const rectSpy = vi
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockImplementation(function (this: HTMLElement) {
-        if (
-          this.tagName === 'BUTTON' &&
-          this.getAttribute('aria-label')?.startsWith('មើលកន្ត្រកម្ហូប')
-        ) {
-          return {
-            width: 240,
-            height: mockBasketHeight,
-            top: 0,
-            left: 0,
-            bottom: mockBasketHeight,
-            right: 240,
-            x: 0,
-            y: 0,
-            toJSON: () => ({}),
-          } as DOMRect;
-        }
-        return originalGetBoundingClientRect.call(this);
-      });
-
-    try {
-      Object.defineProperty(window, 'ResizeObserver', {
-        configurable: true,
-        writable: true,
-        value: MockResizeObserver,
-      });
-
-      const { unmount } = render(<App />);
-      expect(
-        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
-      ).toBe('');
-
-      await user.click(
-        screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក' }),
-      );
-      const floatingBtn = screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ ឈុត)' });
-      expect(observeMock).toHaveBeenCalledWith(floatingBtn);
-      expect(
-        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
-      ).toBe('140px');
-
-      act(() => {
-        mockBasketHeight = 160.2;
-        resizeObserverCallback?.([], {} as ResizeObserver);
-      });
-      expect(
-        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
-      ).toBe('173px');
-
-      act(() => {
-        mockBasketHeight = 0;
-        resizeObserverCallback?.([], {} as ResizeObserver);
-      });
-      expect(
-        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
-      ).toBe('');
-
-      act(() => {
-        mockBasketHeight = 127.6;
-        resizeObserverCallback?.([], {} as ResizeObserver);
-      });
-      expect(
-        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
-      ).toBe('140px');
-
-      await user.click(
-        screen.getByRole('button', { name: 'ដក កញ្ចប់មង្គលការប្រពៃណី ចេញពីកន្ត្រក' }),
-      );
-      expect(
-        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
-      ).toBe('');
-
-      await user.click(
-        screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក' }),
-      );
-      expect(
-        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
-      ).toBe('140px');
-
-      unmount();
-      expect(disconnectMock).toHaveBeenCalled();
-      expect(
-        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
-      ).toBe('');
-    } finally {
-      rectSpy.mockRestore();
-      if (originalResizeObserverDescriptor) {
-        Object.defineProperty(window, 'ResizeObserver', originalResizeObserverDescriptor);
-      } else {
-        delete (window as { ResizeObserver?: unknown }).ResizeObserver;
-      }
-      document.documentElement.style.removeProperty('--floating-basket-offset');
       document.documentElement.style.removeProperty('--appbar-sticky-offset');
     }
   });

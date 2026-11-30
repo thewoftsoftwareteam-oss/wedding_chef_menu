@@ -4,16 +4,15 @@ import styles from './Footer.module.css';
 
 type FooterProps = {
   shopInfo: ShopInfo;
-  extraBottomSpace?: boolean;
 };
 
 function toTelHref(phone: string): string {
   return `tel:${phone.replace(/\s+/g, '')}`;
 }
 
-export function Footer({ shopInfo, extraBottomSpace = false }: FooterProps) {
+export function Footer({ shopInfo }: FooterProps) {
   return (
-    <footer className={`${styles.footer} ${extraBottomSpace ? styles.footerWithFloatingSpace : ''}`}>
+    <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.grid}>
           <section className={styles.section} aria-labelledby="footer-contact-heading">
