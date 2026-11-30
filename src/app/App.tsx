@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Footer } from '../components/Footer/Footer';
 import { Header } from '../components/Header/Header';
+import { ScrollToTopButton } from '../components/ScrollToTopButton/ScrollToTopButton';
 import { CATEGORIES } from '../data/categories';
 import { DISHES } from '../data/dishes';
 import { WEDDING_PACKAGES } from '../data/packages';
@@ -78,6 +79,7 @@ export function App() {
         packageCount={resolvedPackages.length}
         onOpen={(trigger) => openBasket(true, trigger)}
       />
+      <ScrollToTopButton hasFloatingBasket={selectedCount > 0} />
       <BasketDialog
         isOpen={Boolean(isBasketOpen)}
         items={resolvedItems}

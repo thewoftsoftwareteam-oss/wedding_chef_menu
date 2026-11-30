@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
@@ -240,5 +240,163 @@ describe('Basket integration', () => {
     await user.click(remainingRemoveBtn);
     expect(within(basketDialog).getByRole('button', { name: 'ត្រឡប់ទៅមីនុយ' })).toHaveFocus();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":[]}');
+  });
+
+  it('toggles ScrollToTopButton visibility on scroll, updates basket clearance attribute, and scrolls to top on click', async () => {
+    const user = userEvent.setup();
+    const originalScrollYDescriptor = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    let currentScrollY = 0;
+
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      get: () => currentScrollY,
+    });
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    try {
+      render(<App />);
+      expect(screen.queryByRole('button', { name: 'ត្រឡប់ទៅខាងលើ' })).not.toBeInTheDocument();
+
+      act(() => {
+        currentScrollY = 400;
+        fireEvent.scroll(window);
+      });
+
+      const scrollTopButton = screen.getByRole('button', { name: 'ត្រឡប់ទៅខាងលើ' });
+      expect(scrollTopButton).toHaveAttribute('data-has-floating-basket', 'false');
+
+      await user.click(
+        screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្ត្រក' }),
+      );
+      expect(scrollTopButton).toHaveAttribute('data-has-floating-basket', 'true');
+
+      await user.click(scrollTopButton);
+      expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    } finally {
+      if (originalScrollYDescriptor) {
+        Object.defineProperty(window, 'scrollY', originalScrollYDescriptor);
+      } else {
+        delete (window as { scrollY?: number }).scrollY;
+      }
+    }
+  });
+
+  it('updates --floating-basket-offset from wrapped BasketFloatingButton height and cleans up on empty and unmount', async () => {
+    const user = userEvent.setup();
+    const originalResizeObserverDescriptor = Object.getOwnPropertyDescriptor(
+      window,
+      'ResizeObserver',
+    );
+    const originalGetBoundingClientRect = HTMLElement.prototype.getBoundingClientRect;
+    let mockBasketHeight = 127.6;
+    let resizeObserverCallback: ResizeObserverCallback | null = null;
+    const observeMock = vi.fn();
+    const disconnectMock = vi.fn();
+
+    class MockResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        resizeObserverCallback = callback;
+      }
+      observe = observeMock;
+      unobserve = vi.fn();
+      disconnect = disconnectMock;
+    }
+
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (
+          this.tagName === 'BUTTON' &&
+          this.getAttribute('aria-label')?.startsWith('មើលកន្ត្រកម្ហូប')
+        ) {
+          return {
+            width: 240,
+            height: mockBasketHeight,
+            top: 0,
+            left: 0,
+            bottom: mockBasketHeight,
+            right: 240,
+            x: 0,
+            y: 0,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        return originalGetBoundingClientRect.call(this);
+      });
+
+    try {
+      Object.defineProperty(window, 'ResizeObserver', {
+        configurable: true,
+        writable: true,
+        value: MockResizeObserver,
+      });
+
+      const { unmount } = render(<App />);
+      expect(
+        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
+      ).toBe('');
+
+      await user.click(
+        screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក' }),
+      );
+      const floatingBtn = screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ ឈុត)' });
+      expect(observeMock).toHaveBeenCalledWith(floatingBtn);
+      expect(
+        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
+      ).toBe('140px');
+
+      act(() => {
+        mockBasketHeight = 160.2;
+        resizeObserverCallback?.([], {} as ResizeObserver);
+      });
+      expect(
+        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
+      ).toBe('173px');
+
+      act(() => {
+        mockBasketHeight = 0;
+        resizeObserverCallback?.([], {} as ResizeObserver);
+      });
+      expect(
+        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
+      ).toBe('');
+
+      act(() => {
+        mockBasketHeight = 127.6;
+        resizeObserverCallback?.([], {} as ResizeObserver);
+      });
+      expect(
+        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
+      ).toBe('140px');
+
+      await user.click(
+        screen.getByRole('button', { name: 'ដក កញ្ចប់មង្គលការប្រពៃណី ចេញពីកន្ត្រក' }),
+      );
+      expect(
+        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
+      ).toBe('');
+
+      await user.click(
+        screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក' }),
+      );
+      expect(
+        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
+      ).toBe('140px');
+
+      unmount();
+      expect(disconnectMock).toHaveBeenCalled();
+      expect(
+        document.documentElement.style.getPropertyValue('--floating-basket-offset'),
+      ).toBe('');
+    } finally {
+      rectSpy.mockRestore();
+      if (originalResizeObserverDescriptor) {
+        Object.defineProperty(window, 'ResizeObserver', originalResizeObserverDescriptor);
+      } else {
+        delete (window as { ResizeObserver?: unknown }).ResizeObserver;
+      }
+      document.documentElement.style.removeProperty('--floating-basket-offset');
+      document.documentElement.style.removeProperty('--appbar-sticky-offset');
+    }
   });
 });

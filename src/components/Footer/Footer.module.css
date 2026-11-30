@@ -2,10 +2,11 @@
   background-color: var(--color-bg-subtle);
   border-top: 1px solid var(--color-border);
   margin-top: auto;
+  padding-bottom: var(--space-10);
 }
 
 .footerWithFloatingSpace {
-  padding-bottom: 5rem;
+  padding-bottom: max(6.5rem, calc(var(--floating-basket-offset, 3.75rem) + 2.75rem));
 }
 
 .inner {
