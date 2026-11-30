@@ -23,7 +23,7 @@ describe('Header', () => {
     document.documentElement.style.removeProperty('--appbar-sticky-offset');
   });
 
-  it('renders brand, title, tagline, and basket button as two direct column siblings inside inner', async () => {
+  it('renders brand, title, tagline, and icon-only basket button with corner Khmer badge as two direct column siblings inside inner', async () => {
     const user = userEvent.setup();
     const onOpenBasket = vi.fn();
 
@@ -46,8 +46,19 @@ describe('Header', () => {
     const basketBtn = screen.getByRole('button', {
       name: 'បើកកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)',
     });
-    expect(basketBtn).toHaveTextContent('កន្ត្រកម្ហូប');
-    expect(basketBtn).toHaveTextContent('១ ឈុត • ២ មុខ');
+    expect(basketBtn).toHaveAttribute('title', 'បើកកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)');
+    expect(basketBtn).toHaveClass(styles.basketButtonActive);
+
+    const cartSvg = basketBtn.querySelector(`svg.${styles.cartIcon}`);
+    expect(cartSvg).not.toBeNull();
+    expect(cartSvg).toHaveAttribute('aria-hidden', 'true');
+    expect(cartSvg).toHaveAttribute('focusable', 'false');
+
+    const singleBadge = basketBtn.querySelector(`.${styles.basketBadge}`);
+    expect(singleBadge).not.toBeNull();
+    expect(singleBadge).toHaveAttribute('aria-hidden', 'true');
+    expect(singleBadge).toHaveTextContent('៣');
+    expect(basketBtn).not.toHaveTextContent('កន្ត្រកម្ហូប');
 
     const innerEl = container.querySelector(`header > .${styles.inner}`);
     expect(innerEl).not.toBeNull();
@@ -65,9 +76,65 @@ describe('Header', () => {
     expect(onOpenBasket).toHaveBeenCalledTimes(1);
     expect(onOpenBasket).toHaveBeenCalledWith(basketBtn);
 
+    rerender(
+      <Header
+        shopInfo={TEST_SHOP_INFO}
+        dishCount={10}
+        packageCount={2}
+        onOpenBasket={onOpenBasket}
+      />,
+    );
+    const multiBtn = screen.getByRole('button', {
+      name: 'បើកកន្ត្រកម្ហូប (២ ឈុត • ១០ មុខ)',
+    });
+    expect(multiBtn).toHaveAttribute('title', 'បើកកន្ត្រកម្ហូប (២ ឈុត • ១០ មុខ)');
+    expect(multiBtn.querySelector(`.${styles.basketBadge}`)).toHaveTextContent('១២');
+
+    rerender(
+      <Header
+        shopInfo={TEST_SHOP_INFO}
+        dishCount={0}
+        packageCount={0}
+        onOpenBasket={onOpenBasket}
+      />,
+    );
+    const emptyBtn = screen.getByRole('button', {
+      name: 'បើកកន្ត្រកម្ហូប (០ មុខ)',
+    });
+    expect(emptyBtn).toHaveAttribute('title', 'បើកកន្ត្រកម្ហូប (០ មុខ)');
+    expect(emptyBtn).not.toHaveClass(styles.basketButtonActive);
+    expect(emptyBtn.querySelector(`svg.${styles.cartIcon}`)).not.toBeNull();
+    expect(emptyBtn.querySelector(`.${styles.basketBadge}`)).toBeNull();
+
     rerender(<Header shopInfo={TEST_SHOP_INFO} />);
     expect(Array.from(innerEl!.children)).toEqual([brandColumn]);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('clamps negative counts safely and supports legacy basketCount prop', () => {
+    const onOpenBasket = vi.fn();
+
+    const { rerender } = render(
+      <Header
+        shopInfo={TEST_SHOP_INFO}
+        dishCount={-3}
+        packageCount={-1}
+        onOpenBasket={onOpenBasket}
+      />,
+    );
+
+    const clampedBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' });
+    expect(clampedBtn).toHaveAttribute('title', 'បើកកន្ត្រកម្ហូប (០ មុខ)');
+    expect(clampedBtn).not.toHaveClass(styles.basketButtonActive);
+    expect(clampedBtn.querySelector(`.${styles.basketBadge}`)).toBeNull();
+
+    rerender(
+      <Header shopInfo={TEST_SHOP_INFO} basketCount={5} onOpenBasket={onOpenBasket} />,
+    );
+    const legacyBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (៥ មុខ)' });
+    expect(legacyBtn).toHaveAttribute('title', 'បើកកន្ត្រកម្ហូប (៥ មុខ)');
+    expect(legacyBtn).toHaveClass(styles.basketButtonActive);
+    expect(legacyBtn.querySelector(`.${styles.basketBadge}`)).toHaveTextContent('៥');
   });
 
   it('syncs --appbar-sticky-offset with Math.ceil, disables sticky on short or oversized viewports, and cleans up on unmount', () => {

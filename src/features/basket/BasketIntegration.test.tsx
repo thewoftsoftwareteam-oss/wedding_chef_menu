@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
+import headerStyles from '../../components/Header/Header.module.css';
 import { STORAGE_KEY } from './basketStorage';
 
 describe('Basket integration', () => {
@@ -29,6 +30,11 @@ describe('Basket integration', () => {
       screen.getByRole('button', { name: 'ដក ប្រហិតស្រួយ ចេញពីកន្ត្រក' }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' }).querySelector(
+        `.${headerStyles.basketBadge}`,
+      ),
+    ).toHaveTextContent('១');
     expect(screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ មុខ)' })).toBeInTheDocument();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
 
@@ -182,8 +188,10 @@ describe('Basket integration', () => {
       screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្ត្រក' }),
     );
     expect(
-      screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (២ ឈុត • ១ មុខ)' }),
-    ).toBeInTheDocument();
+      screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (២ ឈុត • ១ មុខ)' }).querySelector(
+        `.${headerStyles.basketBadge}`,
+      ),
+    ).toHaveTextContent('៣');
 
     // Simulate reload with invalid/unpublished package & dish IDs in localStorage
     unmount();
@@ -196,9 +204,11 @@ describe('Basket integration', () => {
     );
 
     render(<App />);
-    expect(
-      screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ ឈុត • ១ មុខ)' }),
-    ).toBeInTheDocument();
+    const reloadedHeaderBtn = screen.getByRole('button', {
+      name: 'បើកកន្ត្រកម្ហូប (១ ឈុត • ១ មុខ)',
+    });
+    expect(reloadedHeaderBtn).toBeInTheDocument();
+    expect(reloadedHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toHaveTextContent('២');
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
       '{"dishIds":["dish-01"],"packageIds":["pkg-traditional"]}',
     );
@@ -236,10 +246,61 @@ describe('Basket integration', () => {
     expect(remainingRemoveBtn).toHaveFocus();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
 
-    // Removing final dish moves focus to ត្រឡប់ទៅមីនុយ
+    // Removing final dish moves focus to ត្រឡប់ទៅមីនុយ and omits Header corner badge
     await user.click(remainingRemoveBtn);
     expect(within(basketDialog).getByRole('button', { name: 'ត្រឡប់ទៅមីនុយ' })).toHaveFocus();
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":[]}');
+
+    await user.click(within(basketDialog).getByRole('button', { name: 'ត្រឡប់ទៅមីនុយ' }));
+    const clearedHeaderBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' });
+    expect(clearedHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^មើលកន្ត្រកម្ហូប/ })).not.toBeInTheDocument();
+  });
+
+  it('synchronizes Header corner Khmer badge from 0 to 1 to 3 across reload and back to 0 while keeping BasketFloatingButton', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<App />);
+
+    const initialHeaderBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' });
+    expect(initialHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^មើលកន្ត្រកម្ហូប/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'រើស ប្រហិតស្រួយ ដាក់ក្នុងកន្ត្រក' }));
+    const oneItemHeaderBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' });
+    expect(oneItemHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toHaveTextContent('១');
+    expect(screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ មុខ)' })).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'រើស កញ្ចប់មង្គលការប្រពៃណី ដាក់ក្នុងកន្ត្រក' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'រើស ភ្លាបង្គា ដាក់ក្នុងកន្ត្រក' }));
+    const threeItemsHeaderBtn = screen.getByRole('button', {
+      name: 'បើកកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)',
+    });
+    expect(threeItemsHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toHaveTextContent('៣');
+    expect(
+      screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)' }),
+    ).toBeInTheDocument();
+
+    unmount();
+    render(<App />);
+    const reloadedBtn = screen.getByRole('button', {
+      name: 'បើកកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)',
+    });
+    expect(reloadedBtn.querySelector(`.${headerStyles.basketBadge}`)).toHaveTextContent('៣');
+    expect(
+      screen.getByRole('button', { name: 'មើលកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'ដក ប្រហិតស្រួយ ចេញពីកន្ត្រក' }));
+    await user.click(
+      screen.getByRole('button', { name: 'ដក កញ្ចប់មង្គលការប្រពៃណី ចេញពីកន្ត្រក' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'ដក ភ្លាបង្គា ចេញពីកន្ត្រក' }));
+
+    const zeroHeaderBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (០ មុខ)' });
+    expect(zeroHeaderBtn.querySelector(`.${headerStyles.basketBadge}`)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^មើលកន្ត្រកម្ហូប/ })).not.toBeInTheDocument();
   });
 
   it('toggles ScrollToTopButton visibility on scroll, updates basket clearance attribute, and scrolls to top on click', async () => {

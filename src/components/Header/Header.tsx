@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { formatSelectionCountLabel } from '../../features/basket/basketLogic';
 import type { ShopInfo } from '../../types/menu';
+import { toKhmerDigits } from '../../utils/khmer';
 import styles from './Header.module.css';
 
 type HeaderProps = {
@@ -25,9 +26,10 @@ export function Header({
   const [isStickyEnabled, setIsStickyEnabled] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
 
-  const resolvedDishCount = dishCount ?? basketCount;
-  const resolvedPackageCount = packageCount ?? 0;
-  const hasSelections = resolvedDishCount + resolvedPackageCount > 0;
+  const resolvedDishCount = Math.max(0, dishCount ?? basketCount);
+  const resolvedPackageCount = Math.max(0, packageCount ?? 0);
+  const totalCount = resolvedDishCount + resolvedPackageCount;
+  const hasSelections = totalCount > 0;
   const countLabel = formatSelectionCountLabel(resolvedDishCount, resolvedPackageCount);
 
   useEffect(() => {
@@ -100,9 +102,28 @@ export function Header({
             }`}
             onClick={(event) => onOpenBasket(event.currentTarget)}
             aria-label={`បើកកន្ត្រកម្ហូប (${countLabel})`}
+            title={`បើកកន្ត្រកម្ហូប (${countLabel})`}
           >
-            <span>កន្ត្រកម្ហូប</span>
-            <span className={styles.basketBadge}>{countLabel}</span>
+            <svg
+              className={styles.cartIcon}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.85"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <circle cx="8" cy="21" r="1" />
+              <circle cx="19" cy="21" r="1" />
+              <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+            </svg>
+            {hasSelections ? (
+              <span className={styles.basketBadge} aria-hidden="true">
+                {toKhmerDigits(totalCount)}
+              </span>
+            ) : null}
           </button>
         ) : null}
       </div>
