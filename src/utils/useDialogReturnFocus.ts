@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
+function focusWithoutScroll(element: HTMLElement | null | undefined) {
+  if (!element) {
+    return;
+  }
+  // Prevent sticky header triggers from scrolling the background page behind scroll-padding-top.
+  element.focus({ preventScroll: true });
+}
+
 export function useDialogReturnFocus<T>(fallbackFocusRef?: RefObject<HTMLElement>) {
   const [selectedItem, setSelectedItem] = useState<T | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -13,9 +21,9 @@ export function useDialogReturnFocus<T>(fallbackFocusRef?: RefObject<HTMLElement
     if (wasOpenRef.current) {
       wasOpenRef.current = false;
       if (triggerRef.current && triggerRef.current.isConnected) {
-        triggerRef.current.focus();
+        focusWithoutScroll(triggerRef.current);
       } else {
-        fallbackFocusRef?.current?.focus();
+        focusWithoutScroll(fallbackFocusRef?.current);
       }
     }
   }, [selectedItem, fallbackFocusRef]);

@@ -351,4 +351,61 @@ describe('Basket integration', () => {
       document.documentElement.style.removeProperty('--appbar-sticky-offset');
     }
   });
+
+  it('locks html/body scroll while BasketDialog is open, stays stable while typing in HandoffSection, and restores styles on Escape and close button', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ dishIds: ['dish-01'] }));
+
+    render(<App />);
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.documentElement.style.overscrollBehavior).toBe('');
+    expect(document.body.style.overflow).toBe('');
+    expect(document.body.style.overscrollBehavior).toBe('');
+
+    const headerBtn = screen.getByRole('button', { name: 'បើកកន្ត្រកម្ហូប (១ មុខ)' });
+    await user.click(headerBtn);
+
+    const dialog = screen.getByRole('dialog');
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    expect(document.documentElement.style.overscrollBehavior).toBe('none');
+    expect(document.body.style.overflow).toBe('clip');
+    expect(document.body.style.overscrollBehavior).toBe('none');
+
+    const guestNameInput = within(dialog).getByLabelText(/ឈ្មោះភ្ញៀវ/);
+    const contactInput = within(dialog).getByLabelText(/លេខទំនាក់ទំនង/);
+    const noteInput = within(dialog).getByLabelText(/កំណត់សម្គាល់/);
+
+    await user.type(guestNameInput, 'សុខ ចាន់ដា');
+    expect(guestNameInput).toHaveFocus();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    expect(document.body.style.overflow).toBe('clip');
+
+    await user.type(contactInput, '092 98 23 00');
+    expect(contactInput).toHaveFocus();
+    await user.type(noteInput, 'សូមរៀបចំតុ ២០');
+    expect(noteInput).toHaveFocus();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    expect(document.body.style.overflow).toBe('clip');
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.documentElement.style.overscrollBehavior).toBe('');
+    expect(document.body.style.overflow).toBe('');
+    expect(document.body.style.overscrollBehavior).toBe('');
+    expect(headerBtn).toHaveFocus();
+
+    await user.click(headerBtn);
+    const reopenedDialog = screen.getByRole('dialog');
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    expect(document.body.style.overflow).toBe('clip');
+
+    await user.click(within(reopenedDialog).getByRole('button', { name: 'បិទផ្ទាំងព័ត៌មាន' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.documentElement.style.overscrollBehavior).toBe('');
+    expect(document.body.style.overflow).toBe('');
+    expect(document.body.style.overscrollBehavior).toBe('');
+    expect(headerBtn).toHaveFocus();
+  });
 });
