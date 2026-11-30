@@ -13,6 +13,10 @@ import {
   groupDishesByCategory,
   normalizeSearchQuery,
 } from './filterDishes';
+import {
+  resolveScrollSpyCategoryId,
+  type CategorySectionRect,
+} from './categoryScrollSpy';
 import styles from './MenuSection.module.css';
 
 type MenuSectionProps = {
@@ -49,15 +53,26 @@ export function MenuSection({
 }: MenuSectionProps) {
   const headingIdPrefix = useId();
   const [activeCategoryId, setActiveCategoryId] = useState<string>(ALL_CATEGORY_ID);
+  const [scrollSpyCategoryId, setScrollSpyCategoryId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewTransitionId, setViewTransitionId] = useState(0);
   const [selectionAnnouncement, setSelectionAnnouncement] = useState('');
   const [isStickyEnabled, setIsStickyEnabled] = useState(true);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const stickyControlsRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const allCategoryButtonRef = useRef<HTMLButtonElement>(null);
+  const sectionRefs = useRef(new Map<string, HTMLElement>());
   const pendingCategoryScrollRef = useRef(false);
+
+  const setSectionRef = useCallback((categoryId: string, node: HTMLElement | null) => {
+    if (node) {
+      sectionRefs.current.set(categoryId, node);
+    } else {
+      sectionRefs.current.delete(categoryId);
+    }
+  }, []);
   const {
     selectedItem: selectedDish,
     open: handleOpenDetail,
@@ -144,6 +159,91 @@ export function MenuSection({
     [visibleDishes, sortedCategories],
   );
 
+  const effectiveScrollSpyCategoryId =
+    activeCategoryId === ALL_CATEGORY_ID && groupedDishes.length > 0
+      ? scrollSpyCategoryId
+      : null;
+
+  useEffect(() => {
+    if (activeCategoryId !== ALL_CATEGORY_ID || groupedDishes.length === 0) {
+      setScrollSpyCategoryId((prev) => (prev === null ? prev : null));
+      return;
+    }
+
+    const evaluateScrollSpy = () => {
+      if (typeof window === 'undefined') {
+        return;
+      }
+
+      const sections: CategorySectionRect[] = [];
+      for (const group of groupedDishes) {
+        const sectionEl = sectionRefs.current.get(group.category.id);
+        if (!sectionEl) {
+          continue;
+        }
+        const rect = sectionEl.getBoundingClientRect();
+        sections.push({
+          categoryId: group.category.id,
+          top: rect.top,
+          bottom: rect.bottom,
+          height: rect.height,
+        });
+      }
+
+      const stickyEl = stickyControlsRef.current;
+      const stickyHeight = stickyEl ? stickyEl.getBoundingClientRect().height : 0;
+      const appbarOffset = readAppbarStickyOffset();
+      let stickyBottom = appbarOffset;
+      let activationY = appbarOffset + 48;
+
+      if (isStickyEnabled && stickyEl && stickyHeight > 0) {
+        const computedTop = Number.parseFloat(window.getComputedStyle(stickyEl).top);
+        const pinnedTop =
+          Number.isFinite(computedTop) && computedTop >= 0 ? computedTop : appbarOffset;
+        stickyBottom = pinnedTop + stickyHeight;
+        activationY = stickyBottom + 32;
+      }
+
+      const nextCategoryId = resolveScrollSpyCategoryId({
+        sections,
+        activationY,
+        stickyBottom,
+        scrollY: window.scrollY,
+        viewportHeight: window.innerHeight,
+        scrollHeight: Math.max(
+          document.documentElement?.scrollHeight ?? 0,
+          document.body?.scrollHeight ?? 0,
+        ),
+      });
+
+      setScrollSpyCategoryId((prev) => (prev === nextCategoryId ? prev : nextCategoryId));
+    };
+
+    evaluateScrollSpy();
+
+    let rafId: number | null = null;
+    const scheduleEvaluate = () => {
+      if (rafId !== null) {
+        return;
+      }
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        evaluateScrollSpy();
+      });
+    };
+
+    window.addEventListener('scroll', scheduleEvaluate, { passive: true });
+    window.addEventListener('resize', scheduleEvaluate, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', scheduleEvaluate);
+      window.removeEventListener('resize', scheduleEvaluate);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [activeCategoryId, groupedDishes, isStickyEnabled]);
+
   const eagerDishIds = useMemo(() => {
     const ids = new Set<string>();
     for (const group of groupedDishes) {
@@ -198,6 +298,31 @@ export function MenuSection({
 
   const handleSelectCategory = useCallback(
     (nextCategoryId: string) => {
+      if (
+        nextCategoryId === ALL_CATEGORY_ID &&
+        activeCategoryId === ALL_CATEGORY_ID &&
+        effectiveScrollSpyCategoryId !== null
+      ) {
+        if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+          const headingEl = headingRef.current;
+          if (headingEl) {
+            const headingRect = headingEl.getBoundingClientRect();
+            const targetTop = Math.max(
+              0,
+              Math.round(window.scrollY + headingRect.top - (readAppbarStickyOffset() + 12)),
+            );
+            const reducedMotion = Boolean(
+              window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+            );
+            window.scrollTo({
+              top: targetTop,
+              behavior: reducedMotion ? 'auto' : 'smooth',
+            });
+          }
+        }
+        return;
+      }
+
       if (nextCategoryId === activeCategoryId) {
         return;
       }
@@ -205,7 +330,7 @@ export function MenuSection({
       setActiveCategoryId(nextCategoryId);
       setViewTransitionId((id) => id + 1);
     },
-    [activeCategoryId],
+    [activeCategoryId, effectiveScrollSpyCategoryId],
   );
 
   const handleResetAllCategories = useCallback(() => {
@@ -268,7 +393,7 @@ export function MenuSection({
   return (
     <section className={styles.section} aria-labelledby="menu-section-heading">
       <div className={styles.headerRow}>
-        <h2 id="menu-section-heading" className={styles.heading}>
+        <h2 id="menu-section-heading" ref={headingRef} className={styles.heading}>
           មុខម្ហូបតាមប្រភេទ
         </h2>
         <p className={styles.count} aria-live="polite">
@@ -294,6 +419,7 @@ export function MenuSection({
         <CategoryFilter
           categories={sortedCategories}
           activeCategoryId={activeCategoryId}
+          scrollSpyCategoryId={effectiveScrollSpyCategoryId}
           onSelectCategory={handleSelectCategory}
           allCategoryId={ALL_CATEGORY_ID}
           allButtonRef={allCategoryButtonRef}
@@ -341,6 +467,7 @@ export function MenuSection({
               return (
                 <section
                   key={group.category.id}
+                  ref={(node) => setSectionRef(group.category.id, node)}
                   className={styles.categorySection}
                   aria-labelledby={headingId}
                 >

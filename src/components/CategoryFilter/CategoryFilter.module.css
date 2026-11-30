@@ -49,16 +49,33 @@
   transform: scale(0.97);
 }
 
-.chip[aria-pressed='true'] {
+.chip[aria-pressed='true'],
+.chip[data-scroll-active='true'] {
   background-color: var(--color-accent);
   border-color: var(--color-accent);
   color: var(--color-text-on-accent);
   font-weight: 600;
 }
 
-.chip[aria-pressed='true']:hover {
+.chip[aria-pressed='true']:hover,
+.chip[data-scroll-active='true']:hover {
   background-color: var(--color-accent-hover);
   border-color: var(--color-accent-hover);
+}
+
+.chip[aria-pressed='true'][data-filter-subdued='true'],
+.chip[data-filter-subdued='true'] {
+  background-color: var(--color-accent-tint);
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.chip[aria-pressed='true'][data-filter-subdued='true']:hover,
+.chip[data-filter-subdued='true']:hover {
+  background-color: var(--color-bg-subtle-hover);
+  border-color: var(--color-accent-hover);
+  color: var(--color-accent-hover);
 }
 
 /* Keep single-row scroll on tablets/small laptops so 200% zoom does not bloat sticky height. */

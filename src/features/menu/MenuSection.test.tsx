@@ -940,4 +940,375 @@ describe('MenuSection', () => {
 
     expect(container.textContent).not.toMatch(/\$|៛|USD|KHR/);
   });
+
+  it('registers passive scroll/resize listeners only in All with results, throttles via rAF, and cleans up pending rAF', async () => {
+    const user = userEvent.setup();
+    const addSpy = vi.spyOn(window, 'addEventListener');
+    const removeSpy = vi.spyOn(window, 'removeEventListener');
+
+    let nextRafId = 100;
+    const rafCallbacks = new Map<number, FrameRequestCallback>();
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((callback: FrameRequestCallback) => {
+        nextRafId += 1;
+        rafCallbacks.set(nextRafId, callback);
+        return nextRafId;
+      });
+    const cancelRafSpy = vi
+      .spyOn(window, 'cancelAnimationFrame')
+      .mockImplementation((id: number) => {
+        rafCallbacks.delete(id);
+      });
+
+    try {
+      const { unmount } = render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
+
+      const scrollAddCalls = addSpy.mock.calls.filter(([type]) => type === 'scroll');
+      const resizeAddCalls = addSpy.mock.calls.filter(([type]) => type === 'resize');
+      expect(scrollAddCalls).toHaveLength(1);
+      expect(scrollAddCalls[0][2]).toEqual({ passive: true });
+      // Two resize listeners exist: sticky observer + scroll-spy; the scroll-spy one uses { passive: true }
+      expect(resizeAddCalls.some(([, , opts]) => (opts as AddEventListenerOptions)?.passive === true)).toBe(
+        true,
+      );
+
+      // Multiple scroll events within a single frame queue only one rAF callback
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+        window.dispatchEvent(new Event('scroll'));
+        window.dispatchEvent(new Event('scroll'));
+      });
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+      const pendingRafId = rafSpy.mock.results[0].value as number;
+
+      // Switching to a single category removes scroll listener and cancels pending rAF
+      await user.click(screen.getByRole('button', { name: 'សម្ល និងស៊ុប' }));
+      expect(cancelRafSpy).toHaveBeenCalledWith(pendingRafId);
+      expect(removeSpy.mock.calls.some(([type]) => type === 'scroll')).toBe(true);
+
+      addSpy.mockClear();
+      removeSpy.mockClear();
+
+      // Returning to All re-registers listeners, and empty search removes them again
+      await user.click(screen.getByRole('button', { name: 'ទាំងអស់' }));
+      expect(addSpy.mock.calls.filter(([type]) => type === 'scroll')).toHaveLength(1);
+
+      await user.type(screen.getByRole('searchbox', { name: 'ស្វែងរកតាមឈ្មោះម្ហូប' }), 'គ្មាន');
+      expect(removeSpy.mock.calls.some(([type]) => type === 'scroll')).toBe(true);
+
+      await user.click(
+        within(screen.getByRole('status')).getByRole('button', { name: 'សម្អាតការស្វែងរក' }),
+      );
+      unmount();
+      expect(removeSpy.mock.calls.filter(([type]) => type === 'scroll').length).toBeGreaterThanOrEqual(2);
+    } finally {
+      addSpy.mockRestore();
+      removeSpy.mockRestore();
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+    }
+  });
+
+  it('tracks scroll-spy down/up, activates bottom trailing category, resets on filter/empty search, and scrolls cleanly on All re-click without remounting cards', async () => {
+    const user = userEvent.setup();
+    const scrollCategories: Category[] = [
+      { id: 'appetizers', name: 'ម្ហូបបំពង', order: 1 },
+      { id: 'soups', name: 'សម្ល និងស៊ុប', order: 2 },
+      { id: 'desserts', name: 'បង្អែម', order: 3 },
+    ];
+    const scrollDishes: Dish[] = [
+      ...TEST_DISHES,
+      {
+        id: 'dish-6',
+        name: 'បង្អែមលតស្វិត',
+        categoryId: 'desserts',
+        image: '/images/dishes/desserts-480.webp',
+        imageAlt: 'បង្អែមលតស្វិត',
+        order: 7,
+        isPublished: true,
+      },
+    ];
+
+    const originalInnerHeight = window.innerHeight;
+    const originalScrollYDescriptor = Object.getOwnPropertyDescriptor(window, 'scrollY');
+    const originalScrollHeightDescriptor = Object.getOwnPropertyDescriptor(
+      document.documentElement,
+      'scrollHeight',
+    );
+    const originalMatchMedia = window.matchMedia;
+    const scrollToSpy = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    let mockScrollY = 0;
+    const mockScrollHeight = 2400;
+    const stickyHeight = 100;
+    let headingTop = 420;
+    let resultsTop = 560;
+    let sectionTops: Record<string, { top: number; height: number }> = {
+      ម្ហូបបំពង: { top: 560, height: 600 },
+      'សម្ល និងស៊ុប': { top: 1184, height: 600 },
+      បង្អែម: { top: 1808, height: 180 },
+    };
+
+    const rafCallbacks: FrameRequestCallback[] = [];
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        rafCallbacks.push(cb);
+        return rafCallbacks.length;
+      });
+    const cancelRafSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+
+    const rectSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.hasAttribute('data-sticky')) {
+          return {
+            width: 375,
+            height: stickyHeight,
+            top: 72,
+            left: 0,
+            bottom: 72 + stickyHeight,
+            right: 375,
+            x: 0,
+            y: 72,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        if (this.hasAttribute('data-transition')) {
+          return {
+            width: 375,
+            height: 1200,
+            top: resultsTop,
+            left: 0,
+            bottom: resultsTop + 1200,
+            right: 375,
+            x: 0,
+            y: resultsTop,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        if (this.id === 'menu-section-heading') {
+          return {
+            width: 375,
+            height: 32,
+            top: headingTop,
+            left: 0,
+            bottom: headingTop + 32,
+            right: 375,
+            x: 0,
+            y: headingTop,
+            toJSON: () => ({}),
+          } as DOMRect;
+        }
+        if (this.tagName === 'SECTION') {
+          const labelId = this.getAttribute('aria-labelledby');
+          const title = labelId ? document.getElementById(labelId)?.textContent ?? '' : '';
+          const entry = sectionTops[title];
+          if (entry) {
+            return {
+              width: 375,
+              height: entry.height,
+              top: entry.top,
+              left: 0,
+              bottom: entry.top + entry.height,
+              right: 375,
+              x: 0,
+              y: entry.top,
+              toJSON: () => ({}),
+            } as DOMRect;
+          }
+        }
+        return {
+          width: 0,
+          height: 0,
+          top: 0,
+          left: 0,
+          bottom: 0,
+          right: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        } as DOMRect;
+      });
+
+    const flushScroll = () => {
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+        while (rafCallbacks.length > 0) {
+          const cb = rafCallbacks.shift()!;
+          cb(performance.now());
+        }
+      });
+    };
+
+    try {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+      Object.defineProperty(window, 'scrollY', {
+        configurable: true,
+        get: () => mockScrollY,
+      });
+      Object.defineProperty(document.documentElement, 'scrollHeight', {
+        configurable: true,
+        get: () => mockScrollHeight,
+      });
+      document.documentElement.style.setProperty('--appbar-sticky-offset', '72px');
+      window.matchMedia = vi.fn().mockReturnValue({ matches: false } as MediaQueryList);
+
+      const { container } = render(
+        <MenuSection categories={scrollCategories} dishes={scrollDishes} />,
+      );
+
+      const allChip = screen.getByRole('button', { name: 'ទាំងអស់' });
+      const appetizersChip = screen.getByRole('button', { name: 'ម្ហូបបំពង' });
+      const soupsChip = screen.getByRole('button', { name: 'សម្ល និងស៊ុប' });
+      const dessertsChip = screen.getByRole('button', { name: 'បង្អែម' });
+      const initialWrapper = container.querySelector('[data-transition]');
+      const initialFirstCard = screen.getByText('ប្រហិតស្រួយ').closest('article');
+      expect(initialFirstCard).not.toBeNull();
+
+      // At scrollY = 0 (Packages / heading visible above activationY = 72 + 100 + 32 = 204): null
+      expect(allChip).toHaveAttribute('aria-pressed', 'true');
+      expect(allChip).not.toHaveAttribute('data-filter-subdued');
+      expect(appetizersChip).not.toHaveAttribute('data-scroll-active');
+
+      // Step down into appetizers (top 190 <= 204)
+      mockScrollY = 400;
+      headingTop = -40;
+      sectionTops = {
+        ម្ហូបបំពង: { top: 190, height: 600 },
+        'សម្ល និងស៊ុប': { top: 814, height: 600 },
+        បង្អែម: { top: 1438, height: 180 },
+      };
+      flushScroll();
+
+      expect(allChip).toHaveAttribute('aria-pressed', 'true');
+      expect(allChip).toHaveAttribute('data-filter-subdued', 'true');
+      expect(appetizersChip).toHaveAttribute('data-scroll-active', 'true');
+      expect(appetizersChip).toHaveAttribute('aria-current', 'location');
+      expect(container.querySelector('[data-transition]')).toBe(initialWrapper);
+      expect(screen.getByText('ប្រហិតស្រួយ').closest('article')).toBe(initialFirstCard);
+
+      // Step down into soups
+      mockScrollY = 1000;
+      headingTop = -640;
+      sectionTops = {
+        ម្ហូបបំពង: { top: -410, height: 600 },
+        'សម្ល និងស៊ុប': { top: 195, height: 600 },
+        បង្អែម: { top: 819, height: 180 },
+      };
+      flushScroll();
+
+      expect(appetizersChip).not.toHaveAttribute('data-scroll-active');
+      expect(soupsChip).toHaveAttribute('data-scroll-active', 'true');
+      expect(soupsChip).toHaveAttribute('aria-current', 'location');
+      expect(screen.getByText('ប្រហិតស្រួយ').closest('article')).toBe(initialFirstCard);
+
+      // Reach bottom of document: short trailing បង្អែម activates cleanly
+      mockScrollY = 1600;
+      headingTop = -1240;
+      sectionTops = {
+        ម្ហូបបំពង: { top: -1010, height: 600 },
+        'សម្ល និងស៊ុប': { top: -386, height: 400 },
+        បង្អែម: { top: 480, height: 180 },
+      };
+      flushScroll();
+
+      expect(soupsChip).not.toHaveAttribute('data-scroll-active');
+      expect(dessertsChip).toHaveAttribute('data-scroll-active', 'true');
+      expect(dessertsChip).toHaveAttribute('aria-current', 'location');
+
+      // Step back up to soups
+      mockScrollY = 1000;
+      headingTop = -640;
+      sectionTops = {
+        ម្ហូបបំពង: { top: -410, height: 600 },
+        'សម្ល និងស៊ុប': { top: 195, height: 600 },
+        បង្អែម: { top: 819, height: 180 },
+      };
+      flushScroll();
+      expect(soupsChip).toHaveAttribute('data-scroll-active', 'true');
+      expect(dessertsChip).not.toHaveAttribute('data-scroll-active');
+
+      // Clicking ទាំងអស់ while scrolled down scrolls back to #menu-section-heading without remounting DishCards
+      scrollToSpy.mockClear();
+      await user.click(allChip);
+      expect(scrollToSpy).toHaveBeenCalledWith({
+        top: Math.max(0, Math.round(1000 + -640 - (72 + 12))),
+        behavior: 'smooth',
+      });
+      expect(container.querySelector('[data-transition]')).toBe(initialWrapper);
+      expect(screen.getByText('ប្រហិតស្រួយ').closest('article')).toBe(initialFirstCard);
+
+      // Reduced motion uses behavior: 'auto'
+      scrollToSpy.mockClear();
+      window.matchMedia = vi.fn().mockReturnValue({ matches: true } as MediaQueryList);
+      await user.click(allChip);
+      expect(scrollToSpy).toHaveBeenCalledWith({
+        top: 276,
+        behavior: 'auto',
+      });
+
+      // Empty search resets scroll-spy attributes
+      const searchInput = screen.getByRole('searchbox', { name: 'ស្វែងរកតាមឈ្មោះម្ហូប' });
+      await user.type(searchInput, 'គ្មាន');
+      expect(allChip).not.toHaveAttribute('data-filter-subdued');
+      expect(soupsChip).not.toHaveAttribute('data-scroll-active');
+
+      await user.click(
+        within(screen.getByRole('status')).getByRole('button', { name: 'សម្អាតការស្វែងរក' }),
+      );
+      expect(soupsChip).toHaveAttribute('data-scroll-active', 'true');
+
+      // Static mode (!isStickyEnabled when viewportHeight <= 480) uses appbarOffset + 48
+      act(() => {
+        Object.defineProperty(window, 'innerHeight', { configurable: true, value: 400 });
+        sectionTops = {
+          ម្ហូបបំពង: { top: -300, height: 410 },
+          'សម្ល និងស៊ុប': { top: 135, height: 600 },
+          បង្អែម: { top: 759, height: 180 },
+        };
+        window.dispatchEvent(new Event('resize'));
+      });
+      // activationY = 72 + 48 = 120; soups top (135) > 120 so appetizers activates instead of soups
+      expect(appetizersChip).toHaveAttribute('data-scroll-active', 'true');
+      expect(soupsChip).not.toHaveAttribute('data-scroll-active');
+
+      // Single-category filter resets scroll-spy and preserves T026 restoration when returning to All
+      act(() => {
+        Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+        window.dispatchEvent(new Event('resize'));
+      });
+      scrollToSpy.mockClear();
+      await user.click(appetizersChip);
+      expect(allChip).not.toHaveAttribute('data-filter-subdued');
+      expect(appetizersChip).toHaveAttribute('aria-pressed', 'true');
+      expect(appetizersChip).not.toHaveAttribute('data-scroll-active');
+
+      // T026 restoration when switching from single category back to All when scrolled deep
+      resultsTop = -250;
+      scrollToSpy.mockClear();
+      await user.click(allChip);
+      expect(scrollToSpy).toHaveBeenCalledWith({
+        top: Math.max(0, Math.round(mockScrollY + -250 - (72 + stickyHeight) - 12)),
+        behavior: 'auto',
+      });
+    } finally {
+      rectSpy.mockRestore();
+      scrollToSpy.mockRestore();
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+      window.matchMedia = originalMatchMedia;
+      document.documentElement.style.removeProperty('--appbar-sticky-offset');
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+      if (originalScrollYDescriptor) {
+        Object.defineProperty(window, 'scrollY', originalScrollYDescriptor);
+      } else {
+        Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+      }
+      if (originalScrollHeightDescriptor) {
+        Object.defineProperty(document.documentElement, 'scrollHeight', originalScrollHeightDescriptor);
+      }
+    }
+  });
 });
