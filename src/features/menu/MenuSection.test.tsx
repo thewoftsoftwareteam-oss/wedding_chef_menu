@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { CATEGORIES } from '../../data/categories';
 import { DISHES } from '../../data/dishes';
 import type { Category, Dish } from '../../types/menu';
+import { toKhmerDigits } from '../../utils/khmer';
 import { getPublishedCategories, getPublishedDishes } from './filterDishes';
 import { MenuSection } from './MenuSection';
 
@@ -767,5 +768,176 @@ describe('MenuSection', () => {
         Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
       }
     }
+  });
+
+  it('groups dishes under labeled category sections with h3 headings and Khmer counts in All and single-category views while omitting empty categories', async () => {
+    const user = userEvent.setup();
+    render(<MenuSection categories={TEST_CATEGORIES} dishes={TEST_DISHES} />);
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'មុខម្ហូបតាមប្រភេទ' }),
+    ).toBeInTheDocument();
+
+    const appetizersRegion = screen.getByRole('region', { name: 'ម្ហូបបំពង' });
+    expect(
+      within(appetizersRegion).getByRole('heading', { level: 3, name: 'ម្ហូបបំពង' }),
+    ).toBeInTheDocument();
+    expect(within(appetizersRegion).getByText(`${toKhmerDigits(3)} មុខ`)).toBeInTheDocument();
+    expect(within(appetizersRegion).getByText('ប្រហិតស្រួយ')).toBeInTheDocument();
+    expect(within(appetizersRegion).getByText('គាវបំពង')).toBeInTheDocument();
+    expect(within(appetizersRegion).getByText('ឆាមឹកម្រេច')).toBeInTheDocument();
+    expect(within(appetizersRegion).queryByText('ស៊ុបក្ដាម')).not.toBeInTheDocument();
+    expect(within(appetizersRegion).queryByRole('heading', { level: 4 })).not.toBeInTheDocument();
+
+    const soupsRegion = screen.getByRole('region', { name: 'សម្ល និងស៊ុប' });
+    expect(
+      within(soupsRegion).getByRole('heading', { level: 3, name: 'សម្ល និងស៊ុប' }),
+    ).toBeInTheDocument();
+    expect(within(soupsRegion).getByText(`${toKhmerDigits(2)} មុខ`)).toBeInTheDocument();
+    expect(within(soupsRegion).getByText('ស៊ុបក្ដាម')).toBeInTheDocument();
+    expect(within(soupsRegion).getByText('តុងយ៉ាំបង្គា')).toBeInTheDocument();
+
+    // Empty category is omitted from grouped sections under «ទាំងអស់».
+    expect(screen.queryByRole('region', { name: 'ប្រភេទទទេ' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { level: 3, name: 'ប្រភេទទទេ' }),
+    ).not.toBeInTheDocument();
+
+    // Single non-empty category keeps its section header cleanly.
+    await user.click(screen.getByRole('button', { name: 'សម្ល និងស៊ុប' }));
+    expect(screen.queryByRole('region', { name: 'ម្ហូបបំពង' })).not.toBeInTheDocument();
+    const filteredSoupsRegion = screen.getByRole('region', { name: 'សម្ល និងស៊ុប' });
+    expect(
+      within(filteredSoupsRegion).getByRole('heading', { level: 3, name: 'សម្ល និងស៊ុប' }),
+    ).toBeInTheDocument();
+    expect(within(filteredSoupsRegion).getByText(`${toKhmerDigits(2)} មុខ`)).toBeInTheDocument();
+
+    // Empty category shows empty state without category section headers.
+    await user.click(screen.getByRole('button', { name: 'ប្រភេទទទេ' }));
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument();
+    expect(screen.getByText('មិនមានម្ហូបក្នុងប្រភេទនេះ')).toBeInTheDocument();
+  });
+
+  it('applies cumulative EAGER_CARD_COUNT = 4 across grouped category sections and preserves surviving section/card DOM nodes while typing search', async () => {
+    const user = userEvent.setup();
+    const multiGroupCategories: Category[] = [
+      { id: 'cat-1', name: 'ប្រភេទទី១', order: 1 },
+      { id: 'cat-2', name: 'ប្រភេទទី២', order: 2 },
+    ];
+    const multiGroupDishes: Dish[] = [
+      {
+        id: 'd1',
+        name: 'ម្ហូប ១',
+        categoryId: 'cat-1',
+        image: '/images/fallback.webp',
+        imageAlt: 'ម្ហូប ១',
+        order: 1,
+        isPublished: true,
+      },
+      {
+        id: 'd2',
+        name: 'ម្ហូប ២',
+        categoryId: 'cat-1',
+        image: '/images/fallback.webp',
+        imageAlt: 'ម្ហូប ២',
+        order: 3,
+        isPublished: true,
+      },
+      {
+        id: 'd3',
+        name: 'តុងយ៉ាំ ១',
+        categoryId: 'cat-2',
+        image: '/images/fallback.webp',
+        imageAlt: 'តុងយ៉ាំ ១',
+        order: 2,
+        isPublished: true,
+      },
+      {
+        id: 'd4',
+        name: 'តុងយ៉ាំ ២',
+        categoryId: 'cat-2',
+        image: '/images/fallback.webp',
+        imageAlt: 'តុងយ៉ាំ ២',
+        order: 4,
+        isPublished: true,
+      },
+      {
+        id: 'd5',
+        name: 'តុងយ៉ាំ ៣',
+        categoryId: 'cat-2',
+        image: '/images/fallback.webp',
+        imageAlt: 'តុងយ៉ាំ ៣',
+        order: 5,
+        isPublished: true,
+      },
+      {
+        id: 'd6',
+        name: 'តុងយ៉ាំ ៤',
+        categoryId: 'cat-2',
+        image: '/images/fallback.webp',
+        imageAlt: 'តុងយ៉ាំ ៤',
+        order: 6,
+        isPublished: true,
+      },
+    ];
+
+    const { container } = render(
+      <MenuSection categories={multiGroupCategories} dishes={multiGroupDishes} />,
+    );
+
+    const images = screen.getAllByRole('img');
+    expect(images.map((img) => img.getAttribute('alt'))).toEqual([
+      'ម្ហូប ១',
+      'ម្ហូប ២',
+      'តុងយ៉ាំ ១',
+      'តុងយ៉ាំ ២',
+      'តុងយ៉ាំ ៣',
+      'តុងយ៉ាំ ៤',
+    ]);
+    expect(images[0]).toHaveAttribute('loading', 'eager');
+    expect(images[1]).toHaveAttribute('loading', 'eager');
+    expect(images[2]).toHaveAttribute('loading', 'eager');
+    expect(images[3]).toHaveAttribute('loading', 'eager');
+    expect(images[4]).toHaveAttribute('loading', 'lazy');
+    expect(images[5]).toHaveAttribute('loading', 'lazy');
+
+    const initialCat2Section = screen.getByRole('region', { name: 'ប្រភេទទី២' });
+    const initialDish3Card = screen.getByText('តុងយ៉ាំ ១').closest('article');
+    const searchInput = screen.getByRole('searchbox', { name: 'ស្វែងរកតាមឈ្មោះម្ហូប' });
+
+    // Typing non-empty query narrows to cat-2 only, removes cat-1, and keeps cat-2 + DishCard DOM intact without enter transition.
+    await user.type(searchInput, 'តុង');
+    expect(container.querySelector('[data-transition]')).toHaveAttribute('data-transition', 'idle');
+    expect(screen.queryByRole('region', { name: 'ប្រភេទទី១' })).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'ប្រភេទទី២' })).toBe(initialCat2Section);
+    expect(screen.getByText('តុងយ៉ាំ ១').closest('article')).toBe(initialDish3Card);
+    expect(within(initialCat2Section).getByText(`${toKhmerDigits(4)} មុខ`)).toBeInTheDocument();
+  });
+
+  it('renders all 8 seeded categories with section headers, Khmer counts, and zero prices', () => {
+    const sortedCategories = getPublishedCategories(CATEGORIES);
+    const publishedDishes = getPublishedDishes(DISHES);
+
+    const { container } = render(
+      <MenuSection categories={CATEGORIES} dishes={DISHES} />,
+    );
+
+    const categoryHeadings = screen.getAllByRole('heading', { level: 3 });
+    expect(categoryHeadings.map((h) => h.textContent)).toEqual(
+      sortedCategories.map((c) => c.name),
+    );
+
+    for (const category of sortedCategories) {
+      const expectedCount = publishedDishes.filter((d) => d.categoryId === category.id).length;
+      const region = screen.getByRole('region', { name: category.name });
+      expect(
+        within(region).getByText(`${toKhmerDigits(expectedCount)} មុខ`),
+      ).toBeInTheDocument();
+      const iconSvg = region.querySelector('svg[data-category-icon]');
+      expect(iconSvg).toHaveAttribute('data-category-icon', category.id);
+      expect(iconSvg).toHaveAttribute('aria-hidden', 'true');
+    }
+
+    expect(container.textContent).not.toMatch(/\$|៛|USD|KHR/);
   });
 });

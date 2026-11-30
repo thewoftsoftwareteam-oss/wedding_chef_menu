@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CategoryFilter } from '../../components/CategoryFilter/CategoryFilter';
+import { CategorySectionHeader } from '../../components/CategorySectionHeader/CategorySectionHeader';
 import { DishCard } from '../../components/DishCard/DishCard';
 import { DishDialog } from '../../components/DishDialog/DishDialog';
 import { SearchInput } from '../../components/SearchInput/SearchInput';
@@ -9,6 +10,7 @@ import {
   ALL_CATEGORY_ID,
   filterDishes,
   getPublishedCategories,
+  groupDishesByCategory,
   normalizeSearchQuery,
 } from './filterDishes';
 import styles from './MenuSection.module.css';
@@ -45,6 +47,7 @@ export function MenuSection({
   selectedDishIds,
   onToggleDish,
 }: MenuSectionProps) {
+  const headingIdPrefix = useId();
   const [activeCategoryId, setActiveCategoryId] = useState<string>(ALL_CATEGORY_ID);
   const [searchQuery, setSearchQuery] = useState('');
   const [viewTransitionId, setViewTransitionId] = useState(0);
@@ -136,6 +139,24 @@ export function MenuSection({
     [dishes, activeCategoryId, searchQuery],
   );
 
+  const groupedDishes = useMemo(
+    () => groupDishesByCategory(visibleDishes, sortedCategories),
+    [visibleDishes, sortedCategories],
+  );
+
+  const eagerDishIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const group of groupedDishes) {
+      for (const dish of group.dishes) {
+        if (ids.size >= EAGER_CARD_COUNT) {
+          return ids;
+        }
+        ids.add(dish.id);
+      }
+    }
+    return ids;
+  }, [groupedDishes]);
+
   useLayoutEffect(() => {
     if (!pendingCategoryScrollRef.current) {
       return;
@@ -194,9 +215,13 @@ export function MenuSection({
 
   const handleSearchChange = useCallback(
     (nextQuery: string) => {
-      const prevEmpty = visibleDishes.length === 0;
-      const nextEmpty =
-        filterDishes({ dishes, categoryId: activeCategoryId, searchQuery: nextQuery }).length === 0;
+      const prevEmpty = groupedDishes.length === 0;
+      const nextVisible = filterDishes({
+        dishes,
+        categoryId: activeCategoryId,
+        searchQuery: nextQuery,
+      });
+      const nextEmpty = groupDishesByCategory(nextVisible, sortedCategories).length === 0;
       const isClearing =
         normalizeSearchQuery(searchQuery).length > 0 &&
         normalizeSearchQuery(nextQuery).length === 0;
@@ -206,7 +231,7 @@ export function MenuSection({
         setViewTransitionId((id) => id + 1);
       }
     },
-    [activeCategoryId, dishes, searchQuery, visibleDishes.length],
+    [activeCategoryId, dishes, groupedDishes.length, searchQuery, sortedCategories],
   );
 
   const handleClearSearch = useCallback(() => {
@@ -281,7 +306,7 @@ export function MenuSection({
         className={styles.resultsTransition}
         data-transition={viewTransitionId > 0 ? 'enter' : 'idle'}
       >
-        {visibleDishes.length === 0 ? (
+        {groupedDishes.length === 0 ? (
           <div className={styles.emptyState} role="status">
             {hasActiveSearch ? (
               <>
@@ -310,18 +335,37 @@ export function MenuSection({
             )}
           </div>
         ) : (
-          <div className={styles.grid}>
-            {visibleDishes.map((dish, index) => (
-              <DishCard
-                key={dish.id}
-                dish={dish}
-                fallbackImage={fallbackImage}
-                eager={index < EAGER_CARD_COUNT}
-                isSelected={selectedDishIds?.has(dish.id) ?? false}
-                onToggleSelect={onToggleDish ? handleToggleSelect : undefined}
-                onOpenDetail={handleOpenDetail}
-              />
-            ))}
+          <div className={styles.categorySections}>
+            {groupedDishes.map((group) => {
+              const headingId = `${headingIdPrefix}-${group.category.id}`;
+              return (
+                <section
+                  key={group.category.id}
+                  className={styles.categorySection}
+                  aria-labelledby={headingId}
+                >
+                  <CategorySectionHeader
+                    categoryId={group.category.id}
+                    title={group.category.name}
+                    dishCount={group.dishes.length}
+                    headingId={headingId}
+                  />
+                  <div className={styles.grid}>
+                    {group.dishes.map((dish) => (
+                      <DishCard
+                        key={dish.id}
+                        dish={dish}
+                        fallbackImage={fallbackImage}
+                        eager={eagerDishIds.has(dish.id)}
+                        isSelected={selectedDishIds?.has(dish.id) ?? false}
+                        onToggleSelect={onToggleDish ? handleToggleSelect : undefined}
+                        onOpenDetail={handleOpenDetail}
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         )}
       </div>

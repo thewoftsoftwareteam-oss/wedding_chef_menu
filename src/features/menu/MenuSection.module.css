@@ -53,6 +53,10 @@
   }
 }
 
+.resultsTransition {
+  min-width: 0;
+}
+
 .resultsTransition[data-transition='enter'] {
   animation: menuResultsEnter var(--transition-view) backwards;
 }
@@ -68,6 +72,20 @@
   .stickyControls {
     position: static;
   }
+}
+
+.categorySections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.categorySection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
 .grid {
@@ -152,6 +170,10 @@
 @media (min-width: 640px) {
   .section {
     gap: var(--space-5);
+  }
+
+  .categorySections {
+    gap: var(--space-8);
   }
 
   .grid {

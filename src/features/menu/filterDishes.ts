@@ -18,6 +18,37 @@ export function filterDishesByCategory(dishes: readonly Dish[], categoryId: stri
   return published.filter((dish) => dish.categoryId === categoryId);
 }
 
+export type CategoryDishGroup = {
+  category: Category;
+  dishes: Dish[];
+};
+
+export function groupDishesByCategory(
+  dishes: readonly Dish[],
+  categories: readonly Category[],
+): CategoryDishGroup[] {
+  const sortedCategories = getPublishedCategories(categories);
+  const dishesByCategoryId = new Map<string, Dish[]>(
+    sortedCategories.map((category) => [category.id, []]),
+  );
+
+  for (const dish of getPublishedDishes(dishes)) {
+    const bucket = dishesByCategoryId.get(dish.categoryId);
+    if (bucket) {
+      bucket.push(dish);
+    }
+  }
+
+  const groups: CategoryDishGroup[] = [];
+  for (const category of sortedCategories) {
+    const categoryDishes = dishesByCategoryId.get(category.id);
+    if (categoryDishes && categoryDishes.length > 0) {
+      groups.push({ category, dishes: categoryDishes });
+    }
+  }
+  return groups;
+}
+
 export function normalizeSearchQuery(query: string): string {
   return query.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 }

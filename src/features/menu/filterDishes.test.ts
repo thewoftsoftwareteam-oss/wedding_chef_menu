@@ -8,6 +8,7 @@ import {
   filterDishesByCategory,
   getPublishedCategories,
   getPublishedDishes,
+  groupDishesByCategory,
   normalizeSearchQuery,
 } from './filterDishes';
 
@@ -261,5 +262,115 @@ describe('filterDishes helpers', () => {
     for (const term of preservedColloquialTerms) {
       expect(DISHES.some((dish) => dish.name.includes(term))).toBe(true);
     }
+  });
+
+  it('groups published dishes by sorted category order, omits empty categories, ignores unknown categoryIds, and preserves inputs', () => {
+    const categoriesInput: Category[] = [
+      { id: 'soups', name: 'សម្ល និងស៊ុប', order: 3 },
+      { id: 'empty-only-unpublished', name: 'ប្រភេទលាក់', order: 2 },
+      { id: 'appetizers', name: 'អាហារសាមគ្គី', order: 1 },
+      { id: 'empty-no-dishes', name: 'ប្រភេទទទេ', order: 4 },
+    ];
+    const dishesInput: Dish[] = [
+      {
+        id: 'd-soup-late',
+        name: 'ស៊ុបក្រោយ',
+        categoryId: 'soups',
+        image: '/images/fallback.webp',
+        imageAlt: 'ស៊ុបក្រោយ',
+        order: 20,
+        isPublished: true,
+      },
+      {
+        id: 'd-orphan',
+        name: 'ម្ហូបគ្មានប្រភេទ',
+        categoryId: 'unknown-category',
+        image: '/images/fallback.webp',
+        imageAlt: 'ម្ហូបគ្មានប្រភេទ',
+        order: 2,
+        isPublished: true,
+      },
+      {
+        id: 'd-hidden-only',
+        name: 'លាក់ទុក',
+        categoryId: 'empty-only-unpublished',
+        image: '/images/fallback.webp',
+        imageAlt: 'លាក់ទុក',
+        order: 1,
+        isPublished: false,
+      },
+      {
+        id: 'd-app-2',
+        name: 'អាហារទី២',
+        categoryId: 'appetizers',
+        image: '/images/fallback.webp',
+        imageAlt: 'អាហារទី២',
+        order: 10,
+        isPublished: true,
+      },
+      {
+        id: 'd-soup-hidden',
+        name: 'ស៊ុបលាក់',
+        categoryId: 'soups',
+        image: '/images/fallback.webp',
+        imageAlt: 'ស៊ុបលាក់',
+        order: 5,
+        isPublished: false,
+      },
+      {
+        id: 'd-app-1',
+        name: 'អាហារទី១',
+        categoryId: 'appetizers',
+        image: '/images/fallback.webp',
+        imageAlt: 'អាហារទី១',
+        order: 3,
+        isPublished: true,
+      },
+      {
+        id: 'd-soup-early',
+        name: 'ស៊ុបមុន',
+        categoryId: 'soups',
+        image: '/images/fallback.webp',
+        imageAlt: 'ស៊ុបមុន',
+        order: 4,
+        isPublished: true,
+      },
+    ];
+
+    const groups = groupDishesByCategory(dishesInput, categoriesInput);
+
+    expect(groups.map((group) => group.category.id)).toEqual(['appetizers', 'soups']);
+    expect(groups[0].dishes.map((dish) => dish.id)).toEqual(['d-app-1', 'd-app-2']);
+    expect(groups[1].dishes.map((dish) => dish.id)).toEqual(['d-soup-early', 'd-soup-late']);
+
+    // Input arrays remain unmutated.
+    expect(categoriesInput.map((category) => category.id)).toEqual([
+      'soups',
+      'empty-only-unpublished',
+      'appetizers',
+      'empty-no-dishes',
+    ]);
+    expect(dishesInput.map((dish) => dish.id)).toEqual([
+      'd-soup-late',
+      'd-orphan',
+      'd-hidden-only',
+      'd-app-2',
+      'd-soup-hidden',
+      'd-app-1',
+      'd-soup-early',
+    ]);
+
+    expect(groupDishesByCategory([], categoriesInput)).toEqual([]);
+    expect(groupDishesByCategory(dishesInput, [])).toEqual([]);
+
+    const seededGroups = groupDishesByCategory(DISHES, CATEGORIES);
+    const sortedCategories = getPublishedCategories(CATEGORIES);
+    const published = getPublishedDishes(DISHES);
+    expect(seededGroups.map((group) => group.category.id)).toEqual(
+      sortedCategories
+        .filter((category) => published.some((dish) => dish.categoryId === category.id))
+        .map((category) => category.id),
+    );
+    expect(seededGroups.reduce((sum, group) => sum + group.dishes.length, 0)).toBe(published.length);
   });
 });
