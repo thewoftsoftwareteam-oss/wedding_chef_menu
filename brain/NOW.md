@@ -8,7 +8,7 @@ Application (`T001`–`T039`) is publicly live at `https://thewoftsoftwareteam-o
 
 ## Last session
 
-Completed `T042` (approved by `reviewer`): added non-deprecated Vitest 3 `{ timeout: 15_000 }` suite option to `src/features/basket/BasketIntegration.test.tsx:8` and `src/features/handoff/HandoffIntegration.test.tsx:9` (zero assertions altered/relaxed, zero Vitest deprecation warnings, `33` files / `168/168` passed locally) to prevent 2-CPU GitHub Actions runner timeouts after run `#46675077716` (`e005a12`) timed out at `5266ms > 5000ms` on `BasketIntegration.test.tsx:266`. Earlier completed `T041` (`e005a12` larger PDF Khmer name typography) and `T040` (`b5e3269` continuous category flow PDF).
+Fast-track content update: replaced owner photos for `dish-10` («ចែយ៉ពពា») and `dish-14` («បង្គាបំពង») under `public/images/dishes/` (`480×360` & `960×720` `.webp`), inspected generated crops, and verified `check:git-images`/`verify:images`/`vitest`/`build`. Earlier completed `T042` (approved by `reviewer`, `490c9c7`): added non-deprecated Vitest 3 `{ timeout: 15_000 }` suite option to `src/features/basket/BasketIntegration.test.tsx:8` and `src/features/handoff/HandoffIntegration.test.tsx:9` (zero assertions altered/relaxed, zero Vitest deprecation warnings, `33` files / `168/168` passed locally) to prevent 2-CPU GitHub Actions runner timeouts after run `#46675077716` (`e005a12`) timed out at `5266ms > 5000ms` on `BasketIntegration.test.tsx:266`. Earlier completed `T041` (`e005a12` larger PDF Khmer name typography) and `T040` (`b5e3269` continuous category flow PDF).
 
 ## Next steps
 
