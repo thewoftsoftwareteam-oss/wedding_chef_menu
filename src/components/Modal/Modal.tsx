@@ -1,13 +1,21 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import styles from './Modal.module.css';
 
+type ModalSize = 'md' | 'lg' | 'book';
+
 type ModalProps = {
   isOpen: boolean;
   labelledBy: string;
   onClose: () => void;
   headerBadge?: ReactNode;
-  size?: 'md' | 'lg';
+  size?: ModalSize;
   children: ReactNode;
+};
+
+const DIALOG_SIZE_CLASS: Record<ModalSize, string> = {
+  md: styles.dialogMd,
+  lg: styles.dialogLg,
+  book: styles.dialogBook,
 };
 
 const FOCUSABLE_SELECTOR =
@@ -251,7 +259,7 @@ export function Modal({
     >
       <div
         ref={dialogRef}
-        className={`${styles.dialog} ${size === 'lg' ? styles.dialogLg : styles.dialogMd}`}
+        className={`${styles.dialog} ${DIALOG_SIZE_CLASS[size]}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}

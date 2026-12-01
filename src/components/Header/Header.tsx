@@ -10,6 +10,8 @@ type HeaderProps = {
   basketCount?: number;
   dishCount?: number;
   packageCount?: number;
+  onOpenBook?: (triggerElement: HTMLButtonElement) => void;
+  bookButtonRef?: RefObject<HTMLButtonElement>;
   onOpenBasket?: (triggerElement: HTMLButtonElement) => void;
   basketButtonRef?: RefObject<HTMLButtonElement>;
 };
@@ -19,6 +21,8 @@ export function Header({
   basketCount = 0,
   dishCount,
   packageCount,
+  onOpenBook,
+  bookButtonRef,
   onOpenBasket,
   basketButtonRef,
 }: HeaderProps) {
@@ -93,38 +97,68 @@ export function Header({
           <p className={styles.tagline}>{shopInfo.tagline}</p>
         </div>
 
-        {onOpenBasket ? (
-          <button
-            ref={basketButtonRef}
-            type="button"
-            className={`${styles.basketButton} ${
-              hasSelections ? styles.basketButtonActive : ''
-            }`}
-            onClick={(event) => onOpenBasket(event.currentTarget)}
-            aria-label={`បើកកន្ត្រកម្ហូប (${countLabel})`}
-            title={`បើកកន្ត្រកម្ហូប (${countLabel})`}
-          >
-            <svg
-              className={styles.cartIcon}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.85"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <circle cx="8" cy="21" r="1" />
-              <circle cx="19" cy="21" r="1" />
-              <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
-            </svg>
-            {hasSelections ? (
-              <span className={styles.basketBadge} aria-hidden="true">
-                {toKhmerDigits(totalCount)}
-              </span>
+        {onOpenBook || onOpenBasket ? (
+          <div className={styles.actions}>
+            {onOpenBook ? (
+              <button
+                ref={bookButtonRef}
+                type="button"
+                className={styles.bookButton}
+                onClick={(event) => onOpenBook(event.currentTarget)}
+                aria-label="បើកសៀវភៅមុខម្ហូប"
+                title="បើកសៀវភៅមុខម្ហូប"
+              >
+                <svg
+                  className={styles.bookIcon}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.85"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                </svg>
+              </button>
             ) : null}
-          </button>
+
+            {onOpenBasket ? (
+              <button
+                ref={basketButtonRef}
+                type="button"
+                className={`${styles.basketButton} ${
+                  hasSelections ? styles.basketButtonActive : ''
+                }`}
+                onClick={(event) => onOpenBasket(event.currentTarget)}
+                aria-label={`បើកកន្ត្រកម្ហូប (${countLabel})`}
+                title={`បើកកន្ត្រកម្ហូប (${countLabel})`}
+              >
+                <svg
+                  className={styles.cartIcon}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.85"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <circle cx="8" cy="21" r="1" />
+                  <circle cx="19" cy="21" r="1" />
+                  <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+                </svg>
+                {hasSelections ? (
+                  <span className={styles.basketBadge} aria-hidden="true">
+                    {toKhmerDigits(totalCount)}
+                  </span>
+                ) : null}
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </header>

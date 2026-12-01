@@ -23,8 +23,9 @@ describe('Header', () => {
     document.documentElement.style.removeProperty('--appbar-sticky-offset');
   });
 
-  it('renders brand, title, tagline, and icon-only basket button with corner Khmer badge as two direct column siblings inside inner', async () => {
+  it('renders brand, title, tagline, and compact .actions column with Book and Cart icon buttons', async () => {
     const user = userEvent.setup();
+    const onOpenBook = vi.fn();
     const onOpenBasket = vi.fn();
 
     const { container, rerender } = render(
@@ -32,6 +33,7 @@ describe('Header', () => {
         shopInfo={TEST_SHOP_INFO}
         dishCount={2}
         packageCount={1}
+        onOpenBook={onOpenBook}
         onOpenBasket={onOpenBasket}
       />,
     );
@@ -43,11 +45,19 @@ describe('Header', () => {
     expect(titleEl).toBeInTheDocument();
     expect(taglineEl).toBeInTheDocument();
 
+    const bookBtn = screen.getByRole('button', { name: 'បើកសៀវភៅមុខម្ហូប' });
+    expect(bookBtn).toHaveAttribute('title', 'បើកសៀវភៅមុខម្ហូប');
+    expect(bookBtn).toHaveClass(styles.bookButton);
+    const bookSvg = bookBtn.querySelector(`svg.${styles.bookIcon}`);
+    expect(bookSvg).not.toBeNull();
+    expect(bookSvg).toHaveAttribute('aria-hidden', 'true');
+    expect(bookSvg).toHaveAttribute('focusable', 'false');
+
     const basketBtn = screen.getByRole('button', {
       name: 'បើកកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)',
     });
     expect(basketBtn).toHaveAttribute('title', 'បើកកន្ត្រកម្ហូប (១ ឈុត • ២ មុខ)');
-    expect(basketBtn).toHaveClass(styles.basketButtonActive);
+    expect(basketBtn).toHaveClass(styles.basketButton, styles.basketButtonActive);
 
     const cartSvg = basketBtn.querySelector(`svg.${styles.cartIcon}`);
     expect(cartSvg).not.toBeNull();
@@ -70,7 +80,12 @@ describe('Header', () => {
     expect(brandColumn).toContainElement(shopNameEl);
     expect(brandColumn).toContainElement(titleEl);
     expect(brandColumn).toContainElement(taglineEl);
-    expect(actionColumn).toBe(basketBtn);
+    expect(actionColumn).toHaveClass(styles.actions);
+    expect(Array.from(actionColumn.children)).toEqual([bookBtn, basketBtn]);
+
+    await user.click(bookBtn);
+    expect(onOpenBook).toHaveBeenCalledTimes(1);
+    expect(onOpenBook).toHaveBeenCalledWith(bookBtn);
 
     await user.click(basketBtn);
     expect(onOpenBasket).toHaveBeenCalledTimes(1);
@@ -84,11 +99,24 @@ describe('Header', () => {
         onOpenBasket={onOpenBasket}
       />,
     );
+    expect(Array.from(innerEl!.children)).toHaveLength(2);
+    const cartOnlyActions = innerEl!.children[1];
+    expect(cartOnlyActions).toHaveClass(styles.actions);
     const multiBtn = screen.getByRole('button', {
       name: 'បើកកន្ត្រកម្ហូប (២ ឈុត • ១០ មុខ)',
     });
+    expect(Array.from(cartOnlyActions.children)).toEqual([multiBtn]);
+    expect(screen.queryByRole('button', { name: 'បើកសៀវភៅមុខម្ហូប' })).not.toBeInTheDocument();
     expect(multiBtn).toHaveAttribute('title', 'បើកកន្ត្រកម្ហូប (២ ឈុត • ១០ មុខ)');
     expect(multiBtn.querySelector(`.${styles.basketBadge}`)).toHaveTextContent('១២');
+
+    rerender(<Header shopInfo={TEST_SHOP_INFO} onOpenBook={onOpenBook} />);
+    expect(Array.from(innerEl!.children)).toHaveLength(2);
+    const bookOnlyActions = innerEl!.children[1];
+    expect(bookOnlyActions).toHaveClass(styles.actions);
+    const bookOnlyBtn = screen.getByRole('button', { name: 'បើកសៀវភៅមុខម្ហូប' });
+    expect(Array.from(bookOnlyActions.children)).toEqual([bookOnlyBtn]);
+    expect(screen.queryByRole('button', { name: /បើកកន្ត្រកម្ហូប/ })).not.toBeInTheDocument();
 
     rerender(
       <Header

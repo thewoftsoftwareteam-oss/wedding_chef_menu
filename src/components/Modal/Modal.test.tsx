@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Modal } from './Modal';
+import styles from './Modal.module.css';
 
 type TouchPoint = {
   clientX: number;
@@ -355,5 +356,30 @@ describe('Modal', () => {
 
     fireEvent.click(backdrop);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies size classes for md, lg, and book', () => {
+    const { rerender } = render(
+      <Modal isOpen labelledBy="modal-title" onClose={() => {}}>
+        <h2 id="modal-title">ចំណងជើង</h2>
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog')).toHaveClass(styles.dialog, styles.dialogMd);
+
+    rerender(
+      <Modal isOpen size="lg" labelledBy="modal-title" onClose={() => {}}>
+        <h2 id="modal-title">ចំណងជើង</h2>
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog')).toHaveClass(styles.dialog, styles.dialogLg);
+
+    rerender(
+      <Modal isOpen size="book" labelledBy="modal-title" onClose={() => {}}>
+        <h2 id="modal-title">ចំណងជើង</h2>
+      </Modal>,
+    );
+    const bookDialog = screen.getByRole('dialog');
+    expect(bookDialog).toHaveClass(styles.dialog, styles.dialogBook);
+    expect(bookDialog).not.toHaveClass(styles.dialogMd, styles.dialogLg);
   });
 });

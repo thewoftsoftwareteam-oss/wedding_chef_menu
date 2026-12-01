@@ -1,7 +1,21 @@
 import type { ShopInfo } from '../../types/menu';
 import { toKhmerDigits } from '../../utils/khmer';
+import {
+  createA4PageCanvas,
+  createTextMeasurer,
+  drawPdfFooterStrip,
+  ensurePdfFontsLoaded,
+  PDF_A4_HEIGHT_PX,
+  PDF_A4_WIDTH_PX,
+  PDF_FONT_FAMILY,
+  PDF_PALETTE,
+  segmentGraphemes,
+  wrapTextLines,
+} from '../../utils/pdfCanvas';
 import { formatSelectionCountLabel } from '../basket/basketLogic';
 import type { HandoffSummary } from './handoffSummary';
+
+export { segmentGraphemes, wrapTextLines };
 
 export type PdfInquiryRow = {
   label: string;
@@ -34,22 +48,11 @@ export type PdfDocumentContent = {
   disclaimer: string;
 };
 
-const A4_WIDTH_PX = 1240;
-const A4_HEIGHT_PX = 1754;
 const MARGIN_X = 88;
-const CONTENT_WIDTH = A4_WIDTH_PX - MARGIN_X * 2;
+const CONTENT_WIDTH = PDF_A4_WIDTH_PX - MARGIN_X * 2;
 const MARGIN_TOP = 84;
 const FOOTER_RESERVE = 88;
-const MAX_CONTENT_Y = A4_HEIGHT_PX - FOOTER_RESERVE;
-const FONT_FAMILY = "'Kantumruy Pro', 'Noto Sans Khmer', sans-serif";
-
-const COLOR_BG = '#ffffff';
-const COLOR_SURFACE = '#faf8f5';
-const COLOR_BORDER = '#e5ded5';
-const COLOR_ACCENT = '#9a3412';
-const COLOR_ACCENT_TINT = '#fff7ed';
-const COLOR_TEXT = '#1c1917';
-const COLOR_MUTED = '#57534e';
+const MAX_CONTENT_Y = PDF_A4_HEIGHT_PX - FOOTER_RESERVE;
 
 export function buildPdfDocumentContent(
   summary: HandoffSummary,
@@ -99,177 +102,33 @@ export function buildPdfDocumentContent(
   };
 }
 
-export function segmentGraphemes(text: string): string[] {
-  if (!text) {
-    return [];
-  }
-  const SegmenterCtor = (
-    Intl as unknown as {
-      Segmenter?: new (
-        locales?: string | string[],
-        options?: { granularity: 'grapheme' | 'word' },
-      ) => { segment(input: string): Iterable<{ segment: string }> };
-    }
-  ).Segmenter;
-
-  if (typeof SegmenterCtor === 'function') {
-    const segmenter = new SegmenterCtor('km', { granularity: 'grapheme' });
-    return Array.from(segmenter.segment(text), (part) => part.segment);
-  }
-
-  return Array.from(text);
-}
-
-function segmentWords(text: string): string[] {
-  const SegmenterCtor = (
-    Intl as unknown as {
-      Segmenter?: new (
-        locales?: string | string[],
-        options?: { granularity: 'grapheme' | 'word' },
-      ) => { segment(input: string): Iterable<{ segment: string }> };
-    }
-  ).Segmenter;
-
-  if (typeof SegmenterCtor === 'function') {
-    const segmenter = new SegmenterCtor('km', { granularity: 'word' });
-    return Array.from(segmenter.segment(text), (part) => part.segment);
-  }
-
-  return text.split(/(\s+)/).filter((part) => part.length > 0);
-}
-
-export function wrapTextLines(
-  text: string,
-  maxWidth: number,
-  measureWidth: (sample: string) => number,
-): string[] {
-  const normalized = text.trim();
-  if (!normalized) {
-    return [];
-  }
-
-  const lines: string[] = [];
-  for (const paragraph of normalized.split(/\r?\n/)) {
-    const trimmedParagraph = paragraph.trim();
-    if (!trimmedParagraph) {
-      lines.push('');
-      continue;
-    }
-
-    const tokens = segmentWords(trimmedParagraph);
-    let currentLine = '';
-
-    for (const token of tokens) {
-      const candidate = currentLine ? `${currentLine}${token}` : token.trimStart();
-      if (!candidate) {
-        continue;
-      }
-
-      if (measureWidth(candidate) <= maxWidth) {
-        currentLine = candidate;
-        continue;
-      }
-
-      if (currentLine.trim()) {
-        lines.push(currentLine.trimEnd());
-        currentLine = '';
-      }
-
-      const trimmedToken = token.trimStart();
-      if (!trimmedToken) {
-        continue;
-      }
-
-      if (measureWidth(trimmedToken) <= maxWidth) {
-        currentLine = trimmedToken;
-        continue;
-      }
-
-      // Break oversized unspaced tokens only on Khmer grapheme boundaries to preserve subscripts.
-      for (const grapheme of segmentGraphemes(trimmedToken)) {
-        const nextGraphemeLine = `${currentLine}${grapheme}`;
-        if (currentLine && measureWidth(nextGraphemeLine) > maxWidth) {
-          lines.push(currentLine);
-          currentLine = grapheme;
-        } else {
-          currentLine = nextGraphemeLine;
-        }
-      }
-    }
-
-    if (currentLine.trim()) {
-      lines.push(currentLine.trimEnd());
-    }
-  }
-
-  return lines;
-}
-
-async function ensurePdfFontsLoaded(): Promise<void> {
-  if (typeof document === 'undefined' || !('fonts' in document) || !document.fonts) {
-    return;
-  }
-  try {
-    await Promise.all([
-      document.fonts.load(`400 22px ${FONT_FAMILY}`),
-      document.fonts.load(`600 24px ${FONT_FAMILY}`),
-      document.fonts.load(`700 44px ${FONT_FAMILY}`),
-    ]);
-  } catch {
-    // FontFaceSet.load can reject in non-browser environments; system fallbacks still render.
-  }
-  try {
-    await document.fonts.ready;
-  } catch {
-    // Ignore if Document.fonts.ready is unavailable.
-  }
-}
-
-function createPageCanvas(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
-  const canvas = document.createElement('canvas');
-  canvas.width = A4_WIDTH_PX;
-  canvas.height = A4_HEIGHT_PX;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('Canvas 2D context is unavailable');
-  }
-
-  ctx.fillStyle = COLOR_BG;
-  ctx.fillRect(0, 0, A4_WIDTH_PX, A4_HEIGHT_PX);
-  ctx.fillStyle = COLOR_ACCENT;
-  ctx.fillRect(0, 0, A4_WIDTH_PX, 12);
-  ctx.textBaseline = 'alphabetic';
-
-  return { canvas, ctx };
-}
-
 function drawContinuationHeader(
   ctx: CanvasRenderingContext2D,
   content: PdfDocumentContent,
 ): number {
-  ctx.font = `600 22px ${FONT_FAMILY}`;
-  ctx.fillStyle = COLOR_ACCENT;
+  ctx.font = `600 22px ${PDF_FONT_FAMILY}`;
+  ctx.fillStyle = PDF_PALETTE.accent;
   ctx.fillText(`${content.title} — ${content.shopName}`, MARGIN_X, MARGIN_TOP + 6);
 
-  ctx.strokeStyle = COLOR_BORDER;
+  ctx.strokeStyle = PDF_PALETTE.border;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(MARGIN_X, MARGIN_TOP + 26);
-  ctx.lineTo(A4_WIDTH_PX - MARGIN_X, MARGIN_TOP + 26);
+  ctx.lineTo(PDF_A4_WIDTH_PX - MARGIN_X, MARGIN_TOP + 26);
   ctx.stroke();
 
   return MARGIN_TOP + 64;
 }
 
 function drawDishTableHeader(ctx: CanvasRenderingContext2D, y: number): number {
-  ctx.fillStyle = COLOR_ACCENT_TINT;
+  ctx.fillStyle = PDF_PALETTE.accentTint;
   ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, 48);
-  ctx.strokeStyle = COLOR_BORDER;
+  ctx.strokeStyle = PDF_PALETTE.border;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, 48);
 
-  ctx.font = `700 20px ${FONT_FAMILY}`;
-  ctx.fillStyle = COLOR_ACCENT;
+  ctx.font = `700 20px ${PDF_FONT_FAMILY}`;
+  ctx.fillStyle = PDF_PALETTE.accent;
   ctx.fillText('ល.រ', MARGIN_X + 18, y + 31);
   ctx.fillText('ឈ្មោះមុខម្ហូប', MARGIN_X + 94, y + 31);
   ctx.fillText('ប្រភេទ', MARGIN_X + 756, y + 31);
@@ -284,19 +143,19 @@ function drawPackageContinuationBar(
   name: string,
   measureWidth: (sample: string) => number,
 ): number {
-  const titleFont = `700 19px ${FONT_FAMILY}`;
+  const titleFont = `700 19px ${PDF_FONT_FAMILY}`;
   const lines = wrapTextLines(`${orderLabel} ${name} (ត)`, CONTENT_WIDTH - 40, measureWidth);
   const displayLines = lines.length > 0 ? lines : [`${orderLabel} ${name} (ត)`];
   const barHeight = Math.max(44, displayLines.length * 28 + 16);
 
-  ctx.fillStyle = COLOR_ACCENT_TINT;
+  ctx.fillStyle = PDF_PALETTE.accentTint;
   ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, barHeight);
-  ctx.strokeStyle = COLOR_BORDER;
+  ctx.strokeStyle = PDF_PALETTE.border;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, barHeight);
 
   ctx.font = titleFont;
-  ctx.fillStyle = COLOR_ACCENT;
+  ctx.fillStyle = PDF_PALETTE.accent;
   displayLines.forEach((line, idx) => {
     ctx.fillText(line, MARGIN_X + 20, y + 29 + idx * 28);
   });
@@ -316,41 +175,38 @@ export async function generateMenuSummaryPdfBlob(
   const content = buildPdfDocumentContent(summary, shopInfo);
 
   const pages: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }[] = [];
-  let current = createPageCanvas();
+  let current = createA4PageCanvas();
   pages.push(current);
 
-  const measureWithFont = (font: string) => (sample: string) => {
-    current.ctx.font = font;
-    return current.ctx.measureText(sample).width;
-  };
+  const measureWithFont = (font: string) => createTextMeasurer(current.ctx, font);
 
   let y = MARGIN_TOP + 28;
-  current.ctx.font = `700 44px ${FONT_FAMILY}`;
-  current.ctx.fillStyle = COLOR_TEXT;
+  current.ctx.font = `700 44px ${PDF_FONT_FAMILY}`;
+  current.ctx.fillStyle = PDF_PALETTE.text;
   current.ctx.fillText(content.title, MARGIN_X, y);
 
-  current.ctx.font = `600 20px ${FONT_FAMILY}`;
+  current.ctx.font = `600 20px ${PDF_FONT_FAMILY}`;
   const badgeText = content.headerBadgeLabel;
   const badgeWidth = current.ctx.measureText(badgeText).width + 36;
-  const badgeX = A4_WIDTH_PX - MARGIN_X - badgeWidth;
-  current.ctx.fillStyle = COLOR_ACCENT_TINT;
+  const badgeX = PDF_A4_WIDTH_PX - MARGIN_X - badgeWidth;
+  current.ctx.fillStyle = PDF_PALETTE.accentTint;
   current.ctx.fillRect(badgeX, y - 34, badgeWidth, 44);
-  current.ctx.strokeStyle = COLOR_ACCENT;
+  current.ctx.strokeStyle = PDF_PALETTE.accent;
   current.ctx.lineWidth = 1.5;
   current.ctx.strokeRect(badgeX, y - 34, badgeWidth, 44);
-  current.ctx.fillStyle = COLOR_ACCENT;
+  current.ctx.fillStyle = PDF_PALETTE.accent;
   current.ctx.fillText(badgeText, badgeX + 18, y - 5);
 
   y += 42;
-  current.ctx.font = `600 24px ${FONT_FAMILY}`;
-  current.ctx.fillStyle = COLOR_ACCENT;
+  current.ctx.font = `600 24px ${PDF_FONT_FAMILY}`;
+  current.ctx.fillStyle = PDF_PALETTE.accent;
   for (const line of wrapTextLines(content.shopName, CONTENT_WIDTH, measureWithFont(current.ctx.font))) {
     current.ctx.fillText(line, MARGIN_X, y);
     y += 34;
   }
 
-  current.ctx.font = `400 20px ${FONT_FAMILY}`;
-  current.ctx.fillStyle = COLOR_MUTED;
+  current.ctx.font = `400 20px ${PDF_FONT_FAMILY}`;
+  current.ctx.fillStyle = PDF_PALETTE.muted;
   for (const line of wrapTextLines(content.ownerLine, CONTENT_WIDTH, measureWithFont(current.ctx.font))) {
     current.ctx.fillText(line, MARGIN_X, y);
     y += 30;
@@ -361,24 +217,24 @@ export async function generateMenuSummaryPdfBlob(
   }
 
   y += 8;
-  current.ctx.strokeStyle = COLOR_BORDER;
+  current.ctx.strokeStyle = PDF_PALETTE.border;
   current.ctx.lineWidth = 2;
   current.ctx.beginPath();
   current.ctx.moveTo(MARGIN_X, y);
-  current.ctx.lineTo(A4_WIDTH_PX - MARGIN_X, y);
+  current.ctx.lineTo(PDF_A4_WIDTH_PX - MARGIN_X, y);
   current.ctx.stroke();
   y += 32;
 
   if (content.inquiryRows.length > 0) {
-    current.ctx.font = `700 22px ${FONT_FAMILY}`;
-    current.ctx.fillStyle = COLOR_TEXT;
+    current.ctx.font = `700 22px ${PDF_FONT_FAMILY}`;
+    current.ctx.fillStyle = PDF_PALETTE.text;
     current.ctx.fillText('ព័ត៌មានភ្ញៀវ និងកម្មវិធី', MARGIN_X, y);
     y += 18;
 
     const labelWidth = 210;
     const valueWidth = CONTENT_WIDTH - labelWidth - 48;
-    const valueFont = `400 20px ${FONT_FAMILY}`;
-    const labelFont = `600 20px ${FONT_FAMILY}`;
+    const valueFont = `400 20px ${PDF_FONT_FAMILY}`;
+    const labelFont = `600 20px ${PDF_FONT_FAMILY}`;
 
     for (const row of content.inquiryRows) {
       const wrappedValues = wrapTextLines(row.value, valueWidth, measureWithFont(valueFont));
@@ -386,23 +242,23 @@ export async function generateMenuSummaryPdfBlob(
       const rowHeight = Math.max(40, rowLines.length * 30 + 16);
 
       if (y + rowHeight > MAX_CONTENT_Y) {
-        current = createPageCanvas();
+        current = createA4PageCanvas();
         pages.push(current);
         y = drawContinuationHeader(current.ctx, content);
       }
 
-      current.ctx.fillStyle = COLOR_SURFACE;
+      current.ctx.fillStyle = PDF_PALETTE.surface;
       current.ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, rowHeight);
-      current.ctx.strokeStyle = COLOR_BORDER;
+      current.ctx.strokeStyle = PDF_PALETTE.border;
       current.ctx.lineWidth = 1;
       current.ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, rowHeight);
 
       current.ctx.font = labelFont;
-      current.ctx.fillStyle = COLOR_MUTED;
+      current.ctx.fillStyle = PDF_PALETTE.muted;
       current.ctx.fillText(`${row.label}៖`, MARGIN_X + 18, y + 30);
 
       current.ctx.font = valueFont;
-      current.ctx.fillStyle = COLOR_TEXT;
+      current.ctx.fillStyle = PDF_PALETTE.text;
       rowLines.forEach((line, lineIndex) => {
         current.ctx.fillText(line, MARGIN_X + 24 + labelWidth, y + 30 + lineIndex * 30);
       });
@@ -415,21 +271,21 @@ export async function generateMenuSummaryPdfBlob(
 
   if (content.packageRows.length > 0) {
     if (y + 120 > MAX_CONTENT_Y) {
-      current = createPageCanvas();
+      current = createA4PageCanvas();
       pages.push(current);
       y = drawContinuationHeader(current.ctx, content);
     }
 
-    current.ctx.font = `700 24px ${FONT_FAMILY}`;
-    current.ctx.fillStyle = COLOR_TEXT;
+    current.ctx.font = `700 24px ${PDF_FONT_FAMILY}`;
+    current.ctx.fillStyle = PDF_PALETTE.text;
     current.ctx.fillText('ឈុតម្ហូបរោងការដែលបានរើស', MARGIN_X, y);
     y += 18;
 
-    const pkgOrderFont = `700 21px ${FONT_FAMILY}`;
-    const pkgNameFont = `700 21px ${FONT_FAMILY}`;
-    const pkgCountFont = `700 18px ${FONT_FAMILY}`;
-    const pkgDishFont = `400 19px ${FONT_FAMILY}`;
-    const pkgContFont = `700 19px ${FONT_FAMILY}`;
+    const pkgOrderFont = `700 21px ${PDF_FONT_FAMILY}`;
+    const pkgNameFont = `700 21px ${PDF_FONT_FAMILY}`;
+    const pkgCountFont = `700 18px ${PDF_FONT_FAMILY}`;
+    const pkgDishFont = `400 19px ${PDF_FONT_FAMILY}`;
+    const pkgContFont = `700 19px ${PDF_FONT_FAMILY}`;
 
     for (const pkg of content.packageRows) {
       const countBoxWidth = Math.ceil(measureWithFont(pkgCountFont)(pkg.dishCountLabel)) + 28;
@@ -439,36 +295,36 @@ export async function generateMenuSummaryPdfBlob(
       const pkgHeaderHeight = Math.max(54, pkgNameLines.length * 32 + 22);
 
       if (y + pkgHeaderHeight + 48 > MAX_CONTENT_Y) {
-        current = createPageCanvas();
+        current = createA4PageCanvas();
         pages.push(current);
         y = drawContinuationHeader(current.ctx, content);
       }
 
-      current.ctx.fillStyle = COLOR_ACCENT_TINT;
+      current.ctx.fillStyle = PDF_PALETTE.accentTint;
       current.ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, pkgHeaderHeight);
-      current.ctx.strokeStyle = COLOR_BORDER;
+      current.ctx.strokeStyle = PDF_PALETTE.border;
       current.ctx.lineWidth = 1.5;
       current.ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, pkgHeaderHeight);
 
       current.ctx.font = pkgOrderFont;
-      current.ctx.fillStyle = COLOR_ACCENT;
+      current.ctx.fillStyle = PDF_PALETTE.accent;
       current.ctx.fillText(pkg.orderLabel, MARGIN_X + 18, y + 35);
 
       current.ctx.font = pkgNameFont;
-      current.ctx.fillStyle = COLOR_TEXT;
+      current.ctx.fillStyle = PDF_PALETTE.text;
       pkgNameLines.forEach((line, lineIdx) => {
         current.ctx.fillText(line, MARGIN_X + 68, y + 35 + lineIdx * 32);
       });
 
-      const pillX = A4_WIDTH_PX - MARGIN_X - 18 - countBoxWidth;
+      const pillX = PDF_A4_WIDTH_PX - MARGIN_X - 18 - countBoxWidth;
       const pillY = y + 10;
-      current.ctx.fillStyle = COLOR_BG;
+      current.ctx.fillStyle = PDF_PALETTE.bg;
       current.ctx.fillRect(pillX, pillY, countBoxWidth, 34);
-      current.ctx.strokeStyle = COLOR_ACCENT;
+      current.ctx.strokeStyle = PDF_PALETTE.accent;
       current.ctx.lineWidth = 1;
       current.ctx.strokeRect(pillX, pillY, countBoxWidth, 34);
       current.ctx.font = pkgCountFont;
-      current.ctx.fillStyle = COLOR_ACCENT;
+      current.ctx.fillStyle = PDF_PALETTE.accent;
       current.ctx.fillText(pkg.dishCountLabel, pillX + 14, pillY + 24);
 
       y += pkgHeaderHeight;
@@ -476,7 +332,7 @@ export async function generateMenuSummaryPdfBlob(
       if (pkg.dishNames.length === 0) {
         const emptyRowHeight = 46;
         if (y + emptyRowHeight > MAX_CONTENT_Y) {
-          current = createPageCanvas();
+          current = createA4PageCanvas();
           pages.push(current);
           y = drawContinuationHeader(current.ctx, content);
           y = drawPackageContinuationBar(
@@ -487,13 +343,13 @@ export async function generateMenuSummaryPdfBlob(
             measureWithFont(pkgContFont),
           );
         }
-        current.ctx.fillStyle = COLOR_BG;
+        current.ctx.fillStyle = PDF_PALETTE.bg;
         current.ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, emptyRowHeight);
-        current.ctx.strokeStyle = COLOR_BORDER;
+        current.ctx.strokeStyle = PDF_PALETTE.border;
         current.ctx.lineWidth = 1;
         current.ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, emptyRowHeight);
         current.ctx.font = pkgDishFont;
-        current.ctx.fillStyle = COLOR_MUTED;
+        current.ctx.fillStyle = PDF_PALETTE.muted;
         current.ctx.fillText('មិនទាន់មានមុខម្ហូបក្នុងកញ្ចប់នេះ', MARGIN_X + 36, y + 30);
         y += emptyRowHeight;
       } else {
@@ -508,7 +364,7 @@ export async function generateMenuSummaryPdfBlob(
           const rowHeight = Math.max(44, dishLines.length * 29 + 16);
 
           if (y + rowHeight > MAX_CONTENT_Y) {
-            current = createPageCanvas();
+            current = createA4PageCanvas();
             pages.push(current);
             y = drawContinuationHeader(current.ctx, content);
             y = drawPackageContinuationBar(
@@ -520,14 +376,14 @@ export async function generateMenuSummaryPdfBlob(
             );
           }
 
-          current.ctx.fillStyle = dishIndex % 2 === 1 ? COLOR_SURFACE : COLOR_BG;
+          current.ctx.fillStyle = dishIndex % 2 === 1 ? PDF_PALETTE.surface : PDF_PALETTE.bg;
           current.ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, rowHeight);
-          current.ctx.strokeStyle = COLOR_BORDER;
+          current.ctx.strokeStyle = PDF_PALETTE.border;
           current.ctx.lineWidth = 1;
           current.ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, rowHeight);
 
           current.ctx.font = pkgDishFont;
-          current.ctx.fillStyle = COLOR_TEXT;
+          current.ctx.fillStyle = PDF_PALETTE.text;
           dishLines.forEach((line, lineIdx) => {
             current.ctx.fillText(line, MARGIN_X + 36, y + 29 + lineIdx * 29);
           });
@@ -546,13 +402,13 @@ export async function generateMenuSummaryPdfBlob(
 
   if (content.dishRows.length > 0) {
     if (y + 132 > MAX_CONTENT_Y) {
-      current = createPageCanvas();
+      current = createA4PageCanvas();
       pages.push(current);
       y = drawContinuationHeader(current.ctx, content);
     }
 
-    current.ctx.font = `700 24px ${FONT_FAMILY}`;
-    current.ctx.fillStyle = COLOR_TEXT;
+    current.ctx.font = `700 24px ${PDF_FONT_FAMILY}`;
+    current.ctx.fillStyle = PDF_PALETTE.text;
     current.ctx.fillText(
       content.packageRows.length > 0 ? 'មុខម្ហូបរើសបន្ថែម' : 'បញ្ជីមុខម្ហូបដែលបានរើស',
       MARGIN_X,
@@ -561,9 +417,9 @@ export async function generateMenuSummaryPdfBlob(
     y += 16;
     y = drawDishTableHeader(current.ctx, y);
 
-    const nameFont = `600 21px ${FONT_FAMILY}`;
-    const catFont = `400 18px ${FONT_FAMILY}`;
-    const orderFont = `600 20px ${FONT_FAMILY}`;
+    const nameFont = `600 21px ${PDF_FONT_FAMILY}`;
+    const catFont = `400 18px ${PDF_FONT_FAMILY}`;
+    const orderFont = `600 20px ${PDF_FONT_FAMILY}`;
     const nameColWidth = 636;
     const catColWidth = 286;
 
@@ -576,31 +432,31 @@ export async function generateMenuSummaryPdfBlob(
       const rowHeight = textHeight + 22;
 
       if (y + rowHeight > MAX_CONTENT_Y) {
-        current = createPageCanvas();
+        current = createA4PageCanvas();
         pages.push(current);
         y = drawContinuationHeader(current.ctx, content);
         y = drawDishTableHeader(current.ctx, y);
       }
 
-      current.ctx.fillStyle = index % 2 === 1 ? COLOR_SURFACE : COLOR_BG;
+      current.ctx.fillStyle = index % 2 === 1 ? PDF_PALETTE.surface : PDF_PALETTE.bg;
       current.ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, rowHeight);
-      current.ctx.strokeStyle = COLOR_BORDER;
+      current.ctx.strokeStyle = PDF_PALETTE.border;
       current.ctx.lineWidth = 1;
       current.ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, rowHeight);
 
       current.ctx.font = orderFont;
-      current.ctx.fillStyle = COLOR_ACCENT;
+      current.ctx.fillStyle = PDF_PALETTE.accent;
       current.ctx.fillText(dish.orderLabel, MARGIN_X + 18, y + 34);
 
       current.ctx.font = nameFont;
-      current.ctx.fillStyle = COLOR_TEXT;
+      current.ctx.fillStyle = PDF_PALETTE.text;
       nameLines.forEach((line, lineIdx) => {
         current.ctx.fillText(line, MARGIN_X + 94, y + 34 + lineIdx * 32);
       });
 
       if (catLines.length > 0) {
         current.ctx.font = catFont;
-        current.ctx.fillStyle = COLOR_MUTED;
+        current.ctx.fillStyle = PDF_PALETTE.muted;
         catLines.forEach((line, lineIdx) => {
           current.ctx.fillText(line, MARGIN_X + 756, y + 34 + lineIdx * 28);
         });
@@ -611,7 +467,7 @@ export async function generateMenuSummaryPdfBlob(
   }
 
   y += 24;
-  const disclaimerFont = `600 19px ${FONT_FAMILY}`;
+  const disclaimerFont = `600 19px ${PDF_FONT_FAMILY}`;
   const disclaimerLines = wrapTextLines(
     content.disclaimer,
     CONTENT_WIDTH - 40,
@@ -619,38 +475,29 @@ export async function generateMenuSummaryPdfBlob(
   );
   const disclaimerHeight = Math.max(68, disclaimerLines.length * 30 + 30);
   if (y + disclaimerHeight > MAX_CONTENT_Y) {
-    current = createPageCanvas();
+    current = createA4PageCanvas();
     pages.push(current);
     y = drawContinuationHeader(current.ctx, content);
   }
-  current.ctx.fillStyle = COLOR_SURFACE;
+  current.ctx.fillStyle = PDF_PALETTE.surface;
   current.ctx.fillRect(MARGIN_X, y, CONTENT_WIDTH, disclaimerHeight);
-  current.ctx.strokeStyle = COLOR_BORDER;
+  current.ctx.strokeStyle = PDF_PALETTE.border;
   current.ctx.lineWidth = 1.5;
   current.ctx.strokeRect(MARGIN_X, y, CONTENT_WIDTH, disclaimerHeight);
   current.ctx.font = disclaimerFont;
-  current.ctx.fillStyle = COLOR_MUTED;
+  current.ctx.fillStyle = PDF_PALETTE.muted;
   disclaimerLines.forEach((line, lineIdx) => {
     current.ctx.fillText(line, MARGIN_X + 20, y + 40 + lineIdx * 30);
   });
 
   const totalPages = pages.length;
   pages.forEach((page, pageIndex) => {
-    const footerY = A4_HEIGHT_PX - 44;
-    page.ctx.strokeStyle = COLOR_BORDER;
-    page.ctx.lineWidth = 1.5;
-    page.ctx.beginPath();
-    page.ctx.moveTo(MARGIN_X, footerY - 30);
-    page.ctx.lineTo(A4_WIDTH_PX - MARGIN_X, footerY - 30);
-    page.ctx.stroke();
-
-    page.ctx.font = `400 17px ${FONT_FAMILY}`;
-    page.ctx.fillStyle = COLOR_MUTED;
-    page.ctx.fillText(content.shopName, MARGIN_X, footerY);
-
-    const pageLabel = `ទំព័រ ${toKhmerDigits(pageIndex + 1)} / ${toKhmerDigits(totalPages)}`;
-    const pageLabelWidth = page.ctx.measureText(pageLabel).width;
-    page.ctx.fillText(pageLabel, A4_WIDTH_PX - MARGIN_X - pageLabelWidth, footerY);
+    drawPdfFooterStrip(page.ctx, {
+      shopName: content.shopName,
+      pageNumber: pageIndex + 1,
+      totalPages,
+      marginX: MARGIN_X,
+    });
   });
 
   const { jsPDF } = await import('jspdf');

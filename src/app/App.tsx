@@ -8,6 +8,7 @@ import { WEDDING_PACKAGES } from '../data/packages';
 import { SITE_INFO } from '../data/site';
 import { BasketDialog } from '../features/basket/BasketDialog';
 import { useSelectionBasket } from '../features/basket/useSelectionBasket';
+import { DigitalBookDialog } from '../features/book/DigitalBookDialog';
 import { HandoffSection } from '../features/handoff/HandoffSection';
 import { buildHandoffSummary } from '../features/handoff/handoffSummary';
 import { MenuSection } from '../features/menu/MenuSection';
@@ -17,6 +18,7 @@ import { useDialogReturnFocus } from '../utils/useDialogReturnFocus';
 import styles from './App.module.css';
 
 export function App() {
+  const headerBookButtonRef = useRef<HTMLButtonElement>(null);
   const headerBasketButtonRef = useRef<HTMLButtonElement>(null);
   const [inquiry, setInquiry] = useState<EventInquiry>({});
 
@@ -32,6 +34,12 @@ export function App() {
     removePackage,
     clearBasket,
   } = useSelectionBasket(DISHES, CATEGORIES, WEDDING_PACKAGES);
+
+  const {
+    selectedItem: isBookOpen,
+    open: openBook,
+    close: closeBook,
+  } = useDialogReturnFocus<boolean>(headerBookButtonRef);
 
   const {
     selectedItem: isBasketOpen,
@@ -51,6 +59,8 @@ export function App() {
         basketCount={selectedCount}
         dishCount={resolvedItems.length}
         packageCount={resolvedPackages.length}
+        onOpenBook={(trigger) => openBook(true, trigger)}
+        bookButtonRef={headerBookButtonRef}
         onOpenBasket={(trigger) => openBasket(true, trigger)}
         basketButtonRef={headerBasketButtonRef}
       />
@@ -73,6 +83,14 @@ export function App() {
       </main>
       <Footer shopInfo={SITE_INFO} />
       <ScrollToTopButton />
+      <DigitalBookDialog
+        isOpen={Boolean(isBookOpen)}
+        shopInfo={SITE_INFO}
+        categories={CATEGORIES}
+        dishes={DISHES}
+        packages={WEDDING_PACKAGES}
+        onClose={closeBook}
+      />
       <BasketDialog
         isOpen={Boolean(isBasketOpen)}
         items={resolvedItems}

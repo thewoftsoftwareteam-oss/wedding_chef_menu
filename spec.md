@@ -30,6 +30,7 @@
 11. ពេលកន្រ្តកមានម្ហូប ភ្ញៀវអាចបំពេញឈ្មោះ លេខទំនាក់ទំនង ថ្ងៃកម្មវិធី ទីកន្លែង និងកំណត់សម្គាល់ជាព័ត៌មានជម្រើស។ Telegram chat អនុញ្ញាតឱ្យម្ចាស់ឆ្លើយតបផ្ទាល់ ដូច្នេះកុំបង្ខំឱ្យបញ្ចូលព័ត៌មានផ្ទាល់ខ្លួនមុនផ្ញើ។ បង្ហាញបញ្ជីសង្ខេបឱ្យពិនិត្យមុនចុចបើក Telegram ឬទាញយក PDF។
 12. ប៊ូតុង «ផ្ញើទៅម្ចាស់តាម Telegram» បើក chat របស់ម្ចាស់នៅ **`@vannceo`** ជាមួយសារដែលបំពេញជាមុនពីព័ត៌មានភ្ញៀវ និងបញ្ជីម្ហូប។ ភ្ញៀវត្រូវចុច Send នៅក្នុង Telegram ដោយខ្លួនឯង; website មិនអាចបញ្ជាក់ថាម្ចាស់បានទទួលសាររួចទេ។ បើ link បើកមិនបាន មានជម្រើសចម្លងសារ និងបើក chat របស់ម្ចាស់។
 13. ប៊ូតុង «ទាញយកសន្លឹកមុខម្ហូប (PDF)» បង្កើតឯកសារដែលមានចំណងជើង **«សន្លឹកមុខម្ហូប»** ពីបញ្ជីដែលបានរើស និងព័ត៌មានភ្ញៀវដូចគ្នា។ ឯកសារនេះសម្រាប់ពិគ្រោះជាមួយចុងភៅ មិនមែន receipt ឬវិក្កយបត្រទូទាត់។ PDF ត្រូវបង្ហាញអក្សរខ្មែរត្រឹមត្រូវ និងអាចផ្ញើជាឯកសារទៅម្ចាស់ដោយភ្ញៀវផ្ទាល់។ ប្រសិនបើឧបករណ៍គាំទ្រ native file sharing អាចមានប៊ូតុង «ចែករំលែក PDF»; បើមិនគាំទ្រ ទុកជម្រើស download និងភ្ជាប់ឯកសារដោយដៃ។
+14. មាន **សៀវភៅមុខម្ហូប (Digital Menu Book)** អាចបើកពីប៊ូតុងលើ AppBar ដើម្បីអានកាតាឡុកពេញតាមទំព័រ (ក្របមុខ → មាតិកា → កញ្ចប់ម្ហូបរោងការដែលបាន publish → មុខម្ហូបដែលបាន publish តាមប្រភេទ → ក្របក្រោយជាមួយព័ត៌មានទំនាក់ទំនង និងសេវាកម្មហាង) ដោយគ្មានតម្លៃ និងអាចទាញយកជាឯកសារ PDF កាតាឡុកពេញ **«សៀវភៅមុខម្ហូប.pdf»** (T038)។
 
 ### អាចបន្ថែមក្រោយ MVP
 
@@ -96,7 +97,7 @@ type EventInquiry = {
 ## 5. UI និងបទពិសោធន៍
 
 - **ទិសដៅរចនា:** clean, modern, ងាយអាន, ផ្តោតលើរូបម្ហូប។ ប្រើផ្ទៃពណ៌ស/cream ស្រាល, អក្សរពណ៌ខ្មៅងងឹត និង accent តែមួយសមនឹងម៉ាក។ **មិនប្រើ gradient**។
-- **រចនាសម្ព័ន្ធទំព័រ:** header → ផ្នែកកញ្ចប់ម្ហូបរោងការ → ផ្នែកមុខម្ហូបតាមប្រភេទ → footer; កន្រ្តកអាចបើកពីប៊ូតុងដែលមើលឃើញងាយ។ នៅកន្រ្តក មានព័ត៌មានភ្ញៀវ សារសង្ខេប និង actions សម្រាប់ Telegram, PDF និងចម្លងបញ្ជី។
+- **រចនាសម្ព័ន្ធទំព័រ:** header (មានប៊ូតុងរូបតំណាងតូចសម្រាប់បើក «សៀវភៅមុខម្ហូប» និង «កន្ត្រក») → ផ្នែកកញ្ចប់ម្ហូបរោងការ → ផ្នែកមុខម្ហូបតាមប្រភេទ → footer; នៅកន្រ្តក មានព័ត៌មានភ្ញៀវ សារសង្ខេប និង actions សម្រាប់ Telegram, PDF និងចម្លងបញ្ជី។
 - **ទូរស័ព្ទ:** header សាមញ្ញ → កញ្ចប់ម្ហូបរោងការជា horizontal snap strip ដែលអាចអូសមើលផ្ដេក (ព្រមទាំង link ចុះទៅស្វែងរកមុខម្ហូប) → toolbar ស្វែងរក និង category chips ដែលអូសផ្ដេក (sticky នៅខាងលើពេលអូសចុះ លើកលែងអេក្រង់ landscape ទាប) → grid ម្ហូប 1–2 ជួរតាមទំហំទំនេរ → footer ខ្លី។ ប៊ូតុងកន្រ្តក និងប៊ូតុងរើសម្ហូបត្រូវងាយចុច ដោយមិនបាំងមាតិកា។
 - **Tablet/Desktop:** ប្រើ grid ដែលបន្ថែមចំនួនជួរតាមទទឹងជាក់ស្តែង និងកំណត់ទទឹង content អតិបរមាឱ្យងាយអាន; រូបភាពរក្សាសមាមាត្រដោយ crop ឱ្យស្អាត។
 - **Responsive behavior:** ប្រើ fluid spacing/type និង grid `auto-fit`/`minmax` ឬ container queries តាមសមស្រប។ អក្សរខ្មែរវែងត្រូវ wrap បាន; dialog និងរូបធំមិនលើស viewport; ជៀសវាងការអូសផ្ដេកនៃទំព័រទាំងមូល (package strip និង category chips អាចអូសក្នុងតំបន់របស់វា)។
@@ -119,6 +120,7 @@ src/
   app/               # App composition and global styles
   components/        # Reusable UI: CategoryFilter, SearchInput, DishCard, DishDialog, PackageCard, PackageDialog, Modal, FallbackImage
   data/              # Categories, dishes and wedding packages edited in code
+  features/book/     # Digital menu book pagination model, interactive reader and catalog PDF
   features/menu/     # Filtering logic and dish menu page
   features/packages/ # Package list and detail UI
   features/basket/   # Selection state, persistence and basket UI
@@ -128,7 +130,7 @@ src/
 public/images/       # Optimized dish photos and fallback image
 ```
 
-**ច្បាប់ស្ថាបត្យកម្ម:** data មិនភ្ជាប់ផ្ទាល់នឹង layout; filtering logic នៅ `features/menu`; package lookup នៅ `features/packages`; ការរើស និងរក្សាកន្រ្តកនៅ `features/basket`; ការរៀបសារ/PDF នៅ `features/handoff` ដោយយកពីទិន្នន័យសង្ខេបតែមួយ; UI components ទទួល data តាម props។ កុំបង្កើត abstraction ឬ state library លើសពីតម្រូវការ MVP។
+**ច្បាប់ស្ថាបត្យកម្ម:** data មិនភ្ជាប់ផ្ទាល់នឹង layout; ការបែងចែកទំព័រ សៀវភៅមុខម្ហូប និង PDF កាតាឡុកនៅ `features/book`; filtering logic នៅ `features/menu`; package lookup នៅ `features/packages`; ការរើស និងរក្សាកន្រ្តកនៅ `features/basket`; ការរៀបសារ/PDF នៅ `features/handoff` ដោយយកពីទិន្នន័យសង្ខេបតែមួយ; UI components ទទួល data តាម props។ កុំបង្កើត abstraction ឬ state library លើសពីតម្រូវការ MVP។
 
 ## 7. លក្ខខណ្ឌទទួលយក
 
@@ -148,6 +150,7 @@ public/images/       # Optimized dish photos and fallback image
 14. បញ្ជីទទេមិនអាចបើកលំហូរផ្ញើ/PDF បាន; ព័ត៌មានភ្ញៀវជាជម្រើស ហើយ form បង្ហាញកំហុសច្បាស់ចំពោះព័ត៌មានដែលបំពេញមិនត្រឹមត្រូវ។
 15. Link Telegram បើក chat ទៅ `@vannceo` និងបំពេញបញ្ជីម្ហូប/ព័ត៌មានភ្ញៀវជាមុន; UI បញ្ជាក់ថាភ្ញៀវត្រូវចុច Send ក្នុង Telegram។ មាន fallback ចម្លងសារ។
 16. PDF ដែលទាញយកអាចបើកបាន មានចំណងជើង «សន្លឹកមុខម្ហូប» អក្សរខ្មែរអានបាន បញ្ជីម្ហូប និងព័ត៌មានភ្ញៀវត្រឹមត្រូវ; មិនមានតម្លៃ ឬសញ្ញាថាបានទូទាត់។ បើ share PDF មិនគាំទ្រ ការទាញយកនៅដំណើរការ។
+17. ភ្ញៀវអាចបើក «សៀវភៅមុខម្ហូប» ពីប៊ូតុងលើ header ដើម្បីរុករកទំព័រតាមមាតិកា ជំពូក ប៊ូតុងទំព័រមុន/បន្ទាប់ ឬព្រួញ keyboard (បង្ហាញតែកញ្ចប់ និងម្ហូបដែលបាន publish ដោយគ្មានតម្លៃ ឬ gradient និងបិទវិញដោយត្រឡប់ focus ទៅប៊ូតុងដើម); ពេលភ្ជាប់ PDF កាតាឡុក (T038) អាចទាញយក «សៀវភៅមុខម្ហូប.pdf» ដែលបង្ហាញអក្សរខ្មែរ និងរូបភាពបានត្រឹមត្រូវ។
 
 ## 8. ត្រូវបញ្ជាក់មុនចាប់ផ្តើម build
 

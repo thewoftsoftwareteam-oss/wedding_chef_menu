@@ -35,6 +35,10 @@
   max-width: 42rem;
 }
 
+.dialogBook {
+  max-width: 60rem;
+}
+
 .topBar {
   flex-shrink: 0;
   display: flex;
