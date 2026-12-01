@@ -382,4 +382,72 @@ describe('Modal', () => {
     expect(bookDialog).toHaveClass(styles.dialog, styles.dialogBook);
     expect(bookDialog).not.toHaveClass(styles.dialogMd, styles.dialogLg);
   });
+
+  it('allows nested overflowing child touch scrolling inside size="book" via findScrollableAncestor while blocking backdrop and boundary scroll leak', () => {
+    render(
+      <Modal isOpen size="book" labelledBy="book-modal-title" onClose={() => {}}>
+        <div data-testid="book-shell" style={{ overflowY: 'hidden' }}>
+          <nav>ជំពូកសៀវភៅ</nav>
+          <div data-testid="book-stage" style={{ overflowY: 'auto' }}>
+            <h2 id="book-modal-title">សៀវភៅមុខម្ហូប</h2>
+            <p>ទំព័រមុខម្ហូប</p>
+          </div>
+        </div>
+      </Modal>,
+    );
+
+    const dialog = screen.getByRole('dialog');
+    const backdrop = dialog.parentElement as HTMLElement;
+    const bookShell = screen.getByTestId('book-shell');
+    const chapterNav = screen.getByText('ជំពូកសៀវភៅ');
+    const bookStage = screen.getByTestId('book-stage');
+    const paragraph = screen.getByText('ទំព័រមុខម្ហូប');
+
+    dialog.style.overflowY = 'hidden';
+    mockScrollMetrics(dialog, { clientHeight: 700, scrollHeight: 700, scrollTop: 0 });
+    mockScrollMetrics(bookShell, { clientHeight: 640, scrollHeight: 640, scrollTop: 0 });
+    mockScrollMetrics(bookStage, { clientHeight: 480, scrollHeight: 960, scrollTop: 0 });
+
+    // Backdrop & non-scrollable header/chapter regions never allow vertical touch scroll
+    dispatchTouch(backdrop, 'touchstart', [{ clientX: 50, clientY: 120 }]);
+    expect(dispatchTouch(backdrop, 'touchmove', [{ clientX: 50, clientY: 80 }])).toBe(false);
+
+    dispatchTouch(chapterNav, 'touchstart', [{ clientX: 50, clientY: 120 }]);
+    expect(dispatchTouch(chapterNav, 'touchmove', [{ clientX: 50, clientY: 80 }])).toBe(false);
+
+    // Sticky mode: .pageStage handles vertical touch scroll while blocking top/bottom boundary leaks
+    dispatchTouch(paragraph, 'touchstart', [{ clientX: 50, clientY: 200 }]);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 50, clientY: 230 }])).toBe(false);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 50, clientY: 160 }])).toBe(true);
+
+    bookStage.scrollTop = 180;
+    dispatchTouch(paragraph, 'touchstart', [{ clientX: 50, clientY: 200 }]);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 50, clientY: 230 }])).toBe(true);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 50, clientY: 170 }])).toBe(true);
+
+    bookStage.scrollTop = 480;
+    dispatchTouch(paragraph, 'touchstart', [{ clientX: 50, clientY: 200 }]);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 50, clientY: 160 }])).toBe(false);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 50, clientY: 230 }])).toBe(true);
+
+    // Horizontal swipe inside bookStage at boundary stays allowed
+    bookStage.scrollTop = 0;
+    dispatchTouch(paragraph, 'touchstart', [{ clientX: 120, clientY: 200 }]);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 70, clientY: 204 }])).toBe(true);
+
+    // Short/zoomed mode: bookShell scrolls while pageStage has overflowY visible
+    bookShell.style.overflowY = 'auto';
+    bookStage.style.overflowY = 'visible';
+    mockScrollMetrics(bookStage, { clientHeight: 480, scrollHeight: 480, scrollTop: 0 });
+    mockScrollMetrics(bookShell, { clientHeight: 240, scrollHeight: 520, scrollTop: 0 });
+
+    dispatchTouch(paragraph, 'touchstart', [{ clientX: 50, clientY: 200 }]);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 50, clientY: 230 }])).toBe(false);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 50, clientY: 170 }])).toBe(true);
+
+    bookShell.scrollTop = 280;
+    dispatchTouch(paragraph, 'touchstart', [{ clientX: 50, clientY: 200 }]);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 50, clientY: 160 }])).toBe(false);
+    expect(dispatchTouch(paragraph, 'touchmove', [{ clientX: 50, clientY: 230 }])).toBe(true);
+  });
 });

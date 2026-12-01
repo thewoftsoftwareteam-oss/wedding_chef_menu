@@ -37,6 +37,13 @@
 
 .dialogBook {
   max-width: 60rem;
+  height: min(46rem, calc(100dvh - var(--space-6)));
+  overflow-y: hidden;
+}
+
+.dialogBook > :not(.topBar) {
+  flex: 1 1 0%;
+  min-height: 0;
 }
 
 .topBar {
@@ -81,5 +88,9 @@
 
   .dialog {
     max-height: calc(100dvh - var(--space-12));
+  }
+
+  .dialogBook {
+    height: min(50rem, calc(100dvh - var(--space-12)));
   }
 }

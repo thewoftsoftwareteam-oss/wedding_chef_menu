@@ -61,6 +61,7 @@ export function DigitalBookDialog({
 }: DigitalBookDialogProps) {
   const headingId = useId();
   const contentRef = useRef<HTMLDivElement>(null);
+  const pageStageRef = useRef<HTMLDivElement>(null);
   const chapterListRef = useRef<HTMLDivElement>(null);
   const footerBarRef = useRef<HTMLDivElement>(null);
   const isMountedRef = useRef(true);
@@ -123,6 +124,12 @@ export function DigitalBookDialog({
     const dialogEl = contentRef.current?.closest('[role="dialog"]');
     if (dialogEl instanceof HTMLElement) {
       dialogEl.scrollTop = 0;
+    }
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0;
+    }
+    if (pageStageRef.current) {
+      pageStageRef.current.scrollTop = 0;
     }
 
     const listEl = chapterListRef.current;
@@ -326,7 +333,11 @@ export function DigitalBookDialog({
         </span>
       }
     >
-      <div ref={contentRef} className={styles.bookShell}>
+      <div
+        ref={contentRef}
+        className={styles.bookShell}
+        data-footer-sticky={isFooterSticky ? 'true' : 'false'}
+      >
         <nav className={styles.chapterNav} aria-label="ជំពូកសៀវភៅមុខម្ហូប">
           <div ref={chapterListRef} className={styles.chapterList}>
             {chapters.map((chapter) => {
@@ -348,7 +359,7 @@ export function DigitalBookDialog({
           </div>
         </nav>
 
-        <div className={styles.pageStage}>
+        <div ref={pageStageRef} className={styles.pageStage}>
           {currentPage.kind === 'cover' ? (
             <section className={`${styles.pageCard} ${styles.coverPage}`}>
               <p className={styles.coverEyebrow}>{currentPage.shopInfo.shopName}</p>

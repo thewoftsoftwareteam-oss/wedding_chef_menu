@@ -82,6 +82,9 @@ describe('DigitalBookDialog', () => {
     expect(nextBtn).not.toBeDisabled();
 
     const chapterNav = within(dialog).getByRole('navigation', { name: 'ជំពូកសៀវភៅមុខម្ហូប' });
+    const bookShell = chapterNav.parentElement as HTMLElement;
+    const pageStage = chapterNav.nextElementSibling as HTMLElement;
+    expect(bookShell).toHaveAttribute('data-footer-sticky', 'true');
     expect(within(chapterNav).getByRole('button', { name: 'ក្របមុខ' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -89,8 +92,12 @@ describe('DigitalBookDialog', () => {
 
     // Flip to TOC via Next button
     dialog.scrollTop = 180;
+    bookShell.scrollTop = 140;
+    pageStage.scrollTop = 260;
     await user.click(nextBtn);
     expect(dialog.scrollTop).toBe(0);
+    expect(bookShell.scrollTop).toBe(0);
+    expect(pageStage.scrollTop).toBe(0);
     expect(within(dialog).getByRole('heading', { level: 2, name: 'មាតិកា' })).toBeInTheDocument();
     expect(within(chapterNav).getByRole('button', { name: 'មាតិកា' })).toHaveAttribute(
       'aria-current',
@@ -104,8 +111,12 @@ describe('DigitalBookDialog', () => {
       name: new RegExp(`សម្ល និងស៊ុប.*ទំព័រ ${toKhmerDigits(soupsTocEntry.pageNumber)}`),
     });
     dialog.scrollTop = 220;
+    bookShell.scrollTop = 160;
+    pageStage.scrollTop = 310;
     await user.click(soupsTocBtn);
     expect(dialog.scrollTop).toBe(0);
+    expect(bookShell.scrollTop).toBe(0);
+    expect(pageStage.scrollTop).toBe(0);
     expect(within(dialog).getByRole('heading', { level: 2, name: 'សម្ល និងស៊ុប' })).toBeInTheDocument();
     expect(within(chapterNav).getByRole('button', { name: 'សម្ល និងស៊ុប' })).toHaveAttribute(
       'aria-current',
@@ -121,7 +132,11 @@ describe('DigitalBookDialog', () => {
     );
 
     // Jump to Packages via chapter strip and verify package cards + FallbackImage
+    bookShell.scrollTop = 90;
+    pageStage.scrollTop = 190;
     await user.click(within(chapterNav).getByRole('button', { name: 'កញ្ចប់ម្ហូបរោងការ' }));
+    expect(bookShell.scrollTop).toBe(0);
+    expect(pageStage.scrollTop).toBe(0);
     expect(
       within(dialog).getByRole('heading', { level: 2, name: 'កញ្ចប់ម្ហូបរោងការ' }),
     ).toBeInTheDocument();
@@ -136,7 +151,9 @@ describe('DigitalBookDialog', () => {
     ).toBeInTheDocument();
 
     // Advance within Packages chapter, then into first category, then back via ArrowLeft
+    pageStage.scrollTop = 150;
     await user.keyboard('{ArrowRight}');
+    expect(pageStage.scrollTop).toBe(0);
     expect(within(dialog).getByText(/ទំព័រ ២ \/ ២/)).toBeInTheDocument();
     await user.keyboard('{ArrowRight}');
     expect(within(dialog).getByRole('heading', { level: 2, name: 'អាហារសាមគ្គី' })).toBeInTheDocument();
@@ -607,5 +624,72 @@ describe('DigitalBookDialog', () => {
     expect(
       within(reopenedDialog).getByRole('button', { name: 'ទាញយកសៀវភៅ (PDF)' }),
     ).not.toBeDisabled();
+  });
+
+  it('toggles data-footer-sticky between true and false for short landscape viewports and tall zoomed footers', () => {
+    const innerHeightDescriptor = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+    let mockInnerHeight = 900;
+    let mockDialogHeight = 800;
+    let mockFooterHeight = 115;
+
+    Object.defineProperty(window, 'innerHeight', {
+      configurable: true,
+      get: () => mockInnerHeight,
+    });
+
+    try {
+      render(
+        <DigitalBookDialog
+          isOpen
+          shopInfo={SITE_INFO}
+          categories={CATEGORIES}
+          dishes={DISHES}
+          packages={WEDDING_PACKAGES}
+          onClose={() => {}}
+        />,
+      );
+
+      const dialog = screen.getByRole('dialog');
+      const bookShell = dialog.querySelector<HTMLElement>('[data-footer-sticky]')!;
+      const footerBar = dialog.querySelector<HTMLElement>('[data-sticky]')!;
+
+      vi.spyOn(dialog, 'getBoundingClientRect').mockImplementation(
+        () => ({ height: mockDialogHeight }) as DOMRect,
+      );
+      vi.spyOn(footerBar, 'getBoundingClientRect').mockImplementation(
+        () => ({ height: mockFooterHeight }) as DOMRect,
+      );
+
+      fireEvent(window, new Event('resize'));
+      expect(bookShell).toHaveAttribute('data-footer-sticky', 'true');
+      expect(footerBar).toHaveAttribute('data-sticky', 'true');
+
+      // Short landscape viewport (<= 480px) switches to non-sticky inner scroll
+      mockInnerHeight = 320;
+      mockDialogHeight = 296;
+      fireEvent(window, new Event('resize'));
+      expect(bookShell).toHaveAttribute('data-footer-sticky', 'false');
+      expect(footerBar).toHaveAttribute('data-sticky', 'false');
+
+      // Tall viewport with 200% zoomed footer (> 25% of fixed dialog height) keeps false
+      mockInnerHeight = 812;
+      mockDialogHeight = 764;
+      mockFooterHeight = 240;
+      fireEvent(window, new Event('resize'));
+      expect(bookShell).toHaveAttribute('data-footer-sticky', 'false');
+      expect(footerBar).toHaveAttribute('data-sticky', 'false');
+
+      // Restoring normal viewport and footer ratio restores sticky footer
+      mockInnerHeight = 900;
+      mockDialogHeight = 800;
+      mockFooterHeight = 115;
+      fireEvent(window, new Event('resize'));
+      expect(bookShell).toHaveAttribute('data-footer-sticky', 'true');
+      expect(footerBar).toHaveAttribute('data-sticky', 'true');
+    } finally {
+      if (innerHeightDescriptor) {
+        Object.defineProperty(window, 'innerHeight', innerHeightDescriptor);
+      }
+    }
   });
 });
