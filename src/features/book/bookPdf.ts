@@ -1,6 +1,7 @@
 import type { Dish } from '../../types/menu';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
 import { toKhmerDigits } from '../../utils/khmer';
+import { formatTelegramDisplayLabel } from '../../utils/telegram';
 import {
   createA4PageCanvas,
   createTextMeasurer,
@@ -59,10 +60,6 @@ export type GenerateDigitalBookPdfOptions = {
   baseUrl?: string;
   onProgress?: (progress: BookPdfProgress) => void;
 };
-
-function normalizeTelegramUsername(username: string): string {
-  return username.trim().replace(/^@+/, '');
-}
 
 function yieldToBrowserFrame(): Promise<void> {
   return new Promise((resolve) => {
@@ -450,12 +447,12 @@ function drawCoverPage(
     44,
   );
 
-  const normalizedTelegram = normalizeTelegramUsername(page.shopInfo.telegramUsername);
-  if (normalizedTelegram) {
+  const telegramLabel = formatTelegramDisplayLabel(page.shopInfo.telegramUsername);
+  if (telegramLabel) {
     y += 4;
     y = drawCenteredWrappedBlock(
       ctx,
-      `Telegram: @${normalizedTelegram}`,
+      `Telegram: ${telegramLabel}`,
       centerX,
       y,
       900,
@@ -1178,7 +1175,7 @@ function drawBackCoverPage(ctx: CanvasRenderingContext2D, page: BookBackCoverPag
   ctx.fillRect(0, 1754 - COVER_BAR_HEIGHT, PDF_A4_WIDTH_PX, COVER_BAR_HEIGHT);
 
   const { shopInfo } = page;
-  const cleanTelegram = normalizeTelegramUsername(shopInfo.telegramUsername);
+  const telegramLabel = formatTelegramDisplayLabel(shopInfo.telegramUsername);
 
   // Header panel
   let y = 68;
@@ -1208,7 +1205,7 @@ function drawBackCoverPage(ctx: CanvasRenderingContext2D, page: BookBackCoverPag
 
   // Panel 1: Phones & Telegram
   const phoneRows = Math.ceil(shopInfo.phones.length / 2);
-  const telegramRowH = cleanTelegram ? 76 : 0;
+  const telegramRowH = telegramLabel ? 76 : 0;
   const phonesPanelH = Math.max(140, 88 + phoneRows * 68 + telegramRowH + 16);
 
   drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, phonesPanelH, 18, {
@@ -1236,8 +1233,8 @@ function drawBackCoverPage(ctx: CanvasRenderingContext2D, page: BookBackCoverPag
     ctx.fillText(phone, chipX + 20, chipY + 35);
   });
 
-  if (cleanTelegram) {
-    const tgLabel = `Telegram: @${cleanTelegram}`;
+  if (telegramLabel) {
+    const tgLabel = `Telegram: ${telegramLabel}`;
     ctx.font = `700 22px ${PDF_FONT_FAMILY}`;
     const tgW = Math.min(CONTENT_WIDTH - 64, Math.ceil(ctx.measureText(tgLabel).width) + 52);
     const tgY = y + 74 + phoneRows * 68 + 8;

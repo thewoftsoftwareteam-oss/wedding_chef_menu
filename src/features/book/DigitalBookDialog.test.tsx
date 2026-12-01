@@ -173,8 +173,9 @@ describe('DigitalBookDialog', () => {
 
     const phoneLink = within(dialog).getByRole('link', { name: '092 98 23 00' });
     expect(phoneLink).toHaveAttribute('href', 'tel:092982300');
-    const telegramLink = within(dialog).getByRole('link', { name: 'Telegram: @vannceo' });
-    expect(telegramLink).toHaveAttribute('href', 'https://t.me/vannceo');
+    const telegramLink = within(dialog).getByRole('link', { name: 'Telegram: 096 49 78 343' });
+    expect(telegramLink).toHaveAttribute('href', 'https://t.me/+855964978343');
+    expect(dialog.textContent).not.toContain('@+');
 
     // Zero price or checkout wording across rendered text
     expect(dialog.textContent).not.toMatch(/[$៛]|USD|KHR|វិក្កយបត្រទូទាត់/);
@@ -691,5 +692,39 @@ describe('DigitalBookDialog', () => {
         Object.defineProperty(window, 'innerHeight', innerHeightDescriptor);
       }
     }
+  });
+
+  it('supports @username Telegram targets and hides Telegram link when target is blank on Back Cover', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <DigitalBookDialog
+        isOpen
+        shopInfo={{ ...SITE_INFO, telegramUsername: 'vannceo' }}
+        categories={CATEGORIES}
+        dishes={DISHES}
+        packages={WEDDING_PACKAGES}
+        onClose={() => {}}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog');
+    const chapterNav = within(dialog).getByRole('navigation', { name: 'ជំពូកសៀវភៅមុខម្ហូប' });
+    await user.click(within(chapterNav).getByRole('button', { name: 'ទំនាក់ទំនង' }));
+
+    const usernameLink = within(dialog).getByRole('link', { name: 'Telegram: @vannceo' });
+    expect(usernameLink).toHaveAttribute('href', 'https://t.me/vannceo');
+
+    rerender(
+      <DigitalBookDialog
+        isOpen
+        shopInfo={{ ...SITE_INFO, telegramUsername: '' }}
+        categories={CATEGORIES}
+        dishes={DISHES}
+        packages={WEDDING_PACKAGES}
+        onClose={() => {}}
+      />,
+    );
+
+    expect(within(screen.getByRole('dialog')).queryByRole('link', { name: /^Telegram:/ })).not.toBeInTheDocument();
   });
 });

@@ -294,7 +294,8 @@ describe('bookPdf', () => {
     expect(allRenderedText).toContain('មាតិកាសៀវភៅមុខម្ហូប');
     expect(allRenderedText).toContain('ម្ហូបឆា (ត)');
     expect(allRenderedText).toContain(SITE_INFO.ownerName);
-    expect(allRenderedText).toContain(`@${SITE_INFO.telegramUsername}`);
+    expect(allRenderedText).toContain('Telegram: 096 49 78 343');
+    expect(allRenderedText).not.toContain('@+');
     for (const phone of SITE_INFO.phones) {
       expect(allRenderedText).toContain(phone);
     }
@@ -588,7 +589,7 @@ describe('bookPdf', () => {
     ).toBeGreaterThanOrEqual(30);
     expect(
       parseFontSizePx(
-        coverEntries.find((entry) => entry.text.includes(`@${SITE_INFO.telegramUsername}`))!.font,
+        coverEntries.find((entry) => entry.text === 'Telegram: 096 49 78 343')!.font,
       ),
     ).toBeGreaterThanOrEqual(24);
     expect(
@@ -693,7 +694,7 @@ describe('bookPdf', () => {
       expect(flowTextJoined).toContain(dish.name);
     }
 
-    // Back Cover upgraded shopName (>= 28px) and ownerName (>= 26px)
+    // Back Cover upgraded shopName (>= 28px), ownerName (>= 26px), and Telegram phone label without @+
     const backCoverEntries = pageEntries[layout.totalPages - 1];
     expect(
       parseFontSizePx(backCoverEntries.find((entry) => entry.text === SITE_INFO.shopName)!.font),
@@ -704,6 +705,9 @@ describe('bookPdf', () => {
           .font,
       ),
     ).toBeGreaterThanOrEqual(26);
+    expect(
+      backCoverEntries.find((entry) => entry.text === 'Telegram: 096 49 78 343'),
+    ).toBeDefined();
 
     // Split categories show (ត); single-section categories never show (ត)
     expect(flowTextJoined).toContain('អាហារសាមគ្គី (ត)');
@@ -725,6 +729,7 @@ describe('bookPdf', () => {
     expect(renderedText).not.toContain('ម្ជូរទឹកដូង');
     expect(renderedText).not.toContain('បានគាត់ត្រ');
     expect(renderedText).not.toContain('ខ្ទី');
+    expect(renderedText).not.toContain('@+');
     expect(renderedText).not.toMatch(/[$៛]|រៀល|USD|KHR|paid|receipt/i);
     expect(PDF_A4_WIDTH_PX).toBe(1240);
     expect(PDF_A4_HEIGHT_PX).toBe(1754);
@@ -836,5 +841,64 @@ describe('bookPdf', () => {
     );
     expect(longDishPrefixEntries.length).toBeGreaterThanOrEqual(2);
     expect(longDishPrefixEntries.every((entry) => parseFontSizePx(entry.font) <= 27)).toBe(true);
+  });
+
+  it('renders @username Telegram label cleanly on Cover and Back Cover for username fixtures and omits blank targets', async () => {
+    const categories: Category[] = [{ id: 'cat-1', name: 'អាហារសាមគ្គី', order: 1 }];
+    const dishes: Dish[] = [
+      {
+        id: 'd1',
+        name: 'ប្រហិតស្រួយ',
+        categoryId: 'cat-1',
+        image: '/images/fallback.webp',
+        imageAlt: 'ប្រហិតស្រួយ',
+        order: 1,
+        isPublished: true,
+      },
+    ];
+
+    class ReadyImage {
+      naturalWidth = 480;
+      naturalHeight = 360;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_url: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    globalThis.Image = ReadyImage as unknown as typeof Image;
+
+    const trackerUsername = createTrackedCanvasContext();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(trackerUsername.ctx);
+    const usernamePages: string[][] = [];
+    let cursor = 0;
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => {
+      usernamePages.push(trackerUsername.drawnTexts.slice(cursor));
+      cursor = trackerUsername.drawnTexts.length;
+      return 'data:image/jpeg;base64,user';
+    });
+
+    const usernameModel = buildDigitalBookModel({
+      shopInfo: { ...SITE_INFO, telegramUsername: '@vannceo' },
+      categories,
+      dishes,
+      packages: [],
+    });
+    await generateDigitalBookPdfBlob(usernameModel, { baseUrl: '/' });
+
+    expect(usernamePages[0]).toContain('Telegram: @vannceo');
+    expect(usernamePages[usernamePages.length - 1]).toContain('Telegram: @vannceo');
+
+    const trackerBlank = createTrackedCanvasContext();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(trackerBlank.ctx);
+    const blankModel = buildDigitalBookModel({
+      shopInfo: { ...SITE_INFO, telegramUsername: '' },
+      categories,
+      dishes,
+      packages: [],
+    });
+    await generateDigitalBookPdfBlob(blankModel, { baseUrl: '/' });
+
+    expect(trackerBlank.drawnTexts.some((t) => t.startsWith('Telegram:'))).toBe(false);
   });
 });

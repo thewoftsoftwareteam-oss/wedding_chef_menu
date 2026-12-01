@@ -2,7 +2,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
+import { SITE_INFO } from '../../data/site';
 import { STORAGE_KEY } from '../basket/basketStorage';
+import type { HandoffSummary } from './handoffSummary';
+import { HandoffSection } from './HandoffSection';
 import * as pdfActions from './pdfActions';
 import * as pdfSummary from './pdfSummary';
 
@@ -23,7 +26,7 @@ describe('Handoff integration', { timeout: 15_000 }, () => {
     vi.restoreAllMocks();
   });
 
-  it('hides handoff when basket is empty and renders live preview + Telegram @vannceo link when populated', async () => {
+  it('hides handoff when basket is empty and renders live preview + Telegram 096 49 78 343 link when populated', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -38,13 +41,14 @@ describe('Handoff integration', { timeout: 15_000 }, () => {
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('ព័ត៌មានកម្មវិធី និងការផ្ញើទៅម្ចាស់')).toBeInTheDocument();
+    expect(within(dialog).getByText(/បើក Telegram ទៅកាន់ 096 49 78 343/)).toBeInTheDocument();
     expect(within(dialog).getByText(/ត្រូវចុច Send នៅក្នុង Telegram/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/បានផ្ញើជោគជ័យ/)).not.toBeInTheDocument();
 
     // Blank optional fields allow navigation & populate Telegram URL accurately
     const telegramLink = within(dialog).getByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' });
     const href = telegramLink.getAttribute('href') ?? '';
-    expect(href.startsWith('https://t.me/vannceo?text=')).toBe(true);
+    expect(href.startsWith('https://t.me/+855964978343?text=')).toBe(true);
     expect(decodeURIComponent(href.split('?text=')[1])).toContain('ប្រហិតស្រួយ');
 
     // Fill optional guest inquiry fields and verify live summary updates while localStorage remains dishIds-only
@@ -60,9 +64,12 @@ describe('Handoff integration', { timeout: 15_000 }, () => {
 
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('{"dishIds":["dish-01"]}');
 
-    // Direct chat fallback points to @vannceo without @ in URL
-    const directChatLink = within(dialog).getByRole('link', { name: 'បើក chat @vannceo' });
-    expect(directChatLink).toHaveAttribute('href', 'https://t.me/vannceo');
+    // Direct chat fallback points to +855964978343 with human-readable 096 49 78 343 and zero @+
+    const directChatLink = within(dialog).getByRole('link', {
+      name: 'បើក chat Telegram (096 49 78 343)',
+    });
+    expect(directChatLink).toHaveAttribute('href', 'https://t.me/+855964978343');
+    expect(dialog.textContent).not.toContain('@+');
 
     // Ensure clicking valid Telegram link does not call preventDefault (prevent actual browser nav cleanly at document)
     let defaultPrevented = true;
@@ -210,7 +217,7 @@ describe('Handoff integration', { timeout: 15_000 }, () => {
     });
   });
 
-  it('carries package-only and mixed package + dish selections into Telegram @vannceo URL and PDF generation', async () => {
+  it('carries package-only and mixed package + dish selections into Telegram 096 49 78 343 URL and PDF generation', async () => {
     const user = userEvent.setup();
     const pdfSpy = vi
       .spyOn(pdfSummary, 'generateMenuSummaryPdfBlob')
@@ -227,7 +234,8 @@ describe('Handoff integration', { timeout: 15_000 }, () => {
     const dialog = screen.getByRole('dialog');
     const telegramLink = within(dialog).getByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' });
     const pkgOnlyHref = telegramLink.getAttribute('href') ?? '';
-    expect(pkgOnlyHref.startsWith('https://t.me/vannceo?text=')).toBe(true);
+    expect(pkgOnlyHref.startsWith('https://t.me/+855964978343?text=')).toBe(true);
+    expect(pkgOnlyHref).not.toContain('@+');
     const pkgOnlyDecoded = decodeURIComponent(pkgOnlyHref.split('?text=')[1]);
     expect(pkgOnlyDecoded).toContain('១ ឈុត');
     expect(pkgOnlyDecoded).toContain('កញ្ចប់មង្គលការប្រពៃណី');
@@ -255,6 +263,7 @@ describe('Handoff integration', { timeout: 15_000 }, () => {
     const mixedHref = within(mixedDialog)
       .getByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' })
       .getAttribute('href')!;
+    expect(mixedHref.startsWith('https://t.me/+855964978343?text=')).toBe(true);
     const mixedDecoded = decodeURIComponent(mixedHref.split('?text=')[1]);
     expect(mixedDecoded).toContain('១ ឈុត • ១ មុខ');
     expect(mixedDecoded).toContain('ឈ្មោះភ្ញៀវ៖ សុខ ចាន់ដា');
@@ -265,6 +274,77 @@ describe('Handoff integration', { timeout: 15_000 }, () => {
     // EventInquiry stays ephemeral; localStorage stores only IDs
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe(
       '{"dishIds":["dish-01"],"packageIds":["pkg-traditional"]}',
+    );
+  });
+
+  it('renders phone and @vannceo username long-URL warnings, fallback links, and blank-target subtext cleanly', () => {
+    const longSummary: HandoffSummary = {
+      title: 'សន្លឹកមុខម្ហូប',
+      shopName: SITE_INFO.shopName,
+      ownerName: SITE_INFO.ownerName,
+      phones: SITE_INFO.phones,
+      packages: [],
+      packageCount: 0,
+      dishes: [{ order: 1, id: 'dish-01', name: 'ប្រហិតស្រួយ' }],
+      totalCount: 1,
+      inquiry: { note: 'ក'.repeat(1500) },
+    };
+
+    const { rerender, container } = render(
+      <HandoffSection
+        summary={longSummary}
+        inquiry={{ note: 'ក'.repeat(1500) }}
+        onInquiryChange={() => {}}
+        shopInfo={SITE_INFO}
+      />,
+    );
+
+    expect(screen.getByText(/បើក Telegram ទៅកាន់ 096 49 78 343/)).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'ភ្ជាប់ផ្ញើក្នុង Telegram (096 49 78 343)។',
+    );
+    expect(screen.getByRole('link', { name: 'បើក chat Telegram (096 49 78 343)' })).toHaveAttribute(
+      'href',
+      'https://t.me/+855964978343',
+    );
+    expect(
+      screen.getByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' }).getAttribute('href'),
+    ).toMatch(/^https:\/\/t\.me\/\+855964978343\?text=/);
+    expect(container.textContent).not.toContain('@+');
+
+    rerender(
+      <HandoffSection
+        summary={longSummary}
+        inquiry={{ note: 'ក'.repeat(1500) }}
+        onInquiryChange={() => {}}
+        shopInfo={{ ...SITE_INFO, telegramUsername: '@vannceo' }}
+      />,
+    );
+
+    expect(screen.getByText(/បើក Telegram ទៅកាន់ @vannceo/)).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('ភ្ជាប់ផ្ញើក្នុង chat @vannceo។');
+    expect(screen.getByRole('link', { name: 'បើក chat @vannceo' })).toHaveAttribute(
+      'href',
+      'https://t.me/vannceo',
+    );
+    expect(
+      screen.getByRole('link', { name: 'ផ្ញើទៅម្ចាស់តាម Telegram' }).getAttribute('href'),
+    ).toMatch(/^https:\/\/t\.me\/vannceo\?text=/);
+
+    rerender(
+      <HandoffSection
+        summary={longSummary}
+        inquiry={{ note: 'ក'.repeat(1500) }}
+        onInquiryChange={() => {}}
+        shopInfo={{ ...SITE_INFO, telegramUsername: '' }}
+      />,
+    );
+
+    expect(screen.getByText(/បើក Telegram ឬទាញយកសន្លឹកមុខម្ហូប/)).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('ភ្ជាប់ផ្ញើក្នុង Telegram។');
+    expect(screen.getByRole('link', { name: 'បើក chat Telegram' })).toHaveAttribute(
+      'href',
+      'https://t.me/',
     );
   });
 });

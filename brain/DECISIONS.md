@@ -1,5 +1,10 @@
 # Decision log (newest on top)
 
+## 2026-12-01 — Switch owner Telegram chat target from `@vannceo` to phone `096 49 78 343` (`+855964978343`) (`T043`)
+- Updated `SITE_INFO.telegramUsername` in `src/data/site.ts` to `'+855964978343'` (preserving the `ShopInfo.telegramUsername` field name in `src/types/menu.ts` for compatibility), superseding the `2026-11-28` `@vannceo` target decision.
+- Consolidated Telegram target normalization (`+855` E.164, local Cambodian `0xx ...`, international `+...`, and `@username`), phone detection, display formatting (`096 49 78 343` without `@`), `https://t.me/+855964978343` chat URLs, and `?text=` share URLs in `src/utils/telegram.ts` (re-exported by `src/features/handoff/telegramLink.ts`).
+- Wired `HandoffSection`, `DigitalBookDialog` Back Cover, and `bookPdf` Cover/Back Cover to the shared helper so phone targets never render `@+` while `@username` fixtures remain supported.
+
 ## 2026-12-01 — Require explicit user permission before git push; keep reviewed local commits authorized
 - Updated `brain/RULES.md`, `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.codex/skills/wedding-menu-images/SKILL.md`, and `brain/NOW.md` (`T036`) to supersede the prior standing push authorization: completed, reviewed work and verified fast-track photo/data updates (`## Fast-Track Content Rule`) remain authorized for local commits (`git commit`) on `main`, while `git push` to GitHub must never run automatically and always requires explicit user permission first.
 - Pushing `main` still triggers `.github/workflows/deploy-pages.yml`; verify the GitHub Actions deployment workflow and live site/HTTP 200 assets only after a user-approved push.
@@ -51,7 +56,7 @@
 - `GEMINI.md` imports the project spec and brain; `.gemini/agents/` defines coordinator, developer, and reviewer roles.
 - Gemini subagents cannot invoke one another, so the main session performs the handoffs and updates `brain/TASKS.md`.
 
-## 2026-11-28 — Use `@vannceo` for the owner's Telegram chat
+## 2026-11-28 — Use `@vannceo` for the owner's Telegram chat (superseded)
 - The user supplied this username for the selected-dish handoff.
 - Build Telegram links with `vannceo` as the URL path and let the guest confirm sending in Telegram.
 

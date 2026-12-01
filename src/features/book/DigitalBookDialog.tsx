@@ -4,6 +4,7 @@ import { FallbackImage } from '../../components/FallbackImage/FallbackImage';
 import { Modal } from '../../components/Modal/Modal';
 import type { Category, Dish, ShopInfo, WeddingPackage } from '../../types/menu';
 import { toKhmerDigits } from '../../utils/khmer';
+import { buildTelegramChatUrl, formatTelegramDisplayLabel } from '../../utils/telegram';
 import {
   canSharePdfFile,
   downloadPdfBlob,
@@ -32,11 +33,6 @@ type DigitalBookDialogProps = {
 
 function toTelHref(phone: string): string {
   return `tel:${phone.replace(/\s+/g, '')}`;
-}
-
-function buildTelegramChatUrl(username: string): string {
-  const normalized = username.trim().replace(/^@+/, '');
-  return `https://t.me/${normalized}`;
 }
 
 function isTextEntryElement(node: EventTarget | null): boolean {
@@ -319,7 +315,8 @@ export function DigitalBookDialog({
   }
 
   const isPdfBusy = activePdfAction !== null;
-  const normalizedTelegramUsername = shopInfo.telegramUsername.trim().replace(/^@+/, '');
+  const telegramDisplayLabel = formatTelegramDisplayLabel(shopInfo.telegramUsername);
+  const telegramChatUrl = buildTelegramChatUrl(shopInfo.telegramUsername);
 
   return (
     <Modal
@@ -587,15 +584,15 @@ export function DigitalBookDialog({
                       </li>
                     ))}
                   </ul>
-                  {normalizedTelegramUsername ? (
+                  {telegramDisplayLabel ? (
                     <div className={styles.telegramWrap}>
                       <a
                         className={styles.telegramLink}
-                        href={buildTelegramChatUrl(normalizedTelegramUsername)}
+                        href={telegramChatUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        Telegram: @{normalizedTelegramUsername}
+                        Telegram: {telegramDisplayLabel}
                       </a>
                     </div>
                   ) : null}

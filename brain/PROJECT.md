@@ -21,7 +21,7 @@ A clean, modern, Khmer-first menu that works well on phone, tablet, and desktop.
 
 - Wedding packages are part of the first release, alongside dishes by category.
 - Guests can select individual dishes into a basket, review/remove them, and copy the list. The selection persists in the same browser; it is not a checkout or server submission.
-- Telegram is the owner's preferred channel; the owner username is `@vannceo`. The site prepares a message to that chat, and the guest sends it in Telegram. The PDF is titled «សន្លឹកមុខម្ហូប»; it is not a paid receipt.
+- Telegram is the owner's preferred channel; the owner Telegram phone target is `096 49 78 343` (`+855964978343`). The site prepares a message to that chat, and the guest sends it in Telegram. The PDF is titled «សន្លឹកមុខម្ហូប»; it is not a paid receipt.
 - All image files used by the site, including dish, package, logo, and fallback images, must be real `.webp` files and optimized before deployment.
 - Design: clean and modern, no gradients; responsive across device sizes and orientations.
 - Brand details, real dish/package content, images, domain, and final inquiry fields are still needed; do not invent them as final content.

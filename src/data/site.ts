@@ -17,6 +17,6 @@ export const SITE_INFO: ShopInfo = {
     'ទទួលធ្វើម្ហូបគ្រប់ពិធី',
     'មានសេវាកម្មរៀបចំ៖ សម្អាងការ, រោង, តុការ, មេក្រូ, ជាងថតវីដេអូ និងរូបសន្លឹក, ភ្លេងបុរាណខ្មែរ និងតែងផ្ទះសម្រាប់ជួល',
   ],
-  telegramUsername: 'vannceo',
+  telegramUsername: '+855964978343',
   fallbackImage: '/images/fallback.webp',
 };

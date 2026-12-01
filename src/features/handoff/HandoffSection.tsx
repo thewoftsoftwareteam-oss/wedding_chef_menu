@@ -7,7 +7,8 @@ import { generateMenuSummaryPdfBlob } from './pdfSummary';
 import {
   buildTelegramChatUrl,
   buildTelegramShareUrl,
-  normalizeTelegramUsername,
+  formatTelegramDisplayLabel,
+  isTelegramPhoneTarget,
 } from './telegramLink';
 import {
   validateEventInquiry,
@@ -65,12 +66,23 @@ export function HandoffSection({
     return null;
   }
 
-  const cleanUsername = normalizeTelegramUsername(shopInfo.telegramUsername);
+  const telegramLabel = formatTelegramDisplayLabel(shopInfo.telegramUsername);
+  const isPhoneTarget = isTelegramPhoneTarget(shopInfo.telegramUsername);
   const chatUrl = buildTelegramChatUrl(shopInfo.telegramUsername);
   const { url: shareUrl, isUrlTooLong } = buildTelegramShareUrl(
     shopInfo.telegramUsername,
     message,
   );
+  const warningTarget = telegramLabel
+    ? isPhoneTarget
+      ? `Telegram (${telegramLabel})`
+      : `chat ${telegramLabel}`
+    : 'Telegram';
+  const fallbackChatLabel = telegramLabel
+    ? isPhoneTarget
+      ? `បើក chat Telegram (${telegramLabel})`
+      : `បើក chat ${telegramLabel}`
+    : 'បើក chat Telegram';
 
   function focusField(field: InquiryField) {
     const refs: Record<InquiryField, HTMLElement | null> = {
@@ -219,8 +231,9 @@ export function HandoffSection({
           ព័ត៌មានកម្មវិធី និងការផ្ញើទៅម្ចាស់
         </h3>
         <p className={styles.subtext}>
-          ព័ត៌មានខាងក្រោមជាជម្រើស៖ លោកអ្នកអាចទុកទំនេរ ហើយបើក Telegram ទៅកាន់ @{cleanUsername}{' '}
-          ឬទាញយកសន្លឹកមុខម្ហូប (PDF) បានភ្លាមៗ។
+          {telegramLabel
+            ? `ព័ត៌មានខាងក្រោមជាជម្រើស៖ លោកអ្នកអាចទុកទំនេរ ហើយបើក Telegram ទៅកាន់ ${telegramLabel} ឬទាញយកសន្លឹកមុខម្ហូប (PDF) បានភ្លាមៗ។`
+            : 'ព័ត៌មានខាងក្រោមជាជម្រើស៖ លោកអ្នកអាចទុកទំនេរ ហើយបើក Telegram ឬទាញយកសន្លឹកមុខម្ហូប (PDF) បានភ្លាមៗ។'}
         </p>
       </div>
 
@@ -350,7 +363,7 @@ export function HandoffSection({
       {isUrlTooLong ? (
         <p className={styles.warningBox} role="note">
           សារមានប្រវែងវែង តំណ Telegram អាចកាត់ខ្លីលើឧបករណ៍ខ្លះ។ សូមចុច «ចម្លងសារសម្រាប់ Telegram»
-          ឬទាញយក PDF រួចភ្ជាប់ផ្ញើក្នុង chat @{cleanUsername}។
+          ឬទាញយក PDF រួចភ្ជាប់ផ្ញើក្នុង {warningTarget}។
         </p>
       ) : null}
 
@@ -403,7 +416,7 @@ export function HandoffSection({
             rel="noopener noreferrer"
             className={styles.secondaryLink}
           >
-            បើក chat @{cleanUsername}
+            {fallbackChatLabel}
           </a>
         </div>
       </div>
