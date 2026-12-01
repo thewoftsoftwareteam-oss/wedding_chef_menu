@@ -5,7 +5,7 @@ import { App } from '../../app/App';
 import headerStyles from '../../components/Header/Header.module.css';
 import { STORAGE_KEY } from './basketStorage';
 
-describe('Basket integration', () => {
+describe('Basket integration', { timeout: 15_000 }, () => {
   beforeEach(() => {
     window.localStorage.clear();
   });

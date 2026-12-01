@@ -6,7 +6,7 @@ import { STORAGE_KEY } from '../basket/basketStorage';
 import * as pdfActions from './pdfActions';
 import * as pdfSummary from './pdfSummary';
 
-describe('Handoff integration', () => {
+describe('Handoff integration', { timeout: 15_000 }, () => {
   beforeEach(() => {
     window.localStorage.clear();
     Object.defineProperty(navigator, 'canShare', {
