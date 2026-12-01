@@ -1,3 +1,4 @@
+import type { Dish } from '../../types/menu';
 import { resolvePublicAssetUrl } from '../../utils/assetUrl';
 import { toKhmerDigits } from '../../utils/khmer';
 import {
@@ -11,16 +12,25 @@ import {
   PDF_FONT_FAMILY,
   PDF_PALETTE,
   resetA4PageCanvas,
+  traceRoundedRectPath,
   wrapTextLines,
 } from '../../utils/pdfCanvas';
 import type {
   BookBackCoverPage,
-  BookCategoryPage,
   BookCoverPage,
   BookPackagesPage,
   BookTocPage,
   DigitalBookModel,
 } from './bookModel';
+import {
+  type BookCategoryFlowPage,
+  buildDigitalBookPdfLayout,
+  type CategoryFlowSection,
+  DISH_ROW_GAP,
+  DISH_ROW_HEIGHT,
+  SECTION_HEADER_BOX_HEIGHT,
+  SECTION_HEADER_HEIGHT,
+} from './bookPdfLayout';
 
 export const BOOK_PDF_FILENAME = 'សៀវភៅមុខម្ហូប.pdf';
 
@@ -868,140 +878,204 @@ function drawPackagesPage(
   });
 }
 
-function drawCategoryPage(
+function drawCategorySectionBanner(
   ctx: CanvasRenderingContext2D,
-  page: BookCategoryPage,
-  shopName: string,
-  loadedImages: ReadonlyMap<string, HTMLImageElement | null>,
-  fallbackUrl: string,
-  baseUrl: string | undefined,
+  section: CategoryFlowSection,
 ): void {
-  let y = drawInnerPageHeader(ctx, shopName);
+  const bannerY = section.y;
+  const radius = 14;
 
-  const isContinuation = page.subPageIndex > 1;
-  const headingText = isContinuation ? `${page.category.name} (ត)` : page.category.name;
+  drawRoundedRect(ctx, MARGIN_X, bannerY, CONTENT_WIDTH, SECTION_HEADER_BOX_HEIGHT, radius, {
+    fillStyle: PDF_PALETTE.surface,
+  });
 
-  const badgeText = `${toKhmerDigits(page.categoryDishTotal)} មុខ`;
-  ctx.font = `700 20px ${PDF_FONT_FAMILY}`;
-  const badgeW = Math.ceil(ctx.measureText(badgeText).width) + 36;
-  const badgeX = MARGIN_X + CONTENT_WIDTH - badgeW;
+  ctx.save();
+  traceRoundedRectPath(ctx, MARGIN_X, bannerY, CONTENT_WIDTH, SECTION_HEADER_BOX_HEIGHT, radius);
+  ctx.clip();
+  ctx.fillStyle = PDF_PALETTE.accent;
+  ctx.fillRect(MARGIN_X, bannerY, 6, SECTION_HEADER_BOX_HEIGHT);
+  ctx.restore();
 
-  drawRoundedRect(ctx, badgeX, y - 34, badgeW, 44, 22, {
+  drawRoundedRect(ctx, MARGIN_X, bannerY, CONTENT_WIDTH, SECTION_HEADER_BOX_HEIGHT, radius, {
+    strokeStyle: PDF_PALETTE.border,
+    lineWidth: 1.5,
+  });
+
+  const badgeText = `${toKhmerDigits(section.categoryDishTotal)} មុខ`;
+  ctx.font = `700 18px ${PDF_FONT_FAMILY}`;
+  const badgeW = Math.ceil(ctx.measureText(badgeText).width) + 32;
+  const badgeH = 38;
+  const badgeX = MARGIN_X + CONTENT_WIDTH - 18 - badgeW;
+  const badgeY = bannerY + (SECTION_HEADER_BOX_HEIGHT - badgeH) / 2;
+
+  drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, badgeH / 2, {
     fillStyle: PDF_PALETTE.accentTint,
     strokeStyle: PDF_PALETTE.accent,
     lineWidth: 1.5,
   });
   ctx.fillStyle = PDF_PALETTE.accent;
-  ctx.fillText(badgeText, badgeX + 18, y - 5);
+  ctx.fillText(badgeText, badgeX + 16, badgeY + 25);
 
-  const titleFont = `700 36px ${PDF_FONT_FAMILY}`;
-  const titleLines = wrapTextLines(
-    headingText,
-    CONTENT_WIDTH - badgeW - 24,
-    createTextMeasurer(ctx, titleFont),
-  );
+  const headingText = section.isContinuation ? `${section.category.name} (ត)` : section.category.name;
+  const titleX = MARGIN_X + 24;
+  const maxTitleW = Math.max(160, badgeX - titleX - 18);
+
+  let titleFontSize = 28;
+  let titleFont = `700 ${titleFontSize}px ${PDF_FONT_FAMILY}`;
+  let titleLines = wrapTextLines(headingText, maxTitleW, createTextMeasurer(ctx, titleFont));
+
+  if (titleLines.length > 1) {
+    titleFontSize = 22;
+    titleFont = `700 ${titleFontSize}px ${PDF_FONT_FAMILY}`;
+    titleLines = wrapTextLines(headingText, maxTitleW, createTextMeasurer(ctx, titleFont));
+  }
+  if (titleLines.length > 1) {
+    titleFontSize = 18;
+    titleFont = `700 ${titleFontSize}px ${PDF_FONT_FAMILY}`;
+    titleLines = wrapTextLines(headingText, maxTitleW, createTextMeasurer(ctx, titleFont));
+  }
+
+  const safeTitleLines = titleLines.length > 0 ? titleLines : [headingText];
   ctx.font = titleFont;
   ctx.fillStyle = PDF_PALETTE.text;
-  ctx.fillText(titleLines[0] ?? headingText, MARGIN_X, y);
-
-  y += 38;
-  ctx.font = `400 20px ${PDF_FONT_FAMILY}`;
-  ctx.fillStyle = PDF_PALETTE.muted;
-  const metaLabel = isContinuation
-    ? `ទំព័រ ${toKhmerDigits(page.subPageIndex)} / ${toKhmerDigits(page.subPageTotal)} • បន្តពីទំព័រមុន`
-    : `ទំព័រ ${toKhmerDigits(page.subPageIndex)} / ${toKhmerDigits(page.subPageTotal)}`;
-  ctx.fillText(metaLabel, MARGIN_X, y);
-
-  y += 24;
-  ctx.strokeStyle = PDF_PALETTE.border;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(MARGIN_X, y);
-  ctx.lineTo(PDF_A4_WIDTH_PX - MARGIN_X, y);
-  ctx.stroke();
-
-  const gridTop = y + 26;
-  const gridBottom = 1648;
-  const colGap = 28;
-  const rowGap = 24;
-  const cardW = (CONTENT_WIDTH - colGap) / 2;
-  const cardH = Math.floor((gridBottom - gridTop - rowGap * 2) / 3);
-
-  page.dishes.forEach((dish, index) => {
-    const col = index % 2;
-    const row = Math.floor(index / 2);
-    const cardX = MARGIN_X + col * (cardW + colGap);
-    const cardY = gridTop + row * (cardH + rowGap);
-
-    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 18, {
-      fillStyle: PDF_PALETTE.bg,
-      strokeStyle: PDF_PALETTE.border,
-      lineWidth: 2,
+  if (safeTitleLines.length === 1) {
+    const baselineY = bannerY + (titleFontSize >= 26 ? 42 : 40);
+    ctx.fillText(safeTitleLines[0], titleX, baselineY);
+  } else {
+    safeTitleLines.slice(0, 2).forEach((line, idx) => {
+      ctx.fillText(line, titleX, bannerY + 27 + idx * 23);
     });
+  }
+}
 
-    const pad = 16;
-    const photoW = cardW - pad * 2;
-    const photoH = 330;
-    drawCatalogImageOrFallback(ctx, dish.image, loadedImages, fallbackUrl, baseUrl, {
-      x: cardX + pad,
-      y: cardY + pad,
-      width: photoW,
-      height: photoH,
-      radius: 12,
-    });
+function drawCategoryDishCard(
+  ctx: CanvasRenderingContext2D,
+  dish: Dish,
+  orderNumber: number,
+  cardX: number,
+  cardY: number,
+  cardW: number,
+  cardH: number,
+  loadedImages: ReadonlyMap<string, HTMLImageElement | null>,
+  fallbackUrl: string,
+  baseUrl: string | undefined,
+): void {
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 18, {
+    fillStyle: PDF_PALETTE.bg,
+    strokeStyle: PDF_PALETTE.border,
+    lineWidth: 2,
+  });
 
-    const orderPrefix = `${toKhmerDigits(page.startDishIndex + index + 1)}.`;
-    const fullLabel = `${orderPrefix} ${dish.name}`;
-    const textX = cardX + 20;
-    const textW = cardW - 40;
-    const textStartY = cardY + pad + photoH + 34;
-    const maxTextBottom = cardY + cardH - 14;
+  const pad = 16;
+  const photoW = cardW - pad * 2;
+  const photoH = 300;
+  drawCatalogImageOrFallback(ctx, dish.image, loadedImages, fallbackUrl, baseUrl, {
+    x: cardX + pad,
+    y: cardY + pad,
+    width: photoW,
+    height: photoH,
+    radius: 12,
+  });
 
-    let nameFontSize = 22;
-    let nameLineHeight = 30;
-    let nameFont = `700 ${nameFontSize}px ${PDF_FONT_FAMILY}`;
-    let wrappedName = wrapTextLines(fullLabel, textW, createTextMeasurer(ctx, nameFont));
+  const orderPrefix = `${toKhmerDigits(orderNumber)}.`;
+  const fullLabel = `${orderPrefix} ${dish.name}`;
+  const textX = cardX + 20;
+  const textW = cardW - 40;
+  const textStartY = cardY + pad + photoH + 34;
+  const maxTextBottom = cardY + cardH - 14;
 
-    if (wrappedName.length > 2) {
-      nameFontSize = 19;
-      nameLineHeight = 24;
-      nameFont = `700 ${nameFontSize}px ${PDF_FONT_FAMILY}`;
-      wrappedName = wrapTextLines(fullLabel, textW, createTextMeasurer(ctx, nameFont));
+  let nameFontSize = 22;
+  let nameLineHeight = 30;
+  let nameFont = `700 ${nameFontSize}px ${PDF_FONT_FAMILY}`;
+  let wrappedName = wrapTextLines(fullLabel, textW, createTextMeasurer(ctx, nameFont));
+
+  if (wrappedName.length > 2 || (wrappedName.length === 2 && Boolean(dish.description))) {
+    nameFontSize = 19;
+    nameLineHeight = 24;
+    nameFont = `700 ${nameFontSize}px ${PDF_FONT_FAMILY}`;
+    wrappedName = wrapTextLines(fullLabel, textW, createTextMeasurer(ctx, nameFont));
+  }
+  if (wrappedName.length > 3) {
+    nameFontSize = 17;
+    nameLineHeight = 21;
+    nameFont = `700 ${nameFontSize}px ${PDF_FONT_FAMILY}`;
+    wrappedName = wrapTextLines(fullLabel, textW, createTextMeasurer(ctx, nameFont));
+  }
+
+  const safeLines = wrappedName.length > 0 ? wrappedName : [fullLabel];
+  ctx.font = nameFont;
+  safeLines.forEach((line, lineIdx) => {
+    const lineY = textStartY + lineIdx * nameLineHeight;
+    if (lineY > maxTextBottom) {
+      return;
     }
+    if (lineIdx === 0 && line.startsWith(orderPrefix)) {
+      ctx.fillStyle = PDF_PALETTE.accent;
+      ctx.fillText(orderPrefix, textX, lineY);
+      const prefixWidth = ctx.measureText(orderPrefix).width;
+      ctx.fillStyle = PDF_PALETTE.text;
+      ctx.fillText(line.slice(orderPrefix.length), textX + prefixWidth, lineY);
+    } else {
+      ctx.fillStyle = PDF_PALETTE.text;
+      ctx.fillText(line, textX, lineY);
+    }
+  });
 
-    const safeLines = wrappedName.length > 0 ? wrappedName : [fullLabel];
-    ctx.font = nameFont;
-    safeLines.forEach((line, lineIdx) => {
-      const lineY = textStartY + lineIdx * nameLineHeight;
-      if (lineY > maxTextBottom) {
-        return;
-      }
-      if (lineIdx === 0 && line.startsWith(orderPrefix)) {
-        ctx.fillStyle = PDF_PALETTE.accent;
-        ctx.fillText(orderPrefix, textX, lineY);
-        const prefixWidth = ctx.measureText(orderPrefix).width;
-        ctx.fillStyle = PDF_PALETTE.text;
-        ctx.fillText(line.slice(orderPrefix.length), textX + prefixWidth, lineY);
-      } else {
-        ctx.fillStyle = PDF_PALETTE.text;
+  const afterNameY = textStartY + safeLines.length * nameLineHeight;
+  if (dish.description && afterNameY <= maxTextBottom) {
+    const descFont = `400 16px ${PDF_FONT_FAMILY}`;
+    const descLines = wrapTextLines(dish.description, textW, createTextMeasurer(ctx, descFont));
+    ctx.font = descFont;
+    ctx.fillStyle = PDF_PALETTE.muted;
+    descLines.forEach((line, idx) => {
+      const lineY = afterNameY + idx * 22;
+      if (lineY <= maxTextBottom) {
         ctx.fillText(line, textX, lineY);
       }
     });
+  }
+}
 
-    const afterNameY = textStartY + safeLines.length * nameLineHeight;
-    if (dish.description && afterNameY + 18 <= maxTextBottom) {
-      const descFont = `400 16px ${PDF_FONT_FAMILY}`;
-      const descLines = wrapTextLines(dish.description, textW, createTextMeasurer(ctx, descFont));
-      ctx.font = descFont;
-      ctx.fillStyle = PDF_PALETTE.muted;
-      descLines.forEach((line, idx) => {
-        const lineY = afterNameY + idx * 22;
-        if (lineY <= maxTextBottom) {
-          ctx.fillText(line, textX, lineY);
-        }
+function drawCategoryFlowPage(
+  ctx: CanvasRenderingContext2D,
+  page: BookCategoryFlowPage,
+  shopName: string,
+  loadedImages: ReadonlyMap<string, HTMLImageElement | null>,
+  fallbackUrl: string,
+  baseUrl: string | undefined,
+): void {
+  drawInnerPageHeader(ctx, shopName);
+
+  const colGap = 28;
+  const cardW = (CONTENT_WIDTH - colGap) / 2;
+
+  for (const section of page.sections) {
+    drawCategorySectionBanner(ctx, section);
+
+    const gridTop = section.y + SECTION_HEADER_HEIGHT;
+    let dishOffset = 0;
+
+    section.rows.forEach((row, rowIndex) => {
+      const cardY = gridTop + rowIndex * (DISH_ROW_HEIGHT + DISH_ROW_GAP);
+      row.forEach((dish, colIndex) => {
+        const cardX = MARGIN_X + colIndex * (cardW + colGap);
+        const orderNumber = section.startDishIndex + dishOffset + 1;
+        dishOffset += 1;
+        drawCategoryDishCard(
+          ctx,
+          dish,
+          orderNumber,
+          cardX,
+          cardY,
+          cardW,
+          DISH_ROW_HEIGHT,
+          loadedImages,
+          fallbackUrl,
+          baseUrl,
+        );
       });
-    }
-  });
+    });
+  }
 
   drawPdfFooterStrip(ctx, {
     shopName,
@@ -1199,7 +1273,8 @@ export async function generateDigitalBookPdfBlob(
   bookModel: DigitalBookModel,
   options: GenerateDigitalBookPdfOptions = {},
 ): Promise<Blob> {
-  const totalPages = bookModel.pages.length;
+  const layout = buildDigitalBookPdfLayout(bookModel);
+  const totalPages = layout.pages.length;
   if (totalPages === 0) {
     throw new Error('Cannot generate PDF for an empty book model');
   }
@@ -1268,35 +1343,35 @@ export async function generateDigitalBookPdfBlob(
 
   pdf.setProperties({
     title: 'សៀវភៅមុខម្ហូប',
-    subject: bookModel.shopInfo.menuTitle,
-    creator: bookModel.shopInfo.shopName,
+    subject: layout.shopInfo.menuTitle,
+    creator: layout.shopInfo.shopName,
   });
 
   for (let pageIndex = 0; pageIndex < totalPages; pageIndex += 1) {
-    const page = bookModel.pages[pageIndex];
+    const page = layout.pages[pageIndex];
 
     switch (page.kind) {
       case 'cover':
         drawCoverPage(ctx, page, loadedImages, fallbackUrl, baseUrl);
         break;
       case 'toc':
-        drawTocPage(ctx, page, bookModel.shopInfo.shopName);
+        drawTocPage(ctx, page, layout.shopInfo.shopName);
         break;
       case 'packages':
         drawPackagesPage(
           ctx,
           page,
-          bookModel.shopInfo.shopName,
+          layout.shopInfo.shopName,
           loadedImages,
           fallbackUrl,
           baseUrl,
         );
         break;
-      case 'category':
-        drawCategoryPage(
+      case 'category-flow':
+        drawCategoryFlowPage(
           ctx,
           page,
-          bookModel.shopInfo.shopName,
+          layout.shopInfo.shopName,
           loadedImages,
           fallbackUrl,
           baseUrl,

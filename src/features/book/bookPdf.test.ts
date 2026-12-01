@@ -4,6 +4,7 @@ import { DISHES } from '../../data/dishes';
 import { WEDDING_PACKAGES } from '../../data/packages';
 import { SITE_INFO } from '../../data/site';
 import type { Category, Dish, WeddingPackage } from '../../types/menu';
+import { toKhmerDigits } from '../../utils/khmer';
 import { PDF_A4_HEIGHT_PX, PDF_A4_WIDTH_PX, PDF_PALETTE } from '../../utils/pdfCanvas';
 import { buildDigitalBookModel } from './bookModel';
 import {
@@ -12,6 +13,7 @@ import {
   collectUniqueBookImageUrls,
   generateDigitalBookPdfBlob,
 } from './bookPdf';
+import { buildDigitalBookPdfLayout } from './bookPdfLayout';
 
 const mockAddPage = vi.fn();
 const mockAddImage = vi.fn();
@@ -32,6 +34,8 @@ function createTrackedCanvasContext() {
   const drawnTexts: string[] = [];
   const fillStylesUsed: string[] = [];
   let currentFillStyle = '';
+  const createLinearGradient = vi.fn();
+  const createRadialGradient = vi.fn();
 
   const ctx = {
     get fillStyle() {
@@ -63,6 +67,8 @@ function createTrackedCanvasContext() {
     restore: vi.fn(),
     setLineDash: vi.fn(),
     drawImage: vi.fn(),
+    createLinearGradient,
+    createRadialGradient,
     fillText: vi.fn((text: string) => {
       drawnTexts.push(String(text));
     }),
@@ -73,6 +79,8 @@ function createTrackedCanvasContext() {
     ctx: ctx as unknown as CanvasRenderingContext2D,
     drawnTexts,
     fillStylesUsed,
+    createLinearGradient,
+    createRadialGradient,
   };
 }
 
@@ -251,14 +259,19 @@ describe('bookPdf', () => {
     expect(loadedUrls).toHaveLength(15); // fallback + 14 unique dishes
     expect(loadedUrls.every((url) => url.startsWith('/wedding_chef_menu/images/'))).toBe(true);
 
+    const layout = buildDigitalBookPdfLayout(model);
+
     // Every page encoded via JPEG 0.85 and added to jsPDF
-    expect(toDataUrlCalls).toHaveLength(model.totalPages);
+    expect(toDataUrlCalls).toHaveLength(layout.totalPages);
     expect(toDataUrlCalls.every((c) => c.type === 'image/jpeg' && c.quality === 0.85)).toBe(true);
-    expect(mockAddPage).toHaveBeenCalledTimes(model.totalPages - 1);
-    expect(mockAddImage).toHaveBeenCalledTimes(model.totalPages);
+    expect(mockAddPage).toHaveBeenCalledTimes(layout.totalPages - 1);
+    expect(mockAddImage).toHaveBeenCalledTimes(layout.totalPages);
     expect(mockSetProperties).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'សៀវភៅមុខម្ហូប' }),
     );
+    expect(tracker.createLinearGradient).not.toHaveBeenCalled();
+    expect(tracker.createRadialGradient).not.toHaveBeenCalled();
+    expect(tracker.fillStylesUsed.every((style) => !/gradient/i.test(style))).toBe(true);
 
     // Verify cover, TOC, continuation category marker, back cover contacts, and zero prices
     const allRenderedText = tracker.drawnTexts.join('\n');
@@ -275,8 +288,9 @@ describe('bookPdf', () => {
     }
     expect(allRenderedText).not.toMatch(/[$៛]|រៀល|USD|KHR|paid|receipt/i);
 
-    // Progress must be monotonic from >0 up to 100
-    expect(progressEvents.length).toBeGreaterThan(model.totalPages);
+    // Progress must be monotonic from >0 up to 100 and report continuous layout totalPages
+    expect(progressEvents.length).toBeGreaterThan(layout.totalPages);
+    expect(progressEvents.every((p) => p.totalPages === layout.totalPages)).toBe(true);
     expect(progressEvents[progressEvents.length - 1].percent).toBe(100);
     for (let i = 1; i < progressEvents.length; i += 1) {
       expect(progressEvents[i].percent).toBeGreaterThanOrEqual(progressEvents[i - 1].percent);
@@ -382,19 +396,124 @@ describe('bookPdf', () => {
     expect(trackerB.drawnTexts).toContain('គ្មានរូបភាព');
   });
 
-  it('builds the full real catalog book model with package & category pagination parity', async () => {
+  it('packs multiple small categories on one A4 page, renders descriptions, aligns TOC pages, and continues numbering across (ត)', async () => {
+    const categories: Category[] = [
+      { id: 'c1', name: 'ប្រភេទខ្លី ១', order: 1 },
+      { id: 'c2', name: 'ប្រភេទវែងបន្ត', order: 2 },
+    ];
+    const dishes: Dish[] = [
+      {
+        id: 'd1',
+        name: 'ម្ហូបទីមួយ',
+        categoryId: 'c1',
+        image: '/images/fallback.webp',
+        imageAlt: 'ម្ហូបទីមួយ',
+        order: 1,
+        isPublished: true,
+        description: 'ពិពណ៌នាពិសេសសម្រាប់សាកល្បង',
+      },
+      {
+        id: 'd2',
+        name: 'ម្ហូបទីពីរ',
+        categoryId: 'c1',
+        image: '/images/fallback.webp',
+        imageAlt: 'ម្ហូបទីពីរ',
+        order: 2,
+        isPublished: true,
+      },
+      ...Array.from({ length: 8 }, (_, idx) => ({
+        id: `c2-d-${idx + 1}`,
+        name: `ម្ហូបប្រភេទទី២-${idx + 1}`,
+        categoryId: 'c2',
+        image: '/images/fallback.webp',
+        imageAlt: `ម្ហូបប្រភេទទី២-${idx + 1}`,
+        order: 10 + idx,
+        isPublished: true,
+      })),
+    ];
+
+    const model = buildDigitalBookModel({
+      shopInfo: SITE_INFO,
+      categories,
+      dishes,
+      packages: [],
+    });
+    const layout = buildDigitalBookPdfLayout(model);
+    expect(model.totalPages).toBe(6);
+    expect(layout.totalPages).toBe(5);
+    expect(layout.totalPages).toBeLessThan(model.totalPages);
+
+    const tracker = createTrackedCanvasContext();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(tracker.ctx);
+    const pageTexts: string[][] = [];
+    let cursor = 0;
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => {
+      pageTexts.push(tracker.drawnTexts.slice(cursor));
+      cursor = tracker.drawnTexts.length;
+      return `data:image/jpeg;base64,p-${pageTexts.length}`;
+    });
+
+    class ReadyImage {
+      naturalWidth = 480;
+      naturalHeight = 360;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_url: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    globalThis.Image = ReadyImage as unknown as typeof Image;
+
+    await generateDigitalBookPdfBlob(model, { baseUrl: '/' });
+
+    expect(pageTexts).toHaveLength(5);
+    expect(tracker.createLinearGradient).not.toHaveBeenCalled();
+    expect(tracker.createRadialGradient).not.toHaveBeenCalled();
+
+    // TOC page (p2) must point both c1 and c2 to shared page 3
+    const tocText = pageTexts[1].join('\n');
+    expect(tocText).toContain('សរុប ៥ ទំព័រ');
+    expect(tocText.match(/ទំព័រ ៣/g)?.length).toBeGreaterThanOrEqual(2);
+
+    // Page 3 shares c1 + c2 start (១..៤)
+    const p3Text = pageTexts[2].join('\n');
+    expect(p3Text).toContain('ប្រភេទខ្លី ១');
+    expect(p3Text).toContain('ពិពណ៌នាពិសេសសម្រាប់សាកល្បង');
+    expect(p3Text).toContain('ប្រភេទវែងបន្ត');
+    expect(p3Text).not.toContain('ប្រភេទវែងបន្ត (ត)');
+    expect(p3Text).toContain('៤.');
+    expect(p3Text).toContain('ម្ហូបប្រភេទទី២-4');
+
+    // Page 4 continues c2 with (ត) and dishes ៥..៨
+    const p4Text = pageTexts[3].join('\n');
+    expect(p4Text).toContain('ប្រភេទវែងបន្ត (ត)');
+    expect(p4Text).toContain('៥.');
+    expect(p4Text).toContain('ម្ហូបប្រភេទទី២-5');
+    expect(p4Text).toContain('៨.');
+    expect(p4Text).toContain('ម្ហូបប្រភេទទី២-8');
+  });
+
+  it('builds the full real catalog book with continuous category flow, TOC parity, all 95 dishes, and zero gradients or prices', async () => {
     const model = buildDigitalBookModel({
       shopInfo: SITE_INFO,
       categories: CATEGORIES,
       dishes: DISHES,
       packages: WEDDING_PACKAGES,
     });
+    const layout = buildDigitalBookPdfLayout(model);
+    expect(layout.totalPages).toBeLessThan(model.totalPages);
 
     const tracker = createTrackedCanvasContext();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(tracker.ctx);
+    const pageTexts: string[][] = [];
+    let cursor = 0;
     const dataUrlSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
-      .mockReturnValue('data:image/jpeg;base64,full');
+      .mockImplementation(() => {
+        pageTexts.push(tracker.drawnTexts.slice(cursor));
+        cursor = tracker.drawnTexts.length;
+        return `data:image/jpeg;base64,full-${pageTexts.length}`;
+      });
 
     class FastImage {
       naturalWidth = 480;
@@ -407,16 +526,87 @@ describe('bookPdf', () => {
     }
     globalThis.Image = FastImage as unknown as typeof Image;
 
-    const blob = await generateDigitalBookPdfBlob(model, { baseUrl: '/' });
+    const progressEvents: BookPdfProgress[] = [];
+    const blob = await generateDigitalBookPdfBlob(model, {
+      baseUrl: '/',
+      onProgress: (p) => progressEvents.push(p),
+    });
+
     expect(blob).toBeInstanceOf(Blob);
-    expect(dataUrlSpy).toHaveBeenCalledTimes(model.totalPages);
-    expect(mockAddImage).toHaveBeenCalledTimes(model.totalPages);
+    expect(dataUrlSpy).toHaveBeenCalledTimes(layout.totalPages);
+    expect(pageTexts).toHaveLength(layout.totalPages);
+    expect(mockAddPage).toHaveBeenCalledTimes(layout.totalPages - 1);
+    expect(mockAddImage).toHaveBeenCalledTimes(layout.totalPages);
+    expect(progressEvents.every((p) => p.totalPages === layout.totalPages)).toBe(true);
+    expect(tracker.createLinearGradient).not.toHaveBeenCalled();
+    expect(tracker.createRadialGradient).not.toHaveBeenCalled();
+    expect(tracker.fillStylesUsed.every((style) => !/gradient/i.test(style))).toBe(true);
+
+    // Every page footer displays accurate ទំព័រ X / Y matching compacted totalPages
+    const totalKhmer = toKhmerDigits(layout.totalPages);
+    pageTexts.forEach((lines, index) => {
+      expect(lines.join('\n')).toContain(`ទំព័រ ${toKhmerDigits(index + 1)} / ${totalKhmer}`);
+    });
+
+    // TOC page lists compacted page total and exact first page of every category (including shared pages)
+    const tocText = pageTexts[1].join('\n');
+    expect(tocText).toContain(`សរុប ${totalKhmer} ទំព័រ`);
+    for (const entry of layout.tocEntries) {
+      expect(tocText).toContain(entry.title);
+      expect(tocText).toContain(`ទំព័រ ${toKhmerDigits(entry.pageNumber)}`);
+      if (entry.kind === 'category') {
+        const targetPageLines = pageTexts[entry.pageNumber - 1];
+        expect(targetPageLines).toContain(entry.title);
+      }
+    }
+
+    // Verify all 95 published dishes render across category-flow pages with continuous per-category numbers & no duplicates
+    const publishedDishes = DISHES.filter((d) => d.isPublished);
+    expect(publishedDishes).toHaveLength(95);
+
+    const flowPages = layout.pages.filter((page) => page.kind === 'category-flow');
+    const flowTextJoined = flowPages
+      .map((page) => pageTexts[page.pageNumber - 1].join('\n'))
+      .join('\n');
+
+    for (const flowPage of flowPages) {
+      const textOnPage = pageTexts[flowPage.pageNumber - 1].join('\n');
+      for (const section of flowPage.sections) {
+        const expectedHeading = section.isContinuation
+          ? `${section.category.name} (ត)`
+          : section.category.name;
+        expect(pageTexts[flowPage.pageNumber - 1]).toContain(expectedHeading);
+        section.dishes.forEach((dish, idx) => {
+          expect(textOnPage).toContain(`${toKhmerDigits(section.startDishIndex + idx + 1)}.`);
+          expect(textOnPage).toContain(dish.name);
+        });
+      }
+    }
+
+    for (const dish of publishedDishes) {
+      expect(flowTextJoined).toContain(dish.name);
+    }
+
+    // Split categories show (ត); single-section categories never show (ត)
+    expect(flowTextJoined).toContain('អាហារសាមគ្គី (ត)');
+    expect(flowTextJoined).toContain('ញាំ និងភ្លា (ត)');
+    expect(flowTextJoined).toContain('ម្ហូបឆា (ត)');
+    expect(flowTextJoined).toContain('ម្ហូបពិសេស និងដុត/ចំហុយ (ត)');
+    expect(flowTextJoined).toContain('សម្ល និងស៊ុប (ត)');
+    expect(flowTextJoined).not.toContain('ម្ហូបបន្ថែម និងនំ (ត)');
+    expect(flowTextJoined).not.toContain('បាយស បាយឆា (ត)');
+    expect(flowTextJoined).not.toContain('បង្អែម (ត)');
+
     const renderedText = tracker.drawnTexts.join('\n');
     expect(renderedText).toContain('ឈុតម្ហូបអាពាហ៍ពិពាហ៍');
     expect(renderedText).toContain('៨. បង្អែមលតឆិត');
     expect(renderedText).toContain('៧. តុងយ៉ាំបង្កង');
     expect(renderedText).toContain('៦. ស្ងោរជ្រក់បង្គា');
     expect(renderedText).not.toContain('175-8');
+    expect(renderedText).not.toContain('ទាខៃ');
+    expect(renderedText).not.toContain('ម្ជូរទឹកដូង');
+    expect(renderedText).not.toContain('បានគាត់ត្រ');
+    expect(renderedText).not.toContain('ខ្ទី');
     expect(renderedText).not.toMatch(/[$៛]|រៀល|USD|KHR|paid|receipt/i);
     expect(PDF_A4_WIDTH_PX).toBe(1240);
     expect(PDF_A4_HEIGHT_PX).toBe(1754);
