@@ -13,6 +13,8 @@ Do NOT ask me to re-explain anything that is written here.
 
 Project agents live in `.claude/agents/`. The `coordinator` is the default agent for this project. It records tasks in `brain/TASKS.md`, assigns implementation to `developer`, and sends every completed task to `reviewer`. Only an approved review closes a task. Keep `spec.md` as the product reference.
 
+Routine owner photo and `dishes.ts`/`packages.ts` updates eligible under the **Fast-Track Content Rule** in `brain/RULES.md` follow that streamlined workflow; completed, reviewed project work (and verified fast-track content updates) may be committed locally (`git commit`), while `git push` to GitHub must never run automatically and always requires explicit user permission first (verify GitHub Pages and the live site only after a user-approved `main` push).
+
 For owner dish or package photo imports, use the canonical workflow in `.codex/skills/wedding-menu-images/SKILL.md`.
 
 ## Rules for Claude

@@ -1,5 +1,10 @@
 # Decision log (newest on top)
 
+## 2026-12-01 — Require explicit user permission before git push; keep reviewed local commits authorized
+- Updated `brain/RULES.md`, `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`, `.codex/skills/wedding-menu-images/SKILL.md`, and `brain/NOW.md` (`T036`) to supersede the prior standing push authorization: completed, reviewed work and verified fast-track photo/data updates (`## Fast-Track Content Rule`) remain authorized for local commits (`git commit`) on `main`, while `git push` to GitHub must never run automatically and always requires explicit user permission first.
+- Pushing `main` still triggers `.github/workflows/deploy-pages.yml`; verify the GitHub Actions deployment workflow and live site/HTTP 200 assets only after a user-approved push.
+- Preserved all Fast-Track Content Rule verification gates, source-image commit/push bans (`.gitignore`, `.githooks/*`, `npm run check:git-images`, `npm run verify:images`), and no-real-Telegram-send rules.
+
 ## 2026-11-29 — Enforce multi-layer git and CI guard against pushing original photos (`T024`)
 - Ignored all image formats under `menus/**` (case-insensitive) plus raw non-`.webp` formats repo-wide in `.gitignore` so all owner originals stay local and untracked (`menus/**/*.md` remains tracked).
 - Added UTF-8 NUL-delimited `scripts/lib/git-image-guard.mjs`, `scripts/check-git-images.mjs` (`npm run check:git-images`), tracked executable `.githooks/{pre-commit,pre-push}` (`core.hooksPath = .githooks`, initialized on `npm install` via `prepare`), and automatic tracked-file verification in `scripts/verify-dish-images.mjs` (enforced locally and in `.github/workflows/deploy-pages.yml`).
@@ -33,7 +38,7 @@
 - `IMG_7586.PNG` visibly contains both white and fried rice and matches the current app's `dish-82` («បាយស + បាយឆា»), which was added after the original paper menu list.
 - The owner has not confirmed the six probable matches in `menus/image_match_review.md`; keep those dishes on placeholders until each photo is identified.
 
-## 2026-11-29 — Standing authorization for reviewed commits and pushes
+## 2026-11-29 — Standing authorization for reviewed commits and pushes (superseded)
 - The owner clarified that completed work should be committed and pushed after the project reviewer approves it, superseding the earlier local-commit-only instruction below.
 - A push to `main` triggers the GitHub Pages workflow; verify deployment and respect any later user instruction to pause or limit publishing.
 - The reusable owner-photo workflow is versioned at `.codex/skills/wedding-menu-images/SKILL.md` and linked into the local Codex skills directory.

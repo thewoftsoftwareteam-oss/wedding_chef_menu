@@ -29,14 +29,14 @@ Use this fast-track path for routine owner photo and menu data updates instead o
 - Keeping original photos (`menus/` photos, phone/Desktop sources, any non-`.webp` images, and `.webp` files outside `public/images/`) untouched on disk and **never** staging (`git add -f`), committing, or pushing them to GitHub (enforced by `.gitignore`, `.githooks/{pre-commit,pre-push}` via `core.hooksPath`, `npm run check:git-images`, and `npm run verify:images`).
 - Visual crop or `--contact-sheet` inspection via `read_file`, deleting temporary crop/contact-sheet files before staging.
 - Passing `npm run check:git-images && npm run verify:images && npm run typecheck && npm test && npm run build && git diff --check`.
-- Narrow staging, clean commit message (no AI trailers), pushing `main` (unless publishing is paused), verifying the GitHub Actions deployment workflow and live HTTP 200 assets, and never sending real Telegram messages.
+- Narrow staging, clean local commit (`git commit`, no AI trailers) after verification, never running `git push` automatically — always asking explicit user permission before pushing to GitHub, verifying the GitHub Actions deployment workflow and live HTTP 200 assets after a user-approved push to `main`, and never sending real Telegram messages.
 
 ### Full Workflow Mandatory
 - Any change touching code, UI, CSS, tests, scripts, config, or rule files requires the full `coordinator` → `developer` → `reviewer` workflow.
 
 ## Commits
 
-The owner's standing instruction authorizes committing and pushing completed, reviewed project work. A push to `main` starts the GitHub Pages deployment workflow; verify the workflow and live site. Follow any later user instruction that pauses or narrows publishing. Never force-push or include unrelated untracked files.
+Completed, reviewed project work (and verified fast-track photo/data updates per `## Fast-Track Content Rule`) may be committed locally (`git commit`). Never run `git push` automatically by yourself — always ask explicit user permission before pushing code to GitHub (`git push`). Only after the user explicitly approves pushing `main`, push and verify the resulting GitHub Pages deployment workflow and live site. Never force-push or include unrelated untracked files.
 
 **Never stage (`git add -f`), commit, or push original photos to GitHub.** Original `menus/` photos, phone/Desktop exports, any raw non-`.webp` image files, and any `.webp` files outside `public/images/` must stay out of git history; only converted production `.webp` assets under `public/images/` may enter commits. This rule is enforced across `.gitignore`, tracked `.githooks/pre-commit` and `.githooks/pre-push` (`git config core.hooksPath .githooks`, initialized by `npm` `prepare`), `npm run check:git-images`, and `npm run verify:images` (including CI).
 

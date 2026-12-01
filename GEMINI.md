@@ -14,7 +14,7 @@ The main Gemini session coordinates implementation because Gemini subagents cann
 
 For routine owner photo and `dishes.ts`/`packages.ts` content updates, follow the canonical **Fast-Track Content Rule** in `brain/RULES.md` (which allows direct main-session execution); any code, UI, CSS, test, script, config, or rule change still requires the full `coordinator` → `developer` → `reviewer` workflow.
 
-Read `brain/TASKS.md` before starting a task. Keep changes inside this project. The owner has given standing authorization to commit and push completed, reviewed project work. Pushing `main` starts the GitHub Pages deployment workflow; verify the workflow and live site. Follow any later user instruction that pauses or narrows publishing. The Telegram handoff feature is for guests to use in the finished website; do not send a Telegram message while developing or testing.
+Read `brain/TASKS.md` before starting a task. Keep changes inside this project. Completed, reviewed project work (and verified fast-track photo/data updates per `brain/RULES.md`) may be committed locally (`git commit`). Never run `git push` automatically by yourself — always ask explicit user permission before pushing code to GitHub (`git push`). Only after the user explicitly approves pushing `main`, push and verify the resulting GitHub Pages deployment workflow and live site. The Telegram handoff feature is for guests to use in the finished website; do not send a Telegram message while developing or testing.
 
 Use Khmer for user-facing product copy and progress reports. Verify responsive layouts and Khmer PDF output on real rendered results when the app exists.
 
