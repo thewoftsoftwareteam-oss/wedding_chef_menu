@@ -11,12 +11,12 @@ import type {
 export const INNER_BODY_TOP = 102;
 export const INNER_BODY_BOTTOM = 1654;
 export const INNER_BODY_USABLE_HEIGHT = INNER_BODY_BOTTOM - INNER_BODY_TOP;
-export const SECTION_GAP = 28;
-export const SECTION_HEADER_BOX_HEIGHT = 64;
-export const SECTION_HEADER_BOTTOM_GAP = 16;
+export const SECTION_GAP = 24;
+export const SECTION_HEADER_BOX_HEIGHT = 68;
+export const SECTION_HEADER_BOTTOM_GAP = 14;
 export const SECTION_HEADER_HEIGHT = SECTION_HEADER_BOX_HEIGHT + SECTION_HEADER_BOTTOM_GAP;
-export const DISH_ROW_HEIGHT = 428;
-export const DISH_ROW_GAP = 20;
+export const DISH_ROW_HEIGHT = 432;
+export const DISH_ROW_GAP = 18;
 export const DISH_COLUMNS = 2;
 
 export type PdfCategoryGroup = {

@@ -7,12 +7,15 @@ import type { Category, Dish } from '../../types/menu';
 import { buildDigitalBookModel } from './bookModel';
 import {
   buildDigitalBookPdfLayout,
+  DISH_COLUMNS,
   DISH_ROW_GAP,
   DISH_ROW_HEIGHT,
   extractOrderedCategoryGroups,
   INNER_BODY_BOTTOM,
   INNER_BODY_TOP,
   SECTION_GAP,
+  SECTION_HEADER_BOTTOM_GAP,
+  SECTION_HEADER_BOX_HEIGHT,
   SECTION_HEADER_HEIGHT,
 } from './bookPdfLayout';
 
@@ -29,6 +32,18 @@ function makeDishes(categoryId: string, count: number, startOrder = 1): Dish[] {
 }
 
 describe('bookPdfLayout', () => {
+  it('exposes tuned A4 geometry constants for legible Khmer cards and banners', () => {
+    expect(INNER_BODY_TOP).toBe(102);
+    expect(INNER_BODY_BOTTOM).toBe(1654);
+    expect(SECTION_GAP).toBe(24);
+    expect(SECTION_HEADER_BOX_HEIGHT).toBe(68);
+    expect(SECTION_HEADER_BOTTOM_GAP).toBe(14);
+    expect(SECTION_HEADER_HEIGHT).toBe(82);
+    expect(DISH_ROW_HEIGHT).toBe(432);
+    expect(DISH_ROW_GAP).toBe(18);
+    expect(DISH_COLUMNS).toBe(2);
+  });
+
   it('compacts the full 95-dish catalog continuously, preserves all published dishes and numbering, and aligns TOC pages', () => {
     const model = buildDigitalBookModel({
       shopInfo: SITE_INFO,
@@ -38,6 +53,7 @@ describe('bookPdfLayout', () => {
     });
     const layout = buildDigitalBookPdfLayout(model);
 
+    expect(layout.totalPages).toBe(22);
     expect(layout.totalPages).toBeLessThan(model.totalPages);
     expect(layout.pages).toHaveLength(layout.totalPages);
     expect(layout.pages[0].kind).toBe('cover');
@@ -54,7 +70,10 @@ describe('bookPdfLayout', () => {
     expect(tocPage.kind === 'toc' && tocPage.entries).toEqual(layout.tocEntries);
 
     const flowPages = layout.pages.filter((page) => page.kind === 'category-flow');
-    expect(flowPages.some((page) => page.sections.length > 1)).toBe(true);
+    const sharedPageNumbers = flowPages
+      .filter((page) => page.sections.length > 1)
+      .map((page) => page.pageNumber);
+    expect(sharedPageNumbers).toEqual([7, 12, 16, 20, 21]);
 
     // Geometry invariants: never exceed body bounds, maintain SECTION_GAP, and never orphan headers
     for (const flowPage of flowPages) {
@@ -164,8 +183,7 @@ describe('bookPdfLayout', () => {
       { id: 'c3', name: 'ប្រភេទ ៣', order: 3 },
       { id: 'c4', name: 'ប្រភេទ ៤', order: 4 },
     ];
-    // c1: 2 dishes (1 row = 508px), c2: 2 dishes (1 row = 508px + 28px gap = 536px; total 1044px -> 508px left < 536px!)
-    // c3 must start on next page (not orphaned at bottom of page 1); c4 (4 dishes = 2 rows) can share page 2 with c3!
+    // c1 (1 row = 514px) + gap (24px) + c2 (1 row = 514px) = 1052px -> 500px left < 538px needed for c3.
     const dishes: Dish[] = [
       ...makeDishes('c1', 2, 1),
       ...makeDishes('c2', 2, 10),
@@ -191,7 +209,7 @@ describe('bookPdfLayout', () => {
     const p1Remaining = INNER_BODY_BOTTOM - p1Bottom;
     expect(p1Remaining).toBeLessThan(SECTION_GAP + SECTION_HEADER_HEIGHT + DISH_ROW_HEIGHT);
 
-    // Page 2 (PDF p4): c3 (1 row) + c4 (2 rows = 80 + 428 + 20 + 428 = 956px; total 508 + 28 + 956 = 1492 <= 1552)
+    // Page 2 (PDF p4): c3 (514px) + gap (24px) + c4 (2 rows = 964px) = 1502px <= 1552px.
     expect(flowPages[1].pageNumber).toBe(4);
     expect(flowPages[1].sections.map((s) => s.category.id)).toEqual(['c3', 'c4']);
     expect(flowPages[1].sections[1].rows).toHaveLength(2);

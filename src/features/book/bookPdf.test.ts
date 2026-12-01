@@ -30,10 +30,17 @@ vi.mock('jspdf', () => ({
   jsPDF: mockJsPdfCtor,
 }));
 
+function parseFontSizePx(font: string): number {
+  const match = /(\d+(?:\.\d+)?)px/i.exec(font);
+  return match ? Number(match[1]) : 0;
+}
+
 function createTrackedCanvasContext() {
   const drawnTexts: string[] = [];
+  const drawnEntries: Array<{ text: string; font: string }> = [];
   const fillStylesUsed: string[] = [];
   let currentFillStyle = '';
+  let currentFont = '';
   const createLinearGradient = vi.fn();
   const createRadialGradient = vi.fn();
 
@@ -47,9 +54,14 @@ function createTrackedCanvasContext() {
         fillStylesUsed.push(value);
       }
     },
+    get font() {
+      return currentFont;
+    },
+    set font(value: string) {
+      currentFont = value;
+    },
     strokeStyle: '',
     lineWidth: 1,
-    font: '',
     textBaseline: 'alphabetic' as CanvasTextBaseline,
     textAlign: 'left' as CanvasTextAlign,
     fillRect: vi.fn(),
@@ -70,7 +82,9 @@ function createTrackedCanvasContext() {
     createLinearGradient,
     createRadialGradient,
     fillText: vi.fn((text: string) => {
-      drawnTexts.push(String(text));
+      const value = String(text);
+      drawnTexts.push(value);
+      drawnEntries.push({ text: value, font: currentFont });
     }),
     measureText: vi.fn((text: string) => ({ width: text.length * 10 })),
   };
@@ -78,6 +92,7 @@ function createTrackedCanvasContext() {
   return {
     ctx: ctx as unknown as CanvasRenderingContext2D,
     drawnTexts,
+    drawnEntries,
     fillStylesUsed,
     createLinearGradient,
     createRadialGradient,
@@ -501,16 +516,19 @@ describe('bookPdf', () => {
       packages: WEDDING_PACKAGES,
     });
     const layout = buildDigitalBookPdfLayout(model);
+    expect(layout.totalPages).toBe(22);
     expect(layout.totalPages).toBeLessThan(model.totalPages);
 
     const tracker = createTrackedCanvasContext();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(tracker.ctx);
     const pageTexts: string[][] = [];
+    const pageEntries: Array<Array<{ text: string; font: string }>> = [];
     let cursor = 0;
     const dataUrlSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
       .mockImplementation(() => {
         pageTexts.push(tracker.drawnTexts.slice(cursor));
+        pageEntries.push(tracker.drawnEntries.slice(cursor));
         cursor = tracker.drawnTexts.length;
         return `data:image/jpeg;base64,full-${pageTexts.length}`;
       });
@@ -542,25 +560,98 @@ describe('bookPdf', () => {
     expect(tracker.createRadialGradient).not.toHaveBeenCalled();
     expect(tracker.fillStylesUsed.every((style) => !/gradient/i.test(style))).toBe(true);
 
-    // Every page footer displays accurate ទំព័រ X / Y matching compacted totalPages
+    // Every page footer displays accurate ទំព័រ X / Y matching compacted totalPages with boosted 19px font
     const totalKhmer = toKhmerDigits(layout.totalPages);
     pageTexts.forEach((lines, index) => {
-      expect(lines.join('\n')).toContain(`ទំព័រ ${toKhmerDigits(index + 1)} / ${totalKhmer}`);
+      const footerLabel = `ទំព័រ ${toKhmerDigits(index + 1)} / ${totalKhmer}`;
+      expect(lines.join('\n')).toContain(footerLabel);
+      const footerEntry = pageEntries[index].find((entry) => entry.text === footerLabel);
+      expect(footerEntry).toBeDefined();
+      expect(parseFontSizePx(footerEntry!.font)).toBeGreaterThanOrEqual(19);
     });
 
-    // TOC page lists compacted page total and exact first page of every category (including shared pages)
+    // Cover page upgraded typography
+    const coverEntries = pageEntries[0];
+    expect(
+      parseFontSizePx(coverEntries.find((entry) => entry.text === SITE_INFO.shopName)!.font),
+    ).toBeGreaterThanOrEqual(30);
+    expect(
+      parseFontSizePx(coverEntries.find((entry) => entry.text === SITE_INFO.menuTitle)!.font),
+    ).toBeGreaterThanOrEqual(38);
+    expect(
+      parseFontSizePx(coverEntries.find((entry) => entry.text === SITE_INFO.tagline)!.font),
+    ).toBeGreaterThanOrEqual(26);
+    expect(
+      parseFontSizePx(
+        coverEntries.find((entry) => entry.text.includes(SITE_INFO.ownerName))!.font,
+      ),
+    ).toBeGreaterThanOrEqual(30);
+    expect(
+      parseFontSizePx(
+        coverEntries.find((entry) => entry.text.includes(`@${SITE_INFO.telegramUsername}`))!.font,
+      ),
+    ).toBeGreaterThanOrEqual(24);
+    expect(
+      parseFontSizePx(
+        coverEntries.find((entry) => entry.text.includes(SITE_INFO.phones[0]))!.font,
+      ),
+    ).toBeGreaterThanOrEqual(22);
+
+    // Inner pages (Pages 2..21) render header shopName and title at >= 22px
+    for (let pageIdx = 1; pageIdx < layout.totalPages - 1; pageIdx += 1) {
+      const entries = pageEntries[pageIdx];
+      const headerShopEntry = entries.find((entry) => entry.text === SITE_INFO.shopName);
+      const headerTitleEntry = entries.find((entry) => entry.text === 'សៀវភៅមុខម្ហូប');
+      expect(parseFontSizePx(headerShopEntry!.font)).toBeGreaterThanOrEqual(22);
+      expect(parseFontSizePx(headerTitleEntry!.font)).toBeGreaterThanOrEqual(22);
+    }
+
+    // TOC page lists compacted page total, exact first page, 28px titles, and 22px pills/counts
     const tocText = pageTexts[1].join('\n');
+    const tocEntries = pageEntries[1];
     expect(tocText).toContain(`សរុប ${totalKhmer} ទំព័រ`);
     for (const entry of layout.tocEntries) {
       expect(tocText).toContain(entry.title);
       expect(tocText).toContain(`ទំព័រ ${toKhmerDigits(entry.pageNumber)}`);
+      const titleEntry = tocEntries.find((item) => item.text === entry.title);
+      expect(titleEntry).toBeDefined();
+      expect(parseFontSizePx(titleEntry!.font)).toBe(28);
+      const pagePillEntry = tocEntries.find(
+        (item) => item.text === `ទំព័រ ${toKhmerDigits(entry.pageNumber)}`,
+      );
+      expect(parseFontSizePx(pagePillEntry!.font)).toBe(22);
       if (entry.kind === 'category') {
         const targetPageLines = pageTexts[entry.pageNumber - 1];
         expect(targetPageLines).toContain(entry.title);
       }
     }
 
-    // Verify all 95 published dishes render across category-flow pages with continuous per-category numbers & no duplicates
+    // Packages Pages 3-4: 32px titles, 20px pills, 24px items, and all 8 + 7 + 6 dish items unclipped
+    const packagePages = layout.pages.filter((page) => page.kind === 'packages');
+    expect(packagePages).toHaveLength(2);
+    for (const pkgPage of packagePages) {
+      const entries = pageEntries[pkgPage.pageNumber - 1];
+      for (const pkg of pkgPage.packages) {
+        const pkgTitleEntry = entries.find((entry) => entry.text === pkg.name);
+        expect(pkgTitleEntry).toBeDefined();
+        expect(parseFontSizePx(pkgTitleEntry!.font)).toBe(32);
+
+        const pkgCountEntry = entries.find(
+          (entry) => entry.text === `${toKhmerDigits(pkg.dishNames.length)} មុខ`,
+        );
+        expect(pkgCountEntry).toBeDefined();
+        expect(parseFontSizePx(pkgCountEntry!.font)).toBe(20);
+
+        pkg.dishNames.forEach((dishName, idx) => {
+          const itemLabel = `${toKhmerDigits(idx + 1)}. ${dishName}`;
+          const dishItemEntry = entries.find((entry) => entry.text === itemLabel);
+          expect(dishItemEntry).toBeDefined();
+          expect(parseFontSizePx(dishItemEntry!.font)).toBe(24);
+        });
+      }
+    }
+
+    // Verify all 95 published dishes render across category-flow pages with 32px banners, 20px badges, and 30px dish names
     const publishedDishes = DISHES.filter((d) => d.isPublished);
     expect(publishedDishes).toHaveLength(95);
 
@@ -570,15 +661,30 @@ describe('bookPdf', () => {
       .join('\n');
 
     for (const flowPage of flowPages) {
+      const entriesOnPage = pageEntries[flowPage.pageNumber - 1];
       const textOnPage = pageTexts[flowPage.pageNumber - 1].join('\n');
       for (const section of flowPage.sections) {
         const expectedHeading = section.isContinuation
           ? `${section.category.name} (ត)`
           : section.category.name;
         expect(pageTexts[flowPage.pageNumber - 1]).toContain(expectedHeading);
+        const bannerEntry = entriesOnPage.find((entry) => entry.text === expectedHeading);
+        expect(bannerEntry).toBeDefined();
+        expect(parseFontSizePx(bannerEntry!.font)).toBe(32);
+
+        const badgeEntry = entriesOnPage.find(
+          (entry) => entry.text === `${toKhmerDigits(section.categoryDishTotal)} មុខ`,
+        );
+        expect(badgeEntry).toBeDefined();
+        expect(parseFontSizePx(badgeEntry!.font)).toBe(20);
+
         section.dishes.forEach((dish, idx) => {
-          expect(textOnPage).toContain(`${toKhmerDigits(section.startDishIndex + idx + 1)}.`);
+          const prefix = `${toKhmerDigits(section.startDishIndex + idx + 1)}.`;
+          expect(textOnPage).toContain(prefix);
           expect(textOnPage).toContain(dish.name);
+          const dishNameEntry = entriesOnPage.find((entry) => entry.text.trim() === dish.name);
+          expect(dishNameEntry).toBeDefined();
+          expect(parseFontSizePx(dishNameEntry!.font)).toBe(30);
         });
       }
     }
@@ -586,6 +692,18 @@ describe('bookPdf', () => {
     for (const dish of publishedDishes) {
       expect(flowTextJoined).toContain(dish.name);
     }
+
+    // Back Cover upgraded shopName (>= 28px) and ownerName (>= 26px)
+    const backCoverEntries = pageEntries[layout.totalPages - 1];
+    expect(
+      parseFontSizePx(backCoverEntries.find((entry) => entry.text === SITE_INFO.shopName)!.font),
+    ).toBeGreaterThanOrEqual(28);
+    expect(
+      parseFontSizePx(
+        backCoverEntries.find((entry) => entry.text === `អ្នកទទួលបន្ទុក៖ ${SITE_INFO.ownerName}`)!
+          .font,
+      ),
+    ).toBeGreaterThanOrEqual(26);
 
     // Split categories show (ត); single-section categories never show (ត)
     expect(flowTextJoined).toContain('អាហារសាមគ្គី (ត)');
@@ -610,5 +728,113 @@ describe('bookPdf', () => {
     expect(renderedText).not.toMatch(/[$៛]|រៀល|USD|KHR|paid|receipt/i);
     expect(PDF_A4_WIDTH_PX).toBe(1240);
     expect(PDF_A4_HEIGHT_PX).toBe(1754);
+  });
+
+  it('gracefully steps down dish, oversized package, and >13-entry TOC fonts without clipping', async () => {
+    const manyCategories: Category[] = Array.from({ length: 14 }, (_, idx) => ({
+      id: `cat-${idx + 1}`,
+      name: `ប្រភេទទី ${idx + 1}`,
+      order: idx + 1,
+    }));
+    const customDishes: Dish[] = Array.from({ length: 22 }, (_, idx) => ({
+      id: `cd-${idx + 1}`,
+      name:
+        idx === 0
+          ? 'ម្ហូបឈ្មោះវែងពិសេស សម្រាប់សាកល្បងការចុះបន្ទាត់បីបន្ទាត់ និងការកាត់បន្ថយទំហំអក្សរដោយសុវត្ថិភាព'
+          : `ម្ហូបសាកល្បងទី ${idx + 1}`,
+      categoryId: `cat-${(idx % 14) + 1}`,
+      image: '/images/fallback.webp',
+      imageAlt: `ម្ហូបសាកល្បងទី ${idx + 1}`,
+      order: idx + 1,
+      isPublished: true,
+      ...(idx === 0 ? { description: 'ពិពណ៌នាបន្ថែម' } : {}),
+    }));
+    const customPackages: WeddingPackage[] = [
+      {
+        id: 'oversized-a',
+        name: 'ឈុតធំពិសេស ក',
+        image: '/images/fallback.webp',
+        imageAlt: 'ឈុតធំពិសេស ក',
+        dishIds: customDishes.map((d) => d.id),
+        order: 1,
+        isPublished: true,
+      },
+      {
+        id: 'oversized-b',
+        name: 'ឈុតតូច ខ',
+        image: '/images/fallback.webp',
+        imageAlt: 'ឈុតតូច ខ',
+        dishIds: customDishes.slice(0, 2).map((d) => d.id),
+        order: 2,
+        isPublished: true,
+      },
+    ];
+
+    const model = buildDigitalBookModel({
+      shopInfo: SITE_INFO,
+      categories: manyCategories,
+      dishes: customDishes,
+      packages: customPackages,
+      packagesPerPage: 2,
+    });
+    // Force both packages onto one page to exercise oversized custom package height guard
+    const modelForcedSinglePkgPage = {
+      ...model,
+      pages: model.pages.map((page, idx) =>
+        page.kind === 'packages' && idx === 2
+          ? {
+              ...page,
+              packages: model.pages
+                .filter((p) => p.kind === 'packages')
+                .flatMap((p) => p.packages),
+            }
+          : page,
+      ),
+    };
+
+    const tracker = createTrackedCanvasContext();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(tracker.ctx);
+    const pageEntries: Array<Array<{ text: string; font: string }>> = [];
+    let cursor = 0;
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(() => {
+      pageEntries.push(tracker.drawnEntries.slice(cursor));
+      cursor = tracker.drawnEntries.length;
+      return `data:image/jpeg;base64,edge-${pageEntries.length}`;
+    });
+
+    class ReadyImage {
+      naturalWidth = 480;
+      naturalHeight = 360;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_url: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    globalThis.Image = ReadyImage as unknown as typeof Image;
+
+    await generateDigitalBookPdfBlob(modelForcedSinglePkgPage, { baseUrl: '/' });
+
+    // Compact TOC (> 13 entries) drops entry titles cleanly to 25px (or 22px)
+    const tocCatEntry = pageEntries[1].find((entry) => entry.text === 'ប្រភេទទី 1');
+    expect(tocCatEntry).toBeDefined();
+    expect(parseFontSizePx(tocCatEntry!.font)).toBe(25);
+
+    // Oversized 22-dish package steps down from 24px so ALL 22 items render on Page 3 without clipping
+    const pkgPageEntries = pageEntries[2];
+    for (let i = 0; i < 22; i += 1) {
+      const prefix = `${toKhmerDigits(i + 1)}.`;
+      const found = pkgPageEntries.find((entry) => entry.text.startsWith(prefix));
+      expect(found).toBeDefined();
+      expect(parseFontSizePx(found!.font)).toBeLessThan(24);
+    }
+
+    // Long dish name with description steps down below 30px without clipping
+    const longDishPrefixEntries = tracker.drawnEntries.filter(
+      (entry) =>
+        entry.text.includes('ម្ហូបឈ្មោះវែងពិសេស') || entry.text.includes('សុវត្ថិភាព'),
+    );
+    expect(longDishPrefixEntries.length).toBeGreaterThanOrEqual(2);
+    expect(longDishPrefixEntries.every((entry) => parseFontSizePx(entry.font) <= 27)).toBe(true);
   });
 });

@@ -41,6 +41,7 @@ const CONTENT_WIDTH = PDF_A4_WIDTH_PX - MARGIN_X * 2;
 const INNER_FOOTER_Y = 1710;
 const COVER_FOOTER_Y = 1698;
 const COVER_BAR_HEIGHT = 24;
+const FOOTER_FONT = `600 19px ${PDF_FONT_FAMILY}`;
 
 export type BookPdfPhase = 'preparing' | 'images' | 'rendering' | 'assembling';
 
@@ -249,15 +250,15 @@ function drawInnerPageHeader(
     topBarColor: PDF_PALETTE.accent,
   });
 
-  ctx.font = `600 18px ${PDF_FONT_FAMILY}`;
+  ctx.font = `600 22px ${PDF_FONT_FAMILY}`;
   ctx.fillStyle = PDF_PALETTE.accent;
   ctx.textAlign = 'left';
-  ctx.fillText(shopName, MARGIN_X, 56);
+  ctx.fillText(shopName, MARGIN_X, 57);
 
   const rightLabel = 'សៀវភៅមុខម្ហូប';
   ctx.fillStyle = PDF_PALETTE.muted;
   const rightWidth = ctx.measureText(rightLabel).width;
-  ctx.fillText(rightLabel, PDF_A4_WIDTH_PX - MARGIN_X - rightWidth, 56);
+  ctx.fillText(rightLabel, PDF_A4_WIDTH_PX - MARGIN_X - rightWidth, 57);
 
   ctx.strokeStyle = PDF_PALETTE.border;
   ctx.lineWidth = 1.5;
@@ -318,7 +319,7 @@ function drawCoverPage(
   });
 
   const centerX = PDF_A4_WIDTH_PX / 2;
-  const shopNameFont = `700 26px ${PDF_FONT_FAMILY}`;
+  const shopNameFont = `700 30px ${PDF_FONT_FAMILY}`;
   const shopNameLines = wrapTextLines(
     page.shopInfo.shopName,
     840,
@@ -328,12 +329,12 @@ function drawCoverPage(
 
   ctx.font = shopNameFont;
   const widestShopLine = Math.max(...safeShopLines.map((line) => ctx.measureText(line).width), 160);
-  const pillW = Math.min(920, Math.ceil(widestShopLine) + 64);
-  const pillH = Math.max(54, safeShopLines.length * 36 + 22);
+  const pillW = Math.min(920, Math.ceil(widestShopLine) + 68);
+  const pillH = Math.max(60, safeShopLines.length * 42 + 24);
   const pillX = centerX - pillW / 2;
-  const pillY = 148;
+  const pillY = 144;
 
-  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 27, {
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, Math.min(30, pillH / 2), {
     fillStyle: PDF_PALETTE.accentTint,
     strokeStyle: PDF_PALETTE.accent,
     lineWidth: 1.5,
@@ -342,16 +343,16 @@ function drawCoverPage(
   ctx.fillStyle = PDF_PALETTE.accent;
   ctx.textAlign = 'center';
   safeShopLines.forEach((line, idx) => {
-    ctx.fillText(line, centerX, pillY + 37 + idx * 36);
+    ctx.fillText(line, centerX, pillY + 43 + idx * 42);
   });
   ctx.textAlign = 'left';
 
-  let y = pillY + pillH + 38;
+  let y = pillY + pillH + 34;
   drawRoundedRect(ctx, centerX - 96, y, 192, 6, 3, {
     fillStyle: PDF_PALETTE.accent,
   });
 
-  y += 108;
+  y += 102;
   y = drawCenteredWrappedBlock(
     ctx,
     'សៀវភៅមុខម្ហូប',
@@ -370,27 +371,27 @@ function drawCoverPage(
     centerX,
     y,
     920,
-    `700 36px ${PDF_FONT_FAMILY}`,
+    `700 38px ${PDF_FONT_FAMILY}`,
     PDF_PALETTE.accent,
-    50,
+    52,
   );
 
-  y += 6;
+  y += 8;
   y = drawCenteredWrappedBlock(
     ctx,
     page.shopInfo.tagline,
     centerX,
     y,
     900,
-    `400 24px ${PDF_FONT_FAMILY}`,
+    `400 26px ${PDF_FONT_FAMILY}`,
     PDF_PALETTE.muted,
-    36,
+    38,
   );
 
   const emblemW = 280;
   const emblemH = 210;
   const emblemX = centerX - emblemW / 2;
-  const emblemY = y + 26;
+  const emblemY = y + 24;
   drawCatalogImageOrFallback(
     ctx,
     page.shopInfo.fallbackImage,
@@ -400,7 +401,7 @@ function drawCoverPage(
     { x: emblemX, y: emblemY, width: emblemW, height: emblemH, radius: 20 },
   );
 
-  y = emblemY + emblemH + 44;
+  y = emblemY + emblemH + 40;
 
   const stats: Array<{ numberText: string; labelText: string }> = [];
   if (page.packageCount > 0) {
@@ -411,7 +412,7 @@ function drawCoverPage(
 
   const statGap = 24;
   const statW = 280;
-  const statH = 136;
+  const statH = 140;
   const totalStatsW = stats.length * statW + (stats.length - 1) * statGap;
   let statX = centerX - totalStatsW / 2;
 
@@ -427,26 +428,26 @@ function drawCoverPage(
     ctx.textAlign = 'center';
     ctx.font = `700 44px ${PDF_FONT_FAMILY}`;
     ctx.fillStyle = PDF_PALETTE.accent;
-    ctx.fillText(stat.numberText, statX + statW / 2, y + 66);
+    ctx.fillText(stat.numberText, statX + statW / 2, y + 64);
 
-    ctx.font = `600 20px ${PDF_FONT_FAMILY}`;
+    ctx.font = `600 22px ${PDF_FONT_FAMILY}`;
     ctx.fillStyle = PDF_PALETTE.text;
-    ctx.fillText(stat.labelText, statX + statW / 2, y + 108);
+    ctx.fillText(stat.labelText, statX + statW / 2, y + 110);
     ctx.textAlign = 'left';
 
     statX += statW + statGap;
   }
 
-  y += statH + 64;
+  y += statH + 60;
   y = drawCenteredWrappedBlock(
     ctx,
     `អ្នកទទួលបន្ទុក៖ ${page.shopInfo.ownerName}`,
     centerX,
     y,
     900,
-    `700 28px ${PDF_FONT_FAMILY}`,
+    `700 30px ${PDF_FONT_FAMILY}`,
     PDF_PALETTE.text,
-    40,
+    44,
   );
 
   const normalizedTelegram = normalizeTelegramUsername(page.shopInfo.telegramUsername);
@@ -458,23 +459,23 @@ function drawCoverPage(
       centerX,
       y,
       900,
-      `600 22px ${PDF_FONT_FAMILY}`,
+      `600 24px ${PDF_FONT_FAMILY}`,
       PDF_PALETTE.accent,
-      34,
+      36,
     );
   }
 
   if (page.shopInfo.phones.length > 0) {
-    y += 4;
+    y += 6;
     drawCenteredWrappedBlock(
       ctx,
       page.shopInfo.phones.join('  •  '),
       centerX,
       y,
       900,
-      `400 20px ${PDF_FONT_FAMILY}`,
+      `400 22px ${PDF_FONT_FAMILY}`,
       PDF_PALETTE.muted,
-      30,
+      34,
     );
   }
 
@@ -507,6 +508,7 @@ function drawCoverPage(
     marginX: MARGIN_X,
     footerY: COVER_FOOTER_Y,
     ruleGap: 28,
+    font: FOOTER_FONT,
   });
 }
 
@@ -541,12 +543,13 @@ function drawTocPage(ctx: CanvasRenderingContext2D, page: BookTocPage, shopName:
   const availableHeight = listBottom - listTop;
   const entryCount = Math.max(1, page.entries.length);
   const gap = entryCount > 13 ? 8 : 14;
-  const rowHeight = Math.max(44, Math.min(92, Math.floor((availableHeight - (entryCount - 1) * gap) / entryCount)));
-  const titleFontSize = rowHeight < 60 ? 19 : rowHeight < 76 ? 21 : 23;
-  const pillFontSize = rowHeight < 60 ? 16 : 19;
+  const rowHeight = Math.max(44, Math.min(98, Math.floor((availableHeight - (entryCount - 1) * gap) / entryCount)));
+  const titleFontSize = rowHeight < 62 ? 22 : rowHeight < 78 || entryCount > 13 ? 25 : 28;
+  const pillFontSize = rowHeight < 62 ? 18 : rowHeight < 78 || entryCount > 13 ? 20 : 22;
   const titleFont = `700 ${titleFontSize}px ${PDF_FONT_FAMILY}`;
   const countFont = `600 ${pillFontSize}px ${PDF_FONT_FAMILY}`;
   const pageFont = `700 ${pillFontSize}px ${PDF_FONT_FAMILY}`;
+  const pillBaselineOffset = Math.round(pillFontSize * 0.34);
 
   page.entries.forEach((entry, index) => {
     const rowY = listTop + index * (rowHeight + gap);
@@ -556,8 +559,8 @@ function drawTocPage(ctx: CanvasRenderingContext2D, page: BookTocPage, shopName:
       lineWidth: 1.5,
     });
 
-    const badgeH = Math.min(40, rowHeight - 14);
-    const badgeW = 46;
+    const badgeH = Math.min(46, rowHeight - 14);
+    const badgeW = 50;
     const badgeX = MARGIN_X + 18;
     const badgeY = rowY + (rowHeight - badgeH) / 2;
     drawRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 10, {
@@ -568,14 +571,18 @@ function drawTocPage(ctx: CanvasRenderingContext2D, page: BookTocPage, shopName:
     ctx.font = `700 ${pillFontSize}px ${PDF_FONT_FAMILY}`;
     ctx.fillStyle = PDF_PALETTE.accent;
     ctx.textAlign = 'center';
-    ctx.fillText(toKhmerDigits(index + 1), badgeX + badgeW / 2, badgeY + badgeH / 2 + 7);
+    ctx.fillText(
+      toKhmerDigits(index + 1),
+      badgeX + badgeW / 2,
+      badgeY + badgeH / 2 + pillBaselineOffset,
+    );
     ctx.textAlign = 'left';
 
     const pagePillLabel = `ទំព័រ ${toKhmerDigits(entry.pageNumber)}`;
     ctx.font = pageFont;
     const pagePillTextW = ctx.measureText(pagePillLabel).width;
-    const pagePillW = Math.ceil(pagePillTextW) + 32;
-    const pagePillH = Math.min(42, rowHeight - 14);
+    const pagePillW = Math.ceil(pagePillTextW) + 36;
+    const pagePillH = Math.min(46, rowHeight - 14);
     const pagePillX = MARGIN_X + CONTENT_WIDTH - 18 - pagePillW;
     const pagePillY = rowY + (rowHeight - pagePillH) / 2;
 
@@ -585,7 +592,11 @@ function drawTocPage(ctx: CanvasRenderingContext2D, page: BookTocPage, shopName:
       lineWidth: 1.5,
     });
     ctx.fillStyle = PDF_PALETTE.accent;
-    ctx.fillText(pagePillLabel, pagePillX + 16, pagePillY + pagePillH / 2 + 7);
+    ctx.fillText(
+      pagePillLabel,
+      pagePillX + 18,
+      pagePillY + pagePillH / 2 + pillBaselineOffset,
+    );
 
     let rightTrailX = pagePillX;
     if (entry.itemCount !== undefined) {
@@ -596,7 +607,7 @@ function drawTocPage(ctx: CanvasRenderingContext2D, page: BookTocPage, shopName:
       ctx.fillStyle = PDF_PALETTE.muted;
       const countWidth = ctx.measureText(countLabel).width;
       rightTrailX = pagePillX - 18 - countWidth;
-      ctx.fillText(countLabel, rightTrailX, rowY + rowHeight / 2 + 7);
+      ctx.fillText(countLabel, rightTrailX, rowY + rowHeight / 2 + pillBaselineOffset);
     }
 
     const titleX = badgeX + badgeW + 20;
@@ -632,7 +643,42 @@ function drawTocPage(ctx: CanvasRenderingContext2D, page: BookTocPage, shopName:
     totalPages: page.totalPages,
     marginX: MARGIN_X,
     footerY: INNER_FOOTER_Y,
+    font: FOOTER_FONT,
   });
+}
+
+function measurePackageDishColumnHeight(
+  items: readonly (readonly string[])[],
+  lineH: number,
+  itemGap: number,
+): number {
+  if (items.length === 0) {
+    return 0;
+  }
+  const totalLines = items.reduce((sum, lines) => sum + lines.length, 0);
+  return (totalLines - 1) * lineH + (items.length - 1) * itemGap + 14;
+}
+
+function drawPackageDishColumn(
+  ctx: CanvasRenderingContext2D,
+  items: readonly (readonly string[])[],
+  colX: number,
+  startY: number,
+  lineH: number,
+  itemGap: number,
+  maxBottomY: number,
+): void {
+  let itemY = startY;
+  for (const dishLines of items) {
+    const lastBaselineY = itemY + (dishLines.length - 1) * lineH;
+    if (lastBaselineY + 10 > maxBottomY) {
+      break;
+    }
+    dishLines.forEach((line, lineIdx) => {
+      ctx.fillText(line, colX, itemY + lineIdx * lineH);
+    });
+    itemY += dishLines.length * lineH + itemGap;
+  }
 }
 
 function drawPackagesPage(
@@ -689,16 +735,19 @@ function drawPackagesPage(
   let cardY = bodyTop;
   for (const pkg of page.packages) {
     const pad = 24;
-    const photoW = 396;
-    const photoH = 297;
+    const photoW = 336;
+    const photoH = 252;
     const colGap = 28;
     const rightColW = CONTENT_WIDTH - pad * 2 - photoW - colGap;
 
     const countLabel = `${toKhmerDigits(pkg.dishNames.length)} មុខ`;
-    const countFont = `700 18px ${PDF_FONT_FAMILY}`;
-    const countPillW = Math.ceil(createTextMeasurer(ctx, countFont)(countLabel)) + 28;
+    const countFont = `700 20px ${PDF_FONT_FAMILY}`;
+    const pillH = 38;
+    const countPillW = Math.ceil(createTextMeasurer(ctx, countFont)(countLabel)) + 32;
 
-    const titleFont = `700 27px ${PDF_FONT_FAMILY}`;
+    const titleFont = `700 32px ${PDF_FONT_FAMILY}`;
+    const titleLineH = 42;
+    const titleStartOffset = pad + 32;
     const titleLines = wrapTextLines(
       pkg.name,
       rightColW - countPillW - 16,
@@ -706,67 +755,95 @@ function drawPackagesPage(
     );
     const safeTitleLines = titleLines.length > 0 ? titleLines : [pkg.name];
 
-    const descFont = `400 18px ${PDF_FONT_FAMILY}`;
+    const descFont = `400 22px ${PDF_FONT_FAMILY}`;
+    const descLineH = 30;
     const descLines = pkg.description
       ? wrapTextLines(pkg.description, rightColW, createTextMeasurer(ctx, descFont))
       : [];
+    const descStartOffset = titleStartOffset + safeTitleLines.length * titleLineH + 4;
+    const headerBottomOffset =
+      descLines.length > 0
+        ? descStartOffset + (descLines.length - 1) * descLineH + 12
+        : Math.max(pad + pillH, titleStartOffset + (safeTitleLines.length - 1) * titleLineH + 12);
 
-    const dishFont = `400 19px ${PDF_FONT_FAMILY}`;
-    const dishLineH = 28;
-    const dishItemGap = 6;
+    const primaryDishFontSize = 24;
+    const primaryDishLineH = 34;
+    const primaryDishItemGap = 8;
+    const primaryDishFont = `600 ${primaryDishFontSize}px ${PDF_FONT_FAMILY}`;
     const wrappedDishesRight = pkg.dishNames.map((dishName, idx) => {
       const text = `${toKhmerDigits(idx + 1)}. ${dishName}`;
-      const lines = wrapTextLines(text, rightColW - 12, createTextMeasurer(ctx, dishFont));
+      const lines = wrapTextLines(text, rightColW - 12, createTextMeasurer(ctx, primaryDishFont));
       return lines.length > 0 ? lines : [text];
     });
 
-    const headerContentH =
-      28 +
-      safeTitleLines.length * 36 +
-      (descLines.length > 0 ? 6 + descLines.length * 26 : 0) +
-      38;
-    const dishesRightHeight =
+    const rightDividerOffset = headerBottomOffset + 14;
+    const rightDishesStartOffset = rightDividerOffset + 34;
+    const dishesRightHeight = measurePackageDishColumnHeight(
+      wrappedDishesRight,
+      primaryDishLineH,
+      primaryDishItemGap,
+    );
+    const neededRightHeight =
       wrappedDishesRight.length > 0
-        ? wrappedDishesRight.reduce((sum, lines) => sum + lines.length * dishLineH + dishItemGap, 0) -
-          dishItemGap +
-          12
-        : 0;
+        ? rightDishesStartOffset + dishesRightHeight + pad
+        : headerBottomOffset + pad;
 
-    const neededRightHeight = pad + headerContentH + dishesRightHeight + pad;
-    const useFullWidthDishes = neededRightHeight > maxCardHeight;
+    const useFullWidthDishes =
+      pkg.dishNames.length > 0 &&
+      neededRightHeight > Math.min(maxCardHeight, photoH + pad * 2 + 40);
 
     let cardHeight: number;
-    let twoColDishes: { left: string[][]; right: string[][] } | null = null;
-    let twoColDishHeight = 0;
+    let activeDishFont = primaryDishFont;
+    let activeDishLineH = primaryDishLineH;
+    let activeDishItemGap = primaryDishItemGap;
+    let twoColDishes: {
+      left: string[][];
+      right: string[][];
+      dividerOffset: number;
+      dishesStartOffset: number;
+    } | null = null;
 
     if (!useFullWidthDishes) {
       cardHeight = Math.min(maxCardHeight, Math.max(photoH + pad * 2, neededRightHeight));
     } else {
+      const topBlockH = Math.max(pad + photoH, headerBottomOffset);
+      const dividerOffset = topBlockH + 18;
       const fullColW = (CONTENT_WIDTH - pad * 2 - 28) / 2;
-      const wrappedFull = pkg.dishNames.map((dishName, idx) => {
-        const text = `${toKhmerDigits(idx + 1)}. ${dishName}`;
-        const lines = wrapTextLines(text, fullColW, createTextMeasurer(ctx, dishFont));
-        return lines.length > 0 ? lines : [text];
-      });
-      const splitIndex = Math.ceil(wrappedFull.length / 2);
-      const left = wrappedFull.slice(0, splitIndex);
-      const right = wrappedFull.slice(splitIndex);
-      twoColDishes = { left, right };
-      const leftH =
-        left.length > 0
-          ? left.reduce((sum, lines) => sum + lines.length * dishLineH + dishItemGap, 0) -
-            dishItemGap +
-            12
-          : 0;
-      const rightH =
-        right.length > 0
-          ? right.reduce((sum, lines) => sum + lines.length * dishLineH + dishItemGap, 0) -
-            dishItemGap +
-            12
-          : 0;
-      twoColDishHeight = Math.max(leftH, rightH);
-      const topBlockH = Math.max(pad + photoH, headerContentH - 20);
-      cardHeight = Math.min(maxCardHeight, topBlockH + 20 + 32 + twoColDishHeight + pad);
+      const dishFontCandidates = [
+        { size: primaryDishFontSize, lineH: primaryDishLineH, itemGap: primaryDishItemGap },
+        { size: 21, lineH: 29, itemGap: 6 },
+        { size: 18, lineH: 25, itemGap: 5 },
+        { size: 16, lineH: 22, itemGap: 4 },
+      ];
+
+      let chosenNeededHeight = maxCardHeight;
+      for (const candidate of dishFontCandidates) {
+        const candidateFont = `600 ${candidate.size}px ${PDF_FONT_FAMILY}`;
+        const wrappedFull = pkg.dishNames.map((dishName, idx) => {
+          const text = `${toKhmerDigits(idx + 1)}. ${dishName}`;
+          const lines = wrapTextLines(text, fullColW, createTextMeasurer(ctx, candidateFont));
+          return lines.length > 0 ? lines : [text];
+        });
+        const splitIndex = Math.ceil(wrappedFull.length / 2);
+        const left = wrappedFull.slice(0, splitIndex);
+        const right = wrappedFull.slice(splitIndex);
+        const dishesStartOffset = dividerOffset + Math.max(32, 14 + candidate.size);
+        const leftH = measurePackageDishColumnHeight(left, candidate.lineH, candidate.itemGap);
+        const rightH = measurePackageDishColumnHeight(right, candidate.lineH, candidate.itemGap);
+        const candidateCardHeight = dishesStartOffset + Math.max(leftH, rightH) + pad;
+
+        activeDishFont = candidateFont;
+        activeDishLineH = candidate.lineH;
+        activeDishItemGap = candidate.itemGap;
+        twoColDishes = { left, right, dividerOffset, dishesStartOffset };
+        chosenNeededHeight = candidateCardHeight;
+
+        if (candidateCardHeight <= maxCardHeight) {
+          break;
+        }
+      }
+
+      cardHeight = Math.min(maxCardHeight, chosenNeededHeight);
     }
 
     drawRoundedRect(ctx, MARGIN_X, cardY, CONTENT_WIDTH, cardHeight, 18, {
@@ -784,59 +861,54 @@ function drawPackagesPage(
     });
 
     const rightX = MARGIN_X + pad + photoW + colGap;
-    let curY = cardY + pad + 28;
 
     const pillX = MARGIN_X + CONTENT_WIDTH - pad - countPillW;
-    drawRoundedRect(ctx, pillX, cardY + pad, countPillW, 34, 17, {
+    const pillY = cardY + pad;
+    drawRoundedRect(ctx, pillX, pillY, countPillW, pillH, pillH / 2, {
       fillStyle: PDF_PALETTE.accentTint,
       strokeStyle: PDF_PALETTE.accent,
       lineWidth: 1,
     });
     ctx.font = countFont;
     ctx.fillStyle = PDF_PALETTE.accent;
-    ctx.fillText(countLabel, pillX + 14, cardY + pad + 23);
+    ctx.fillText(countLabel, pillX + 16, pillY + 26);
 
     ctx.font = titleFont;
     ctx.fillStyle = PDF_PALETTE.text;
     safeTitleLines.forEach((line, idx) => {
-      ctx.fillText(line, rightX, curY + idx * 36);
+      ctx.fillText(line, rightX, cardY + titleStartOffset + idx * titleLineH);
     });
-    curY += safeTitleLines.length * 36;
 
     if (descLines.length > 0) {
-      curY += 6;
       ctx.font = descFont;
       ctx.fillStyle = PDF_PALETTE.muted;
       descLines.forEach((line, idx) => {
-        ctx.fillText(line, rightX, curY + idx * 26);
+        ctx.fillText(line, rightX, cardY + descStartOffset + idx * descLineH);
       });
-      curY += descLines.length * 26;
     }
 
     if (!twoColDishes) {
-      curY += 8;
+      const dividerY = cardY + rightDividerOffset;
       ctx.strokeStyle = PDF_PALETTE.border;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(rightX, curY);
-      ctx.lineTo(MARGIN_X + CONTENT_WIDTH - pad, curY);
+      ctx.moveTo(rightX, dividerY);
+      ctx.lineTo(MARGIN_X + CONTENT_WIDTH - pad, dividerY);
       ctx.stroke();
-      curY += 30;
 
-      ctx.font = dishFont;
+      ctx.font = activeDishFont;
       ctx.fillStyle = PDF_PALETTE.text;
-      for (const dishLines of wrappedDishesRight) {
-        const lastBaselineY = curY + (dishLines.length - 1) * dishLineH;
-        if (lastBaselineY + 10 > cardY + cardHeight - 6) {
-          break;
-        }
-        dishLines.forEach((line, idx) => {
-          ctx.fillText(line, rightX, curY + idx * dishLineH);
-        });
-        curY += dishLines.length * dishLineH + dishItemGap;
-      }
+      drawPackageDishColumn(
+        ctx,
+        wrappedDishesRight,
+        rightX,
+        cardY + rightDishesStartOffset,
+        activeDishLineH,
+        activeDishItemGap,
+        cardY + cardHeight - 6,
+      );
     } else {
-      const dividerY = Math.max(cardY + pad + photoH, curY) + 18;
+      const dividerY = cardY + twoColDishes.dividerOffset;
       ctx.strokeStyle = PDF_PALETTE.border;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -848,21 +920,18 @@ function drawPackagesPage(
       const colPositions = [MARGIN_X + pad, MARGIN_X + pad + fullColW + 28];
       const columns = [twoColDishes.left, twoColDishes.right];
 
-      ctx.font = dishFont;
+      ctx.font = activeDishFont;
       ctx.fillStyle = PDF_PALETTE.text;
       columns.forEach((colItems, colIndex) => {
-        let itemY = dividerY + 32;
-        const colX = colPositions[colIndex];
-        for (const dishLines of colItems) {
-          const lastBaselineY = itemY + (dishLines.length - 1) * dishLineH;
-          if (lastBaselineY + 10 > cardY + cardHeight - 6) {
-            break;
-          }
-          dishLines.forEach((line, lineIdx) => {
-            ctx.fillText(line, colX, itemY + lineIdx * dishLineH);
-          });
-          itemY += dishLines.length * dishLineH + dishItemGap;
-        }
+        drawPackageDishColumn(
+          ctx,
+          colItems,
+          colPositions[colIndex],
+          cardY + twoColDishes.dishesStartOffset,
+          activeDishLineH,
+          activeDishItemGap,
+          cardY + cardHeight - 6,
+        );
       });
     }
 
@@ -875,6 +944,7 @@ function drawPackagesPage(
     totalPages: page.totalPages,
     marginX: MARGIN_X,
     footerY: INNER_FOOTER_Y,
+    font: FOOTER_FONT,
   });
 }
 
@@ -902,9 +972,9 @@ function drawCategorySectionBanner(
   });
 
   const badgeText = `${toKhmerDigits(section.categoryDishTotal)} មុខ`;
-  ctx.font = `700 18px ${PDF_FONT_FAMILY}`;
-  const badgeW = Math.ceil(ctx.measureText(badgeText).width) + 32;
-  const badgeH = 38;
+  ctx.font = `700 20px ${PDF_FONT_FAMILY}`;
+  const badgeW = Math.ceil(ctx.measureText(badgeText).width) + 36;
+  const badgeH = 40;
   const badgeX = MARGIN_X + CONTENT_WIDTH - 18 - badgeW;
   const badgeY = bannerY + (SECTION_HEADER_BOX_HEIGHT - badgeH) / 2;
 
@@ -914,23 +984,23 @@ function drawCategorySectionBanner(
     lineWidth: 1.5,
   });
   ctx.fillStyle = PDF_PALETTE.accent;
-  ctx.fillText(badgeText, badgeX + 16, badgeY + 25);
+  ctx.fillText(badgeText, badgeX + 18, badgeY + 27);
 
   const headingText = section.isContinuation ? `${section.category.name} (ត)` : section.category.name;
   const titleX = MARGIN_X + 24;
   const maxTitleW = Math.max(160, badgeX - titleX - 18);
 
-  let titleFontSize = 28;
+  let titleFontSize = 32;
   let titleFont = `700 ${titleFontSize}px ${PDF_FONT_FAMILY}`;
   let titleLines = wrapTextLines(headingText, maxTitleW, createTextMeasurer(ctx, titleFont));
 
   if (titleLines.length > 1) {
-    titleFontSize = 22;
+    titleFontSize = 28;
     titleFont = `700 ${titleFontSize}px ${PDF_FONT_FAMILY}`;
     titleLines = wrapTextLines(headingText, maxTitleW, createTextMeasurer(ctx, titleFont));
   }
   if (titleLines.length > 1) {
-    titleFontSize = 18;
+    titleFontSize = 24;
     titleFont = `700 ${titleFontSize}px ${PDF_FONT_FAMILY}`;
     titleLines = wrapTextLines(headingText, maxTitleW, createTextMeasurer(ctx, titleFont));
   }
@@ -939,11 +1009,11 @@ function drawCategorySectionBanner(
   ctx.font = titleFont;
   ctx.fillStyle = PDF_PALETTE.text;
   if (safeTitleLines.length === 1) {
-    const baselineY = bannerY + (titleFontSize >= 26 ? 42 : 40);
+    const baselineY = bannerY + (titleFontSize >= 30 ? 45 : titleFontSize >= 26 ? 44 : 42);
     ctx.fillText(safeTitleLines[0], titleX, baselineY);
   } else {
     safeTitleLines.slice(0, 2).forEach((line, idx) => {
-      ctx.fillText(line, titleX, bannerY + 27 + idx * 23);
+      ctx.fillText(line, titleX, bannerY + 28 + idx * 26);
     });
   }
 }
@@ -966,9 +1036,9 @@ function drawCategoryDishCard(
     lineWidth: 2,
   });
 
-  const pad = 16;
+  const pad = 14;
   const photoW = cardW - pad * 2;
-  const photoH = 300;
+  const photoH = 274;
   drawCatalogImageOrFallback(ctx, dish.image, loadedImages, fallbackUrl, baseUrl, {
     x: cardX + pad,
     y: cardY + pad,
@@ -979,25 +1049,34 @@ function drawCategoryDishCard(
 
   const orderPrefix = `${toKhmerDigits(orderNumber)}.`;
   const fullLabel = `${orderPrefix} ${dish.name}`;
-  const textX = cardX + 20;
-  const textW = cardW - 40;
-  const textStartY = cardY + pad + photoH + 34;
-  const maxTextBottom = cardY + cardH - 14;
+  const textX = cardX + 18;
+  const textW = cardW - 36;
+  const maxTextBottom = cardY + cardH - 16;
 
-  let nameFontSize = 22;
-  let nameLineHeight = 30;
+  let nameFontSize = 30;
+  let nameLineHeight = 40;
+  let textStartY = cardY + 326;
   let nameFont = `700 ${nameFontSize}px ${PDF_FONT_FAMILY}`;
   let wrappedName = wrapTextLines(fullLabel, textW, createTextMeasurer(ctx, nameFont));
 
   if (wrappedName.length > 2 || (wrappedName.length === 2 && Boolean(dish.description))) {
-    nameFontSize = 19;
-    nameLineHeight = 24;
+    nameFontSize = 27;
+    nameLineHeight = 35;
+    textStartY = cardY + 324;
+    nameFont = `700 ${nameFontSize}px ${PDF_FONT_FAMILY}`;
+    wrappedName = wrapTextLines(fullLabel, textW, createTextMeasurer(ctx, nameFont));
+  }
+  if (wrappedName.length > 3 || (wrappedName.length === 3 && Boolean(dish.description))) {
+    nameFontSize = 24;
+    nameLineHeight = 31;
+    textStartY = cardY + 322;
     nameFont = `700 ${nameFontSize}px ${PDF_FONT_FAMILY}`;
     wrappedName = wrapTextLines(fullLabel, textW, createTextMeasurer(ctx, nameFont));
   }
   if (wrappedName.length > 3) {
-    nameFontSize = 17;
-    nameLineHeight = 21;
+    nameFontSize = 21;
+    nameLineHeight = 26;
+    textStartY = cardY + 320;
     nameFont = `700 ${nameFontSize}px ${PDF_FONT_FAMILY}`;
     wrappedName = wrapTextLines(fullLabel, textW, createTextMeasurer(ctx, nameFont));
   }
@@ -1022,13 +1101,14 @@ function drawCategoryDishCard(
   });
 
   const afterNameY = textStartY + safeLines.length * nameLineHeight;
-  if (dish.description && afterNameY <= maxTextBottom) {
-    const descFont = `400 16px ${PDF_FONT_FAMILY}`;
+  if (dish.description && afterNameY <= maxTextBottom - 6) {
+    const descFont = `400 18px ${PDF_FONT_FAMILY}`;
+    const descLineHeight = 24;
     const descLines = wrapTextLines(dish.description, textW, createTextMeasurer(ctx, descFont));
     ctx.font = descFont;
     ctx.fillStyle = PDF_PALETTE.muted;
     descLines.forEach((line, idx) => {
-      const lineY = afterNameY + idx * 22;
+      const lineY = afterNameY + idx * descLineHeight;
       if (lineY <= maxTextBottom) {
         ctx.fillText(line, textX, lineY);
       }
@@ -1083,6 +1163,7 @@ function drawCategoryFlowPage(
     totalPages: page.totalPages,
     marginX: MARGIN_X,
     footerY: INNER_FOOTER_Y,
+    font: FOOTER_FONT,
   });
 }
 
@@ -1101,7 +1182,7 @@ function drawBackCoverPage(ctx: CanvasRenderingContext2D, page: BookBackCoverPag
 
   // Header panel
   let y = 68;
-  const headerH = 192;
+  const headerH = 196;
   drawRoundedRect(ctx, MARGIN_X, y, CONTENT_WIDTH, headerH, 20, {
     fillStyle: PDF_PALETTE.bg,
     strokeStyle: PDF_PALETTE.accent,
@@ -1111,17 +1192,17 @@ function drawBackCoverPage(ctx: CanvasRenderingContext2D, page: BookBackCoverPag
     fillStyle: PDF_PALETTE.accent,
   });
 
-  ctx.font = `700 24px ${PDF_FONT_FAMILY}`;
+  ctx.font = `700 28px ${PDF_FONT_FAMILY}`;
   ctx.fillStyle = PDF_PALETTE.accent;
-  ctx.fillText(shopInfo.shopName, MARGIN_X + 36, y + 60);
+  ctx.fillText(shopInfo.shopName, MARGIN_X + 36, y + 58);
 
   ctx.font = `700 38px ${PDF_FONT_FAMILY}`;
   ctx.fillStyle = PDF_PALETTE.text;
   ctx.fillText('ព័ត៌មានទំនាក់ទំនង និងសេវាកម្ម', MARGIN_X + 36, y + 114);
 
-  ctx.font = `600 22px ${PDF_FONT_FAMILY}`;
+  ctx.font = `600 26px ${PDF_FONT_FAMILY}`;
   ctx.fillStyle = PDF_PALETTE.muted;
-  ctx.fillText(`អ្នកទទួលបន្ទុក៖ ${shopInfo.ownerName}`, MARGIN_X + 36, y + 158);
+  ctx.fillText(`អ្នកទទួលបន្ទុក៖ ${shopInfo.ownerName}`, MARGIN_X + 36, y + 162);
 
   y += headerH + 26;
 
@@ -1266,6 +1347,7 @@ function drawBackCoverPage(ctx: CanvasRenderingContext2D, page: BookBackCoverPag
     marginX: MARGIN_X,
     footerY: COVER_FOOTER_Y,
     ruleGap: 28,
+    font: FOOTER_FONT,
   });
 }
 
