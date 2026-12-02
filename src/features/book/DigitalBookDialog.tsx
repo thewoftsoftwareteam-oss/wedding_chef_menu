@@ -1,9 +1,18 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { CategoryIcon } from '../../components/CategorySectionHeader/CategoryIcon';
 import { FallbackImage } from '../../components/FallbackImage/FallbackImage';
 import { Modal } from '../../components/Modal/Modal';
 import type { Category, Dish, ShopInfo, WeddingPackage } from '../../types/menu';
 import { toKhmerDigits } from '../../utils/khmer';
+import type { PdfQuality } from '../../utils/pdfCanvas';
 import { buildTelegramChatUrl, formatTelegramDisplayLabel } from '../../utils/telegram';
 import {
   canSharePdfFile,
@@ -14,6 +23,23 @@ import {
 import { buildDigitalBookModel, getBookChapters } from './bookModel';
 import { BOOK_PDF_FILENAME, generateDigitalBookPdfBlob } from './bookPdf';
 import styles from './DigitalBookDialog.module.css';
+
+const PDF_QUALITY_OPTIONS: readonly {
+  value: PdfQuality;
+  label: string;
+  title: string;
+}[] = [
+  {
+    value: 'standard',
+    label: 'ស្តង់ដារ (150 DPI)',
+    title: 'ទំហំស្រាល រហ័សសម្រាប់ទូរស័ព្ទ និង Telegram',
+  },
+  {
+    value: 'print',
+    label: 'បោះពុម្ពច្បាស់ (300 DPI)',
+    title: 'គុណភាពខ្ពស់ 300 DPI និងរូបភាព 960px សម្រាប់បោះពុម្ព',
+  },
+];
 
 type PdfStatusState = {
   kind: 'progress' | 'success' | 'info' | 'error';
@@ -46,6 +72,10 @@ function isTextEntryElement(node: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 }
 
+function isInsideQualityRadioGroup(node: EventTarget | null): boolean {
+  return node instanceof Element && Boolean(node.closest('[role="radiogroup"]'));
+}
+
 export function DigitalBookDialog({
   isOpen,
   shopInfo,
@@ -60,11 +90,16 @@ export function DigitalBookDialog({
   const pageStageRef = useRef<HTMLDivElement>(null);
   const chapterListRef = useRef<HTMLDivElement>(null);
   const footerBarRef = useRef<HTMLDivElement>(null);
+  const qualityButtonRefs = useRef<Record<PdfQuality, HTMLButtonElement | null>>({
+    standard: null,
+    print: null,
+  });
   const isMountedRef = useRef(true);
   const isBusyRef = useRef(false);
   const exportTokenRef = useRef(0);
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [isFooterSticky, setIsFooterSticky] = useState(true);
+  const [pdfQuality, setPdfQuality] = useState<PdfQuality>('standard');
   const [activePdfAction, setActivePdfAction] = useState<'download' | 'share' | null>(null);
   const [pdfStatus, setPdfStatus] = useState<PdfStatusState | null>(null);
 
@@ -103,6 +138,7 @@ export function DigitalBookDialog({
       setActivePdfAction(null);
       setPdfStatus(null);
       setCurrentPageIndex(0);
+      setPdfQuality('standard');
     }
   }, [isOpen]);
 
@@ -196,7 +232,12 @@ export function DigitalBookDialog({
       ) {
         return;
       }
-      if (isTextEntryElement(event.target) || isTextEntryElement(document.activeElement)) {
+      if (
+        isTextEntryElement(event.target) ||
+        isTextEntryElement(document.activeElement) ||
+        isInsideQualityRadioGroup(event.target) ||
+        isInsideQualityRadioGroup(document.activeElement)
+      ) {
         return;
       }
 
@@ -220,11 +261,26 @@ export function DigitalBookDialog({
     setCurrentPageIndex(targetIndex);
   }
 
+  function handleQualityKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (isBusyRef.current) {
+      return;
+    }
+    const nextQuality: PdfQuality = pdfQuality === 'standard' ? 'print' : 'standard';
+    setPdfQuality(nextQuality);
+    qualityButtonRefs.current[nextQuality]?.focus();
+  }
+
   async function handleBookPdfAction(mode: 'download' | 'share') {
     if (isBusyRef.current) {
       return;
     }
 
+    const selectedQuality = pdfQuality;
     const runToken = exportTokenRef.current + 1;
     exportTokenRef.current = runToken;
     isBusyRef.current = true;
@@ -240,6 +296,7 @@ export function DigitalBookDialog({
     try {
       const blob = await generateDigitalBookPdfBlob(model, {
         baseUrl: import.meta.env.BASE_URL,
+        quality: selectedQuality,
         onProgress: (progress) => {
           if (!isCurrentRun()) {
             return;
@@ -639,6 +696,39 @@ export function DigitalBookDialog({
             <div className={styles.actionsSlot}>{actionsSlot}</div>
           ) : (
             <div className={styles.pdfSection}>
+              <div className={styles.pdfControls}>
+                <div
+                  className={styles.qualityGroup}
+                  role="radiogroup"
+                  aria-label="គុណភាពឯកសារ PDF"
+                  onKeyDown={handleQualityKeyDown}
+                >
+                  {PDF_QUALITY_OPTIONS.map((option) => {
+                    const isSelected = pdfQuality === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        ref={(node) => {
+                          qualityButtonRefs.current[option.value] = node;
+                        }}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        tabIndex={isSelected ? 0 : -1}
+                        disabled={isPdfBusy}
+                        title={option.title}
+                        className={`${styles.qualityButton} ${
+                          isSelected ? styles.qualityButtonActive : ''
+                        }`}
+                        onClick={() => setPdfQuality(option.value)}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className={styles.pdfActions}>
                 <button
                   type="button"

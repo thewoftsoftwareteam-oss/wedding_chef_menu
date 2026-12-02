@@ -4,6 +4,19 @@ export const PDF_A4_WIDTH_PX = 1240;
 export const PDF_A4_HEIGHT_PX = 1754;
 export const PDF_FONT_FAMILY = "'Kantumruy Pro', 'Noto Sans Khmer', sans-serif";
 
+export type PdfQuality = 'standard' | 'print';
+
+export type PdfQualitySettings = {
+  scale: number;
+  dpi: number;
+  jpegQuality: number;
+};
+
+export const PDF_QUALITY_CONFIG: Record<PdfQuality, PdfQualitySettings> = {
+  standard: { scale: 1, dpi: 150, jpegQuality: 0.85 },
+  print: { scale: 2, dpi: 300, jpegQuality: 0.92 },
+};
+
 export const PDF_PALETTE = {
   bg: '#ffffff',
   surface: '#faf8f5',
@@ -141,7 +154,15 @@ export type PageCanvasResetOptions = {
   backgroundColor?: string;
   topBarHeight?: number;
   topBarColor?: string;
+  scale?: number;
 };
+
+function normalizeCanvasScale(scale?: number): number {
+  if (typeof scale !== 'number' || !Number.isFinite(scale) || scale <= 0) {
+    return 1;
+  }
+  return scale;
+}
 
 export function resetA4PageCanvas(
   ctx: CanvasRenderingContext2D,
@@ -151,7 +172,21 @@ export function resetA4PageCanvas(
     backgroundColor = PDF_PALETTE.bg,
     topBarHeight = 12,
     topBarColor = PDF_PALETTE.accent,
+    scale,
   } = options;
+
+  const inferredScale = ctx.canvas?.width ? ctx.canvas.width / PDF_A4_WIDTH_PX : 1;
+  const activeScale = normalizeCanvasScale(scale !== undefined ? scale : inferredScale);
+
+  if (typeof ctx.setTransform === 'function') {
+    ctx.setTransform(activeScale, 0, 0, activeScale, 0, 0);
+  }
+  if ('imageSmoothingEnabled' in ctx) {
+    ctx.imageSmoothingEnabled = true;
+  }
+  if ('imageSmoothingQuality' in ctx) {
+    ctx.imageSmoothingQuality = 'high';
+  }
 
   ctx.fillStyle = backgroundColor;
   ctx.fillRect(0, 0, PDF_A4_WIDTH_PX, PDF_A4_HEIGHT_PX);
@@ -170,15 +205,16 @@ export function createA4PageCanvas(options: PageCanvasResetOptions = {}): {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
 } {
+  const safeScale = normalizeCanvasScale(options.scale);
   const canvas = document.createElement('canvas');
-  canvas.width = PDF_A4_WIDTH_PX;
-  canvas.height = PDF_A4_HEIGHT_PX;
+  canvas.width = Math.round(PDF_A4_WIDTH_PX * safeScale);
+  canvas.height = Math.round(PDF_A4_HEIGHT_PX * safeScale);
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('Canvas 2D context is unavailable');
   }
 
-  resetA4PageCanvas(ctx, options);
+  resetA4PageCanvas(ctx, { ...options, scale: safeScale });
   return { canvas, ctx };
 }
 

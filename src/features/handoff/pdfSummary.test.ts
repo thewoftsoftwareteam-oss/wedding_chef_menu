@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SITE_INFO } from '../../data/site';
 import type { ShopInfo } from '../../types/menu';
+import { PDF_A4_HEIGHT_PX, PDF_A4_WIDTH_PX } from '../../utils/pdfCanvas';
 import type { ResolvedWeddingPackage } from '../packages/resolvePackages';
 import { buildHandoffSummary, type HandoffSummary } from './handoffSummary';
 import { canSharePdfFile, PDF_FILENAME, sharePdfFile } from './pdfActions';
@@ -10,6 +11,21 @@ import {
   segmentGraphemes,
   wrapTextLines,
 } from './pdfSummary';
+
+const mockAddPage = vi.fn();
+const mockAddImage = vi.fn();
+const mockSetProperties = vi.fn();
+const mockOutput = vi.fn(() => new Blob(['%PDF-1.4 mock-summary'], { type: 'application/pdf' }));
+const mockJsPdfCtor = vi.fn(() => ({
+  addPage: mockAddPage,
+  addImage: mockAddImage,
+  setProperties: mockSetProperties,
+  output: mockOutput,
+}));
+
+vi.mock('jspdf', () => ({
+  jsPDF: mockJsPdfCtor,
+}));
 
 const SHOP_INFO: ShopInfo = {
   shopName: 'សេវាកម្មធ្វើម្ហូប កែវ ប៊ុនសុង',
@@ -54,6 +70,7 @@ const SAMPLE_PACKAGE: ResolvedWeddingPackage = {
 
 describe('pdfSummary & pdfActions', () => {
   afterEach(() => {
+    vi.clearAllMocks();
     vi.restoreAllMocks();
   });
 
@@ -274,5 +291,120 @@ describe('pdfSummary & pdfActions', () => {
     const blob = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
     await expect(sharePdfFile(blob, summary)).resolves.toBe('cancelled');
     await expect(sharePdfFile(blob, summary)).resolves.toBe('shared');
+  });
+
+  it('defaults generateMenuSummaryPdfBlob to 300 DPI print PNG across multi-page overflows and supports standard 150 DPI override', async () => {
+    const manyDishes = Array.from({ length: 30 }, (_, index) => ({
+      dish: {
+        id: `dish-${index + 1}`,
+        name: `មុខម្ហូបសង្ខេបទី ${index + 1}`,
+        categoryId: 'appetizers',
+        image: '/images/fallback.webp',
+        imageAlt: `មុខម្ហូបសង្ខេបទី ${index + 1}`,
+        order: index + 1,
+        isPublished: true,
+      },
+      categoryName: 'អាហារសាមគ្គី',
+    }));
+    const multiPageSummary = buildHandoffSummary(
+      manyDishes,
+      {
+        guestName: 'សុខ ចាន់ដា',
+        contact: '092 98 23 00',
+        eventLocation: 'សៀមរាប',
+        note: 'សម្រាប់ពិធីមង្គលការ',
+      },
+      SHOP_INFO,
+      [SAMPLE_PACKAGE],
+    )!;
+
+    const createCanvasTracker = () => {
+      const canvases: HTMLCanvasElement[] = [];
+      const setTransformCalls: unknown[][] = [];
+      const toDataUrlTypes: Array<string | undefined> = [];
+      const originalCreateElement = document.createElement.bind(document);
+
+      const spy = vi.spyOn(document, 'createElement').mockImplementation(((tagName: string) => {
+        const el = originalCreateElement(tagName);
+        if (tagName.toLowerCase() === 'canvas') {
+          const canvasEl = el as HTMLCanvasElement;
+          canvases.push(canvasEl);
+          const ctx = {
+            canvas: canvasEl,
+            fillStyle: '',
+            strokeStyle: '',
+            lineWidth: 1,
+            font: '',
+            textBaseline: 'alphabetic' as CanvasTextBaseline,
+            textAlign: 'left' as CanvasTextAlign,
+            imageSmoothingEnabled: false,
+            imageSmoothingQuality: 'low' as ImageSmoothingQuality,
+            setTransform: vi.fn((...args: unknown[]) => setTransformCalls.push(args)),
+            fillRect: vi.fn(),
+            strokeRect: vi.fn(),
+            beginPath: vi.fn(),
+            moveTo: vi.fn(),
+            lineTo: vi.fn(),
+            stroke: vi.fn(),
+            setLineDash: vi.fn(),
+            fillText: vi.fn(),
+            measureText: vi.fn((text: string) => ({ width: text.length * 10 })),
+          } as unknown as CanvasRenderingContext2D;
+          vi.spyOn(canvasEl, 'getContext').mockReturnValue(ctx);
+          vi.spyOn(canvasEl, 'toDataURL').mockImplementation((type) => {
+            toDataUrlTypes.push(type);
+            return `data:image/png;base64,summary-${toDataUrlTypes.length}`;
+          });
+        }
+        return el;
+      }) as typeof document.createElement);
+
+      return { canvases, setTransformCalls, toDataUrlTypes, spy };
+    };
+
+    // 1. Default quality ('print') -> 300 DPI (2480x3508) across initial + overflow pages, lossless PNG
+    const printTracker = createCanvasTracker();
+    const printBlob = await generateMenuSummaryPdfBlob(multiPageSummary, SHOP_INFO);
+    expect(printBlob).toBeInstanceOf(Blob);
+    expect(printTracker.canvases.length).toBeGreaterThanOrEqual(2);
+    expect(printTracker.canvases.every((c) => c.width === 2480 && c.height === 3508)).toBe(true);
+    expect(printTracker.setTransformCalls).toEqual(
+      Array.from({ length: printTracker.canvases.length }, () => [2, 0, 0, 2, 0, 0]),
+    );
+    expect(printTracker.toDataUrlTypes).toEqual(
+      Array.from({ length: printTracker.canvases.length }, () => 'image/png'),
+    );
+    expect(mockAddPage).toHaveBeenCalledTimes(printTracker.canvases.length - 1);
+    expect(mockAddImage).toHaveBeenCalledTimes(printTracker.canvases.length);
+    expect(mockAddImage).toHaveBeenCalledWith(
+      expect.stringMatching(/^data:image\/png;base64,summary-/),
+      'PNG',
+      0,
+      0,
+      210,
+      297,
+      undefined,
+      'FAST',
+    );
+
+    printTracker.spy.mockRestore();
+    vi.clearAllMocks();
+
+    // 2. Explicit { quality: 'standard' } -> 150 DPI (1240x1754) lossless PNG
+    const stdTracker = createCanvasTracker();
+    const stdBlob = await generateMenuSummaryPdfBlob(multiPageSummary, SHOP_INFO, {
+      quality: 'standard',
+    });
+    expect(stdBlob).toBeInstanceOf(Blob);
+    expect(stdTracker.canvases.length).toBeGreaterThanOrEqual(2);
+    expect(
+      stdTracker.canvases.every(
+        (c) => c.width === PDF_A4_WIDTH_PX && c.height === PDF_A4_HEIGHT_PX,
+      ),
+    ).toBe(true);
+    expect(stdTracker.setTransformCalls).toEqual(
+      Array.from({ length: stdTracker.canvases.length }, () => [1, 0, 0, 1, 0, 0]),
+    );
+    expect(stdTracker.toDataUrlTypes.every((type) => type === 'image/png')).toBe(true);
   });
 });

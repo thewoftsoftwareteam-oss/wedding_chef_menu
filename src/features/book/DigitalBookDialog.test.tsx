@@ -727,4 +727,153 @@ describe('DigitalBookDialog', () => {
 
     expect(within(screen.getByRole('dialog')).queryByRole('link', { name: /^Telegram:/ })).not.toBeInTheDocument();
   });
+
+  it('renders 2-level PDF quality radiogroup with roving focus, prevents book page turns on ArrowLeft/ArrowRight, disables while busy, and passes selected quality to download and share', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'canShare', {
+      value: vi.fn().mockReturnValue(true),
+      configurable: true,
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: vi.fn().mockResolvedValue(undefined),
+      configurable: true,
+    });
+
+    let resolvePending!: (blob: Blob) => void;
+    const pendingBlob = new Promise<Blob>((resolve) => {
+      resolvePending = resolve;
+    });
+    const outBlob = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+
+    const generateSpy = vi
+      .spyOn(bookPdf, 'generateDigitalBookPdfBlob')
+      .mockImplementationOnce(() => pendingBlob)
+      .mockResolvedValueOnce(outBlob)
+      .mockResolvedValueOnce(outBlob);
+    vi.spyOn(pdfActions, 'downloadPdfBlob').mockImplementation(() => {});
+
+    const { rerender } = render(
+      <DigitalBookDialog
+        isOpen
+        shopInfo={SITE_INFO}
+        categories={CATEGORIES}
+        dishes={DISHES}
+        packages={WEDDING_PACKAGES}
+        onClose={() => {}}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog');
+    const radioGroup = within(dialog).getByRole('radiogroup', { name: 'គុណភាពឯកសារ PDF' });
+    const standardRadio = within(radioGroup).getByRole('radio', { name: 'ស្តង់ដារ (150 DPI)' });
+    const printRadio = within(radioGroup).getByRole('radio', { name: 'បោះពុម្ពច្បាស់ (300 DPI)' });
+
+    expect(standardRadio).toHaveAttribute('aria-checked', 'true');
+    expect(standardRadio).toHaveAttribute('tabindex', '0');
+    expect(standardRadio).toHaveAttribute(
+      'title',
+      'ទំហំស្រាល រហ័សសម្រាប់ទូរស័ព្ទ និង Telegram',
+    );
+    expect(printRadio).toHaveAttribute('aria-checked', 'false');
+    expect(printRadio).toHaveAttribute('tabindex', '-1');
+    expect(printRadio).toHaveAttribute(
+      'title',
+      'គុណភាពខ្ពស់ 300 DPI និងរូបភាព 960px សម្រាប់បោះពុម្ព',
+    );
+
+    // ArrowRight inside radiogroup selects print, moves focus, and MUST NOT flip book page from Cover
+    standardRadio.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(printRadio).toHaveFocus();
+    expect(printRadio).toHaveAttribute('aria-checked', 'true');
+    expect(printRadio).toHaveAttribute('tabindex', '0');
+    expect(standardRadio).toHaveAttribute('aria-checked', 'false');
+    expect(standardRadio).toHaveAttribute('tabindex', '-1');
+    expect(
+      within(dialog).getByRole('heading', { level: 2, name: 'សៀវភៅមុខម្ហូប' }),
+    ).toBeInTheDocument();
+
+    // ArrowLeft inside radiogroup selects standard, moves focus, and MUST NOT flip book page
+    await user.keyboard('{ArrowLeft}');
+    expect(standardRadio).toHaveFocus();
+    expect(standardRadio).toHaveAttribute('aria-checked', 'true');
+    expect(
+      within(dialog).getByRole('heading', { level: 2, name: 'សៀវភៅមុខម្ហូប' }),
+    ).toBeInTheDocument();
+
+    // 1. Default Download passes quality: 'standard' and disables radios while busy
+    const downloadBtn = within(dialog).getByRole('button', { name: 'ទាញយកសៀវភៅ (PDF)' });
+    await user.click(downloadBtn);
+    expect(generateSpy).toHaveBeenNthCalledWith(
+      1,
+      expect.anything(),
+      expect.objectContaining({ quality: 'standard' }),
+    );
+    expect(standardRadio).toBeDisabled();
+    expect(printRadio).toBeDisabled();
+
+    // Arrow key while busy inside radiogroup cannot switch quality or turn pages
+    const keyEvent = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true });
+    radioGroup.dispatchEvent(keyEvent);
+    expect(standardRadio).toHaveAttribute('aria-checked', 'true');
+    expect(
+      within(dialog).getByRole('heading', { level: 2, name: 'សៀវភៅមុខម្ហូប' }),
+    ).toBeInTheDocument();
+
+    resolvePending(outBlob);
+    await waitFor(() => {
+      expect(standardRadio).not.toBeDisabled();
+      expect(printRadio).not.toBeDisabled();
+    });
+
+    // 2. Switching to Print via click passes quality: 'print' to both Download and Share
+    await user.click(printRadio);
+    expect(printRadio).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(downloadBtn);
+    await waitFor(() => {
+      expect(generateSpy).toHaveBeenNthCalledWith(
+        2,
+        expect.anything(),
+        expect.objectContaining({ quality: 'print' }),
+      );
+    });
+
+    const shareBtn = within(dialog).getByRole('button', { name: 'ចែករំលែក PDF' });
+    await user.click(shareBtn);
+    await waitFor(() => {
+      expect(generateSpy).toHaveBeenNthCalledWith(
+        3,
+        expect.anything(),
+        expect.objectContaining({ quality: 'print' }),
+      );
+    });
+
+    // Closing & reopening resets quality cleanly back to 'standard'
+    rerender(
+      <DigitalBookDialog
+        isOpen={false}
+        shopInfo={SITE_INFO}
+        categories={CATEGORIES}
+        dishes={DISHES}
+        packages={WEDDING_PACKAGES}
+        onClose={() => {}}
+      />,
+    );
+    rerender(
+      <DigitalBookDialog
+        isOpen
+        shopInfo={SITE_INFO}
+        categories={CATEGORIES}
+        dishes={DISHES}
+        packages={WEDDING_PACKAGES}
+        onClose={() => {}}
+      />,
+    );
+
+    const reopenedDialog = screen.getByRole('dialog');
+    expect(
+      within(reopenedDialog).getByRole('radio', { name: 'ស្តង់ដារ (150 DPI)' }),
+    ).toHaveAttribute('aria-checked', 'true');
+  });
 });

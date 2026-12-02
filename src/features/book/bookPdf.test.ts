@@ -12,6 +12,7 @@ import {
   type BookPdfProgress,
   collectUniqueBookImageUrls,
   generateDigitalBookPdfBlob,
+  resolveBookImagePath,
 } from './bookPdf';
 import { buildDigitalBookPdfLayout } from './bookPdfLayout';
 
@@ -43,8 +44,12 @@ function createTrackedCanvasContext() {
   let currentFont = '';
   const createLinearGradient = vi.fn();
   const createRadialGradient = vi.fn();
+  const setTransform = vi.fn();
 
   const ctx = {
+    canvas: undefined as unknown as HTMLCanvasElement,
+    imageSmoothingEnabled: false,
+    imageSmoothingQuality: 'low' as ImageSmoothingQuality,
     get fillStyle() {
       return currentFillStyle;
     },
@@ -64,6 +69,7 @@ function createTrackedCanvasContext() {
     lineWidth: 1,
     textBaseline: 'alphabetic' as CanvasTextBaseline,
     textAlign: 'left' as CanvasTextAlign,
+    setTransform,
     fillRect: vi.fn(),
     strokeRect: vi.fn(),
     beginPath: vi.fn(),
@@ -96,6 +102,7 @@ function createTrackedCanvasContext() {
     fillStylesUsed,
     createLinearGradient,
     createRadialGradient,
+    setTransform,
   };
 }
 
@@ -900,5 +907,227 @@ describe('bookPdf', () => {
     await generateDigitalBookPdfBlob(blankModel, { baseUrl: '/' });
 
     expect(trackerBlank.drawnTexts.some((t) => t.startsWith('Telegram:'))).toBe(false);
+  });
+
+  it('selects -960.webp in print mode with fallback to image when image960 is missing, uses 2480x3508 scale=2 canvas across all pages and JPEG 0.92', async () => {
+    expect(
+      resolveBookImagePath(
+        { image: ' /images/dishes/d-480.webp ', image960: ' /images/dishes/d-960.webp ' },
+        'standard',
+      ),
+    ).toBe('/images/dishes/d-480.webp');
+    expect(
+      resolveBookImagePath(
+        { image: ' /images/dishes/d-480.webp ', image960: ' /images/dishes/d-960.webp ' },
+        'print',
+      ),
+    ).toBe('/images/dishes/d-960.webp');
+    expect(
+      resolveBookImagePath({ image: '/images/fallback.webp', image960: '   ' }, 'print'),
+    ).toBe('/images/fallback.webp');
+    expect(resolveBookImagePath({ image: '/images/fallback.webp' }, 'print')).toBe(
+      '/images/fallback.webp',
+    );
+
+    const categories: Category[] = [{ id: 'cat-1', name: 'អាហារសាមគ្គី', order: 1 }];
+    const dishes: Dish[] = [
+      {
+        id: 'd1',
+        name: 'ម្ហូបរូប 960',
+        categoryId: 'cat-1',
+        image: '/images/dishes/d1-480.webp',
+        image960: '/images/dishes/d1-960.webp',
+        imageAlt: 'ម្ហូបរូប 960',
+        order: 1,
+        isPublished: true,
+      },
+      {
+        id: 'd2',
+        name: 'ម្ហូបគ្មាន 960',
+        categoryId: 'cat-1',
+        image: '/images/dishes/d2-480.webp',
+        imageAlt: 'ម្ហូបគ្មាន 960',
+        order: 2,
+        isPublished: true,
+      },
+    ];
+    const packages: WeddingPackage[] = [
+      {
+        id: 'p1',
+        name: 'ឈុត 960',
+        image: '/images/packages/p1-480.webp',
+        image960: '/images/packages/p1-960.webp',
+        imageAlt: 'ឈុត 960',
+        dishIds: ['d1'],
+        order: 1,
+        isPublished: true,
+      },
+      {
+        id: 'p2',
+        name: 'ឈុត Fallback',
+        image: '/images/fallback.webp',
+        imageAlt: 'ឈុត Fallback',
+        dishIds: ['d2'],
+        order: 2,
+        isPublished: true,
+      },
+    ];
+
+    const model = buildDigitalBookModel({
+      shopInfo: SITE_INFO,
+      categories,
+      dishes,
+      packages,
+    });
+
+    const stdCollected = collectUniqueBookImageUrls(model, '/wedding_chef_menu/', 'standard');
+    expect(stdCollected.urls).toEqual([
+      '/wedding_chef_menu/images/fallback.webp',
+      '/wedding_chef_menu/images/packages/p1-480.webp',
+      '/wedding_chef_menu/images/dishes/d1-480.webp',
+      '/wedding_chef_menu/images/dishes/d2-480.webp',
+    ]);
+
+    const printCollected = collectUniqueBookImageUrls(model, '/wedding_chef_menu/', 'print');
+    expect(printCollected.urls).toEqual([
+      '/wedding_chef_menu/images/fallback.webp',
+      '/wedding_chef_menu/images/packages/p1-960.webp',
+      '/wedding_chef_menu/images/dishes/d1-960.webp',
+      '/wedding_chef_menu/images/dishes/d2-480.webp',
+    ]);
+
+    const tracker = createTrackedCanvasContext();
+    const originalCreateElement = document.createElement.bind(document);
+    let createdCanvases = 0;
+    let createdCanvasEl!: HTMLCanvasElement;
+    const toDataUrlCalls: Array<{ type?: string; quality?: number }> = [];
+
+    vi.spyOn(document, 'createElement').mockImplementation(((tagName: string) => {
+      const el = originalCreateElement(tagName);
+      if (tagName.toLowerCase() === 'canvas') {
+        createdCanvases += 1;
+        createdCanvasEl = el as HTMLCanvasElement;
+        (tracker.ctx as unknown as { canvas: HTMLCanvasElement }).canvas = createdCanvasEl;
+        vi.spyOn(createdCanvasEl, 'getContext').mockReturnValue(tracker.ctx);
+        vi.spyOn(createdCanvasEl, 'toDataURL').mockImplementation((type, quality) => {
+          toDataUrlCalls.push({ type, quality });
+          return `data:image/jpeg;base64,print-${toDataUrlCalls.length}`;
+        });
+      }
+      return el;
+    }) as typeof document.createElement);
+
+    const loadedUrls: string[] = [];
+    class PrintImage {
+      naturalWidth = 960;
+      naturalHeight = 720;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(url: string) {
+        loadedUrls.push(url);
+        queueMicrotask(() => this.onload?.());
+      }
+      decode() {
+        return Promise.resolve();
+      }
+    }
+    globalThis.Image = PrintImage as unknown as typeof Image;
+
+    const blob = await generateDigitalBookPdfBlob(model, {
+      baseUrl: '/wedding_chef_menu/',
+      quality: 'print',
+    });
+
+    expect(blob).toBeInstanceOf(Blob);
+    expect(createdCanvases).toBe(1);
+    expect(createdCanvasEl.width).toBe(2480);
+    expect(createdCanvasEl.height).toBe(3508);
+    expect(tracker.ctx.imageSmoothingEnabled).toBe(true);
+    expect(tracker.ctx.imageSmoothingQuality).toBe('high');
+
+    // Initial createA4PageCanvas + every page draw reset must maintain scale = 2 transform (never 1)
+    const layout = buildDigitalBookPdfLayout(model);
+    expect(tracker.setTransform).toHaveBeenCalledTimes(layout.totalPages + 1);
+    expect(tracker.setTransform.mock.calls).toEqual(
+      Array.from({ length: layout.totalPages + 1 }, () => [2, 0, 0, 2, 0, 0]),
+    );
+
+    expect(loadedUrls).toEqual(printCollected.urls);
+    expect(toDataUrlCalls).toHaveLength(layout.totalPages);
+    expect(toDataUrlCalls.every((c) => c.type === 'image/jpeg' && c.quality === 0.92)).toBe(true);
+    expect(mockAddImage).toHaveBeenCalledTimes(layout.totalPages);
+    expect(mockAddImage).toHaveBeenCalledWith(
+      expect.stringMatching(/^data:image\/jpeg;base64,print-/),
+      'JPEG',
+      0,
+      0,
+      210,
+      297,
+      undefined,
+      'FAST',
+    );
+  });
+
+  it('builds the full real catalog book in 300 DPI print mode with -960.webp dish photos and zero gradients or prices', async () => {
+    const model = buildDigitalBookModel({
+      shopInfo: SITE_INFO,
+      categories: CATEGORIES,
+      dishes: DISHES,
+      packages: WEDDING_PACKAGES,
+    });
+    const layout = buildDigitalBookPdfLayout(model);
+
+    const tracker = createTrackedCanvasContext();
+    const originalCreateElement = document.createElement.bind(document);
+    let createdCanvasEl!: HTMLCanvasElement;
+    const toDataUrlCalls: Array<{ type?: string; quality?: number }> = [];
+
+    vi.spyOn(document, 'createElement').mockImplementation(((tagName: string) => {
+      const el = originalCreateElement(tagName);
+      if (tagName.toLowerCase() === 'canvas') {
+        createdCanvasEl = el as HTMLCanvasElement;
+        (tracker.ctx as unknown as { canvas: HTMLCanvasElement }).canvas = createdCanvasEl;
+        vi.spyOn(createdCanvasEl, 'getContext').mockReturnValue(tracker.ctx);
+        vi.spyOn(createdCanvasEl, 'toDataURL').mockImplementation((type, quality) => {
+          toDataUrlCalls.push({ type, quality });
+          return `data:image/jpeg;base64,full-print-${toDataUrlCalls.length}`;
+        });
+      }
+      return el;
+    }) as typeof document.createElement);
+
+    const loadedUrls: string[] = [];
+    class ReadyPrintImage {
+      naturalWidth = 960;
+      naturalHeight = 720;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(url: string) {
+        loadedUrls.push(url);
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    globalThis.Image = ReadyPrintImage as unknown as typeof Image;
+
+    const blob = await generateDigitalBookPdfBlob(model, {
+      baseUrl: '/wedding_chef_menu/',
+      quality: 'print',
+    });
+
+    expect(blob).toBeInstanceOf(Blob);
+    expect(createdCanvasEl.width).toBe(2480);
+    expect(createdCanvasEl.height).toBe(3508);
+    expect(tracker.setTransform).toHaveBeenCalledTimes(layout.totalPages + 1);
+    expect(tracker.setTransform.mock.calls.every((args) => args[0] === 2 && args[3] === 2)).toBe(
+      true,
+    );
+    expect(toDataUrlCalls).toHaveLength(layout.totalPages);
+    expect(toDataUrlCalls.every((c) => c.type === 'image/jpeg' && c.quality === 0.92)).toBe(true);
+    expect(loadedUrls.filter((u) => u.endsWith('-960.webp'))).toHaveLength(95);
+    expect(loadedUrls.some((u) => u.endsWith('-480.webp'))).toBe(false);
+    expect(tracker.createLinearGradient).not.toHaveBeenCalled();
+    expect(tracker.createRadialGradient).not.toHaveBeenCalled();
+    expect(tracker.fillStylesUsed.every((style) => !/gradient/i.test(style))).toBe(true);
+    expect(tracker.drawnTexts.join('\n')).not.toMatch(/[$៛]|រៀល|USD|KHR|paid|receipt/i);
   });
 });

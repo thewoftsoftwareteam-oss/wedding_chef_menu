@@ -9,6 +9,8 @@ import {
   PDF_A4_WIDTH_PX,
   PDF_FONT_FAMILY,
   PDF_PALETTE,
+  PDF_QUALITY_CONFIG,
+  type PdfQuality,
   segmentGraphemes,
   wrapTextLines,
 } from '../../utils/pdfCanvas';
@@ -163,9 +165,14 @@ function drawPackageContinuationBar(
   return y + barHeight;
 }
 
+export type GenerateMenuSummaryPdfOptions = {
+  quality?: PdfQuality;
+};
+
 export async function generateMenuSummaryPdfBlob(
   summary: HandoffSummary,
   shopInfo: ShopInfo,
+  options: GenerateMenuSummaryPdfOptions = {},
 ): Promise<Blob> {
   if (summary.dishes.length === 0 && summary.packages.length === 0) {
     throw new Error('Cannot generate PDF for an empty selection');
@@ -173,10 +180,16 @@ export async function generateMenuSummaryPdfBlob(
 
   await ensurePdfFontsLoaded();
   const content = buildPdfDocumentContent(summary, shopInfo);
+  const quality: PdfQuality = options.quality === 'standard' ? 'standard' : 'print';
+  const { scale } = PDF_QUALITY_CONFIG[quality];
 
   const pages: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }[] = [];
-  let current = createA4PageCanvas();
-  pages.push(current);
+  const appendPage = () => {
+    const page = createA4PageCanvas({ scale });
+    pages.push(page);
+    return page;
+  };
+  let current = appendPage();
 
   const measureWithFont = (font: string) => createTextMeasurer(current.ctx, font);
 
@@ -242,8 +255,7 @@ export async function generateMenuSummaryPdfBlob(
       const rowHeight = Math.max(40, rowLines.length * 30 + 16);
 
       if (y + rowHeight > MAX_CONTENT_Y) {
-        current = createA4PageCanvas();
-        pages.push(current);
+        current = appendPage();
         y = drawContinuationHeader(current.ctx, content);
       }
 
@@ -271,8 +283,7 @@ export async function generateMenuSummaryPdfBlob(
 
   if (content.packageRows.length > 0) {
     if (y + 120 > MAX_CONTENT_Y) {
-      current = createA4PageCanvas();
-      pages.push(current);
+      current = appendPage();
       y = drawContinuationHeader(current.ctx, content);
     }
 
@@ -295,8 +306,7 @@ export async function generateMenuSummaryPdfBlob(
       const pkgHeaderHeight = Math.max(54, pkgNameLines.length * 32 + 22);
 
       if (y + pkgHeaderHeight + 48 > MAX_CONTENT_Y) {
-        current = createA4PageCanvas();
-        pages.push(current);
+        current = appendPage();
         y = drawContinuationHeader(current.ctx, content);
       }
 
@@ -332,8 +342,7 @@ export async function generateMenuSummaryPdfBlob(
       if (pkg.dishNames.length === 0) {
         const emptyRowHeight = 46;
         if (y + emptyRowHeight > MAX_CONTENT_Y) {
-          current = createA4PageCanvas();
-          pages.push(current);
+          current = appendPage();
           y = drawContinuationHeader(current.ctx, content);
           y = drawPackageContinuationBar(
             current.ctx,
@@ -364,8 +373,7 @@ export async function generateMenuSummaryPdfBlob(
           const rowHeight = Math.max(44, dishLines.length * 29 + 16);
 
           if (y + rowHeight > MAX_CONTENT_Y) {
-            current = createA4PageCanvas();
-            pages.push(current);
+            current = appendPage();
             y = drawContinuationHeader(current.ctx, content);
             y = drawPackageContinuationBar(
               current.ctx,
@@ -402,8 +410,7 @@ export async function generateMenuSummaryPdfBlob(
 
   if (content.dishRows.length > 0) {
     if (y + 132 > MAX_CONTENT_Y) {
-      current = createA4PageCanvas();
-      pages.push(current);
+      current = appendPage();
       y = drawContinuationHeader(current.ctx, content);
     }
 
@@ -432,8 +439,7 @@ export async function generateMenuSummaryPdfBlob(
       const rowHeight = textHeight + 22;
 
       if (y + rowHeight > MAX_CONTENT_Y) {
-        current = createA4PageCanvas();
-        pages.push(current);
+        current = appendPage();
         y = drawContinuationHeader(current.ctx, content);
         y = drawDishTableHeader(current.ctx, y);
       }
@@ -475,8 +481,7 @@ export async function generateMenuSummaryPdfBlob(
   );
   const disclaimerHeight = Math.max(68, disclaimerLines.length * 30 + 30);
   if (y + disclaimerHeight > MAX_CONTENT_Y) {
-    current = createA4PageCanvas();
-    pages.push(current);
+    current = appendPage();
     y = drawContinuationHeader(current.ctx, content);
   }
   current.ctx.fillStyle = PDF_PALETTE.surface;

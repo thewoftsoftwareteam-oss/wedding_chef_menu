@@ -12,6 +12,8 @@ import {
   PDF_A4_WIDTH_PX,
   PDF_FONT_FAMILY,
   PDF_PALETTE,
+  PDF_QUALITY_CONFIG,
+  type PdfQuality,
   resetA4PageCanvas,
   traceRoundedRectPath,
   wrapTextLines,
@@ -58,6 +60,7 @@ export type BookPdfProgress = {
 
 export type GenerateDigitalBookPdfOptions = {
   baseUrl?: string;
+  quality?: PdfQuality;
   onProgress?: (progress: BookPdfProgress) => void;
 };
 
@@ -67,9 +70,23 @@ function yieldToBrowserFrame(): Promise<void> {
   });
 }
 
+export function resolveBookImagePath(
+  item: { image: string; image960?: string },
+  quality: PdfQuality = 'standard',
+): string {
+  if (quality === 'print') {
+    const highResPath = item.image960?.trim();
+    if (highResPath) {
+      return highResPath;
+    }
+  }
+  return item.image.trim();
+}
+
 export function collectUniqueBookImageUrls(
   bookModel: DigitalBookModel,
   baseUrl?: string,
+  quality: PdfQuality = 'standard',
 ): { urls: string[]; fallbackUrl: string } {
   const unique = new Set<string>();
   const rawFallback = bookModel.shopInfo.fallbackImage.trim();
@@ -81,14 +98,14 @@ export function collectUniqueBookImageUrls(
   for (const page of bookModel.pages) {
     if (page.kind === 'packages') {
       for (const pkg of page.packages) {
-        const rawPath = pkg.image.trim();
+        const rawPath = resolveBookImagePath(pkg, quality);
         if (rawPath) {
           unique.add(resolvePublicAssetUrl(rawPath, baseUrl));
         }
       }
     } else if (page.kind === 'category') {
       for (const dish of page.dishes) {
-        const rawPath = dish.image.trim();
+        const rawPath = resolveBookImagePath(dish, quality);
         if (rawPath) {
           unique.add(resolvePublicAssetUrl(rawPath, baseUrl));
         }
@@ -177,10 +194,18 @@ function drawCatalogImageOrFallback(
   fallbackUrl: string,
   baseUrl: string | undefined,
   rect: { x: number; y: number; width: number; height: number; radius: number },
+  secondaryPath?: string,
 ): void {
   const trimmed = rawPath.trim();
   const resolvedUrl = trimmed ? resolvePublicAssetUrl(trimmed, baseUrl) : '';
-  const primaryImg = resolvedUrl ? (loadedImages.get(resolvedUrl) ?? null) : null;
+  const trimmedSecondary = secondaryPath?.trim() ?? '';
+  const resolvedSecondaryUrl =
+    trimmedSecondary && trimmedSecondary !== trimmed
+      ? resolvePublicAssetUrl(trimmedSecondary, baseUrl)
+      : '';
+  const primaryImg =
+    (resolvedUrl ? (loadedImages.get(resolvedUrl) ?? null) : null) ??
+    (resolvedSecondaryUrl ? (loadedImages.get(resolvedSecondaryUrl) ?? null) : null);
   const fallbackImg = fallbackUrl ? (loadedImages.get(fallbackUrl) ?? null) : null;
 
   drawRoundedRect(ctx, rect.x, rect.y, rect.width, rect.height, rect.radius, {
@@ -685,6 +710,7 @@ function drawPackagesPage(
   loadedImages: ReadonlyMap<string, HTMLImageElement | null>,
   fallbackUrl: string,
   baseUrl: string | undefined,
+  quality: PdfQuality = 'standard',
 ): void {
   let y = drawInnerPageHeader(ctx, shopName);
 
@@ -849,13 +875,21 @@ function drawPackagesPage(
       lineWidth: 2,
     });
 
-    drawCatalogImageOrFallback(ctx, pkg.image, loadedImages, fallbackUrl, baseUrl, {
-      x: MARGIN_X + pad,
-      y: cardY + pad,
-      width: photoW,
-      height: photoH,
-      radius: 14,
-    });
+    drawCatalogImageOrFallback(
+      ctx,
+      resolveBookImagePath(pkg, quality),
+      loadedImages,
+      fallbackUrl,
+      baseUrl,
+      {
+        x: MARGIN_X + pad,
+        y: cardY + pad,
+        width: photoW,
+        height: photoH,
+        radius: 14,
+      },
+      pkg.image,
+    );
 
     const rightX = MARGIN_X + pad + photoW + colGap;
 
@@ -1026,6 +1060,7 @@ function drawCategoryDishCard(
   loadedImages: ReadonlyMap<string, HTMLImageElement | null>,
   fallbackUrl: string,
   baseUrl: string | undefined,
+  quality: PdfQuality = 'standard',
 ): void {
   drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 18, {
     fillStyle: PDF_PALETTE.bg,
@@ -1036,13 +1071,21 @@ function drawCategoryDishCard(
   const pad = 14;
   const photoW = cardW - pad * 2;
   const photoH = 274;
-  drawCatalogImageOrFallback(ctx, dish.image, loadedImages, fallbackUrl, baseUrl, {
-    x: cardX + pad,
-    y: cardY + pad,
-    width: photoW,
-    height: photoH,
-    radius: 12,
-  });
+  drawCatalogImageOrFallback(
+    ctx,
+    resolveBookImagePath(dish, quality),
+    loadedImages,
+    fallbackUrl,
+    baseUrl,
+    {
+      x: cardX + pad,
+      y: cardY + pad,
+      width: photoW,
+      height: photoH,
+      radius: 12,
+    },
+    dish.image,
+  );
 
   const orderPrefix = `${toKhmerDigits(orderNumber)}.`;
   const fullLabel = `${orderPrefix} ${dish.name}`;
@@ -1120,6 +1163,7 @@ function drawCategoryFlowPage(
   loadedImages: ReadonlyMap<string, HTMLImageElement | null>,
   fallbackUrl: string,
   baseUrl: string | undefined,
+  quality: PdfQuality = 'standard',
 ): void {
   drawInnerPageHeader(ctx, shopName);
 
@@ -1149,6 +1193,7 @@ function drawCategoryFlowPage(
           loadedImages,
           fallbackUrl,
           baseUrl,
+          quality,
         );
       });
     });
@@ -1379,8 +1424,10 @@ export async function generateDigitalBookPdfBlob(
 
   await ensurePdfFontsLoaded();
 
+  const quality: PdfQuality = options.quality === 'print' ? 'print' : 'standard';
+  const { scale, jpegQuality } = PDF_QUALITY_CONFIG[quality];
   const baseUrl = options.baseUrl ?? import.meta.env.BASE_URL;
-  const { urls, fallbackUrl } = collectUniqueBookImageUrls(bookModel, baseUrl);
+  const { urls, fallbackUrl } = collectUniqueBookImageUrls(bookModel, baseUrl, quality);
 
   emitProgress({
     phase: 'images',
@@ -1411,7 +1458,7 @@ export async function generateDigitalBookPdfBlob(
   );
 
   // Reuse ONE offscreen A4 canvas across every page to keep GPU/memory overhead flat.
-  const { canvas, ctx } = createA4PageCanvas({ topBarHeight: 0 });
+  const { canvas, ctx } = createA4PageCanvas({ topBarHeight: 0, scale });
   const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({
     orientation: 'portrait',
@@ -1444,6 +1491,7 @@ export async function generateDigitalBookPdfBlob(
           loadedImages,
           fallbackUrl,
           baseUrl,
+          quality,
         );
         break;
       case 'category-flow':
@@ -1454,6 +1502,7 @@ export async function generateDigitalBookPdfBlob(
           loadedImages,
           fallbackUrl,
           baseUrl,
+          quality,
         );
         break;
       case 'back-cover':
@@ -1465,7 +1514,7 @@ export async function generateDigitalBookPdfBlob(
       pdf.addPage('a4', 'portrait');
     }
 
-    const imageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    const imageDataUrl = canvas.toDataURL('image/jpeg', jpegQuality);
     pdf.addImage(imageDataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
 
     const completedPages = pageIndex + 1;

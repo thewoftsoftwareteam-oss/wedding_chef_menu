@@ -6,20 +6,25 @@ import {
   PDF_A4_HEIGHT_PX,
   PDF_A4_WIDTH_PX,
   PDF_PALETTE,
+  PDF_QUALITY_CONFIG,
   resetA4PageCanvas,
   segmentGraphemes,
   segmentWords,
   wrapTextLines,
 } from './pdfCanvas';
 
-function createMockCanvasContext() {
+function createMockCanvasContext(canvas?: HTMLCanvasElement) {
   return {
+    ...(canvas ? { canvas } : {}),
     fillStyle: '',
     strokeStyle: '',
     lineWidth: 1,
     font: '',
     textBaseline: 'alphabetic' as CanvasTextBaseline,
     textAlign: 'left' as CanvasTextAlign,
+    imageSmoothingEnabled: false,
+    imageSmoothingQuality: 'low' as ImageSmoothingQuality,
+    setTransform: vi.fn(),
     fillRect: vi.fn(),
     strokeRect: vi.fn(),
     beginPath: vi.fn(),
@@ -45,7 +50,14 @@ describe('pdfCanvas', () => {
     vi.restoreAllMocks();
   });
 
-  it('creates an A4 canvas and resets with solid background and optional top bar', () => {
+  it('exports standard (150 DPI) and print (300 DPI) PDF quality presets', () => {
+    expect(PDF_QUALITY_CONFIG).toEqual({
+      standard: { scale: 1, dpi: 150, jpegQuality: 0.85 },
+      print: { scale: 2, dpi: 300, jpegQuality: 0.92 },
+    });
+  });
+
+  it('creates an A4 canvas at default scale 1 and resets with solid background and optional top bar', () => {
     const mockCtx = createMockCanvasContext();
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(mockCtx);
 
@@ -53,13 +65,74 @@ describe('pdfCanvas', () => {
     expect(canvas.width).toBe(PDF_A4_WIDTH_PX);
     expect(canvas.height).toBe(PDF_A4_HEIGHT_PX);
     expect(ctx).toBe(mockCtx);
+    expect(mockCtx.setTransform).toHaveBeenCalledWith(1, 0, 0, 1, 0, 0);
+    expect(mockCtx.imageSmoothingEnabled).toBe(true);
+    expect(mockCtx.imageSmoothingQuality).toBe('high');
     expect(mockCtx.fillRect).toHaveBeenNthCalledWith(1, 0, 0, PDF_A4_WIDTH_PX, PDF_A4_HEIGHT_PX);
     expect(mockCtx.fillRect).toHaveBeenNthCalledWith(2, 0, 0, PDF_A4_WIDTH_PX, 12);
 
     (mockCtx.fillRect as ReturnType<typeof vi.fn>).mockClear();
     resetA4PageCanvas(mockCtx, { backgroundColor: PDF_PALETTE.surface, topBarHeight: 0 });
+    expect(mockCtx.setTransform).toHaveBeenLastCalledWith(1, 0, 0, 1, 0, 0);
     expect(mockCtx.fillRect).toHaveBeenCalledTimes(1);
     expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 0, PDF_A4_WIDTH_PX, PDF_A4_HEIGHT_PX);
+  });
+
+  it('creates a 300 DPI scaled A4 canvas (2480x3508) and preserves inferred scale across follow-up resets', () => {
+    const originalCreateElement = document.createElement.bind(document);
+    let mockCtx!: CanvasRenderingContext2D;
+
+    vi.spyOn(document, 'createElement').mockImplementation(((tagName: string) => {
+      const el = originalCreateElement(tagName);
+      if (tagName.toLowerCase() === 'canvas') {
+        mockCtx = createMockCanvasContext(el as HTMLCanvasElement);
+        vi.spyOn(el as HTMLCanvasElement, 'getContext').mockReturnValue(mockCtx);
+      }
+      return el;
+    }) as typeof document.createElement);
+
+    const { canvas, ctx } = createA4PageCanvas({ scale: 2, topBarHeight: 0 });
+    expect(canvas.width).toBe(2480);
+    expect(canvas.height).toBe(3508);
+    expect(ctx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
+    expect(ctx.imageSmoothingEnabled).toBe(true);
+    expect(ctx.imageSmoothingQuality).toBe('high');
+
+    (ctx.setTransform as ReturnType<typeof vi.fn>).mockClear();
+    (ctx.fillRect as ReturnType<typeof vi.fn>).mockClear();
+    ctx.imageSmoothingQuality = 'low';
+
+    // Follow-up page reset without explicit scale must infer scale = 2 from ctx.canvas.width (2480)
+    resetA4PageCanvas(ctx, { backgroundColor: PDF_PALETTE.surface, topBarHeight: 24 });
+    expect(ctx.setTransform).toHaveBeenCalledTimes(1);
+    expect(ctx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
+    expect(ctx.imageSmoothingQuality).toBe('high');
+    expect(ctx.fillRect).toHaveBeenNthCalledWith(1, 0, 0, PDF_A4_WIDTH_PX, PDF_A4_HEIGHT_PX);
+    expect(ctx.fillRect).toHaveBeenNthCalledWith(2, 0, 0, PDF_A4_WIDTH_PX, 24);
+  });
+
+  it('falls back safely to scale 1 for invalid/non-finite/non-positive scales and minimal mock contexts', () => {
+    const minimalCtx = {
+      fillStyle: '',
+      textBaseline: 'alphabetic' as CanvasTextBaseline,
+      textAlign: 'left' as CanvasTextAlign,
+      fillRect: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(minimalCtx);
+
+    for (const invalidScale of [0, -2, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const { canvas } = createA4PageCanvas({ scale: invalidScale });
+      expect(canvas.width).toBe(PDF_A4_WIDTH_PX);
+      expect(canvas.height).toBe(PDF_A4_HEIGHT_PX);
+    }
+
+    const trackedCtx = createMockCanvasContext();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(trackedCtx);
+    createA4PageCanvas({ scale: -3 });
+    expect(trackedCtx.setTransform).toHaveBeenLastCalledWith(1, 0, 0, 1, 0, 0);
+
+    resetA4PageCanvas(trackedCtx, { scale: Number.NaN });
+    expect(trackedCtx.setTransform).toHaveBeenLastCalledWith(1, 0, 0, 1, 0, 0);
   });
 
   it('throws when Canvas 2D context is unavailable', () => {
