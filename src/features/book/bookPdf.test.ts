@@ -516,7 +516,7 @@ describe('bookPdf', () => {
     expect(p4Text).toContain('ម្ហូបប្រភេទទី២-8');
   });
 
-  it('builds the full real catalog book with continuous category flow, TOC parity, all 95 dishes, and zero gradients or prices', async () => {
+  it('builds the full real catalog book with continuous category flow, TOC parity, all 112 dishes, and zero gradients or prices', async () => {
     const model = buildDigitalBookModel({
       shopInfo: SITE_INFO,
       categories: CATEGORIES,
@@ -524,7 +524,7 @@ describe('bookPdf', () => {
       packages: WEDDING_PACKAGES,
     });
     const layout = buildDigitalBookPdfLayout(model);
-    expect(layout.totalPages).toBe(22);
+    expect(layout.totalPages).toBe(25);
     expect(layout.totalPages).toBeLessThan(model.totalPages);
 
     const tracker = createTrackedCanvasContext();
@@ -605,7 +605,7 @@ describe('bookPdf', () => {
       ),
     ).toBeGreaterThanOrEqual(22);
 
-    // Inner pages (Pages 2..21) render header shopName and title at >= 22px
+    // Inner pages (Pages 2..24) render header shopName and title at >= 22px
     for (let pageIdx = 1; pageIdx < layout.totalPages - 1; pageIdx += 1) {
       const entries = pageEntries[pageIdx];
       const headerShopEntry = entries.find((entry) => entry.text === SITE_INFO.shopName);
@@ -659,9 +659,9 @@ describe('bookPdf', () => {
       }
     }
 
-    // Verify all 95 published dishes render across category-flow pages with 32px banners, 20px badges, and 30px dish names
+    // Verify all 112 published dishes render across category-flow pages with 32px banners, 20px badges, and 30px dish names
     const publishedDishes = DISHES.filter((d) => d.isPublished);
-    expect(publishedDishes).toHaveLength(95);
+    expect(publishedDishes).toHaveLength(112);
 
     const flowPages = layout.pages.filter((page) => page.kind === 'category-flow');
     const flowTextJoined = flowPages
@@ -722,13 +722,15 @@ describe('bookPdf', () => {
     expect(flowTextJoined).toContain('ម្ហូបឆា (ត)');
     expect(flowTextJoined).toContain('ម្ហូបពិសេស និងដុត/ចំហុយ (ត)');
     expect(flowTextJoined).toContain('សម្ល និងស៊ុប (ត)');
+    expect(flowTextJoined).toContain('បង្អែម (ត)');
     expect(flowTextJoined).not.toContain('ម្ហូបបន្ថែម និងនំ (ត)');
     expect(flowTextJoined).not.toContain('បាយស បាយឆា (ត)');
-    expect(flowTextJoined).not.toContain('បង្អែម (ត)');
 
     const renderedText = tracker.drawnTexts.join('\n');
     expect(renderedText).toContain('ឈុតម្ហូបអាពាហ៍ពិពាហ៍');
     expect(renderedText).toContain('៨. បង្អែមលតឆិត');
+    expect(renderedText).toContain('នំចេកបុក');
+    expect(renderedText).toContain('នំអន្សមចេកនិងជ្រូកតូច');
     expect(renderedText).toContain('៧. តុងយ៉ាំបង្កង');
     expect(renderedText).toContain('៦. ស្ងោរជ្រក់បង្គា');
     expect(renderedText).not.toContain('175-8');
@@ -736,6 +738,7 @@ describe('bookPdf', () => {
     expect(renderedText).not.toContain('ម្ជូរទឹកដូង');
     expect(renderedText).not.toContain('បានគាត់ត្រ');
     expect(renderedText).not.toContain('ខ្ទី');
+    expect(renderedText).not.toContain('នំចែកបុក');
     expect(renderedText).not.toContain('@+');
     expect(renderedText).not.toMatch(/[$៛]|រៀល|USD|KHR|paid|receipt/i);
     expect(PDF_A4_WIDTH_PX).toBe(1240);
@@ -1123,7 +1126,7 @@ describe('bookPdf', () => {
     );
     expect(toDataUrlCalls).toHaveLength(layout.totalPages);
     expect(toDataUrlCalls.every((c) => c.type === 'image/jpeg' && c.quality === 0.92)).toBe(true);
-    expect(loadedUrls.filter((u) => u.endsWith('-960.webp'))).toHaveLength(95);
+    expect(loadedUrls.filter((u) => u.endsWith('-960.webp'))).toHaveLength(112);
     expect(loadedUrls.some((u) => u.endsWith('-480.webp'))).toBe(false);
     expect(tracker.createLinearGradient).not.toHaveBeenCalled();
     expect(tracker.createRadialGradient).not.toHaveBeenCalled();
