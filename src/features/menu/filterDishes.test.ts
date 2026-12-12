@@ -236,6 +236,7 @@ describe('filterDishes helpers', () => {
       'ក្តាម',
       'ញ៉ាំ',
       'នំចែកបុក',
+      'ចំហ៊ុយ',
     ];
 
     for (const dish of DISHES) {

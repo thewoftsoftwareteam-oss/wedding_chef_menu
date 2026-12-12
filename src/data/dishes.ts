@@ -181,4 +181,7 @@ export const DISHES: readonly Dish[] = [
   createDish(118, 'dish-118', 'នំអន្សមខ្នុរ', 'desserts', { photoSource: 'unique' }),
   createDish(119, 'dish-119', 'នំអន្សមចេកនិងជ្រូកតូច', 'desserts', { photoSource: 'unique' }),
   createDish(120, 'dish-120', 'នំអាកោរខ្ទិះ', 'desserts', { photoSource: 'unique' }),
+  createDish(121, 'dish-121', 'សាច់ជ្រូកលីងជ្រក់សណ្ដែកស្វាយ', 'specials', { isPublished: true, photoSource: 'placeholder' }),
+  createDish(122, 'dish-122', 'ត្រីជប៉ុនបំពងទឹកម្រេច', 'specials', { isPublished: true, photoSource: 'placeholder' }),
+  createDish(123, 'dish-123', 'ចំហុយកន្ធាយខ្ទឹមស', 'specials', { isPublished: true, photoSource: 'placeholder' }),
 ];
