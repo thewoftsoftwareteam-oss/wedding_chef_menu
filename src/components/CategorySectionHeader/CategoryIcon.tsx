@@ -86,6 +86,17 @@ const CATEGORY_ICON_SHAPES = new Map<string, ReactNode>([
       <path d="M16.2 3.5 17.8 2.2" />
     </>,
   ],
+  [
+    'drinks',
+    <>
+      <path d="M5.5 8h13" />
+      <path d="M7.5 8a4.5 3.5 0 0 1 9 0" />
+      <path d="M12.5 4.5 14 2.5h3.5" />
+      <path d="M6.5 8 8 19.5a1.5 1.5 0 0 0 1.5 1.5h5a1.5 1.5 0 0 0 1.5-1.5L17.5 8" />
+      <path d="M7.1 12.5h9.8" />
+      <path d="M7.6 16.5h8.8" />
+    </>,
+  ],
 ]);
 
 const DEFAULT_ICON_SHAPE: ReactNode = (

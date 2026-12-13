@@ -11,6 +11,7 @@ const KNOWN_CATEGORY_IDS = [
   'sides',
   'rice',
   'desserts',
+  'drinks',
 ] as const;
 
 describe('CategorySectionHeader', () => {
@@ -47,7 +48,7 @@ describe('CategorySectionHeader', () => {
     expect(screen.getByText('០ មុខ')).toBeInTheDocument();
   });
 
-  it('renders distinct aria-hidden stroke SVG icons for all 8 categories and a utensils fallback for unknown categoryIds', () => {
+  it('renders distinct aria-hidden stroke SVG icons for all 9 categories and a utensils fallback for unknown categoryIds', () => {
     const geometriesByCategory = new Map<string, string>();
 
     for (const categoryId of KNOWN_CATEGORY_IDS) {

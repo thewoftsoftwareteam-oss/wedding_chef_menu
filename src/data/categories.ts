@@ -9,4 +9,5 @@ export const CATEGORIES: readonly Category[] = [
   { id: 'sides', name: 'ម្ហូបបន្ថែម និងនំ', order: 6 },
   { id: 'rice', name: 'បាយស បាយឆា', order: 7 },
   { id: 'desserts', name: 'បង្អែម', order: 8 },
+  { id: 'drinks', name: 'ភេសជ្ជៈ និងកាហ្វេ', order: 9 },
 ];

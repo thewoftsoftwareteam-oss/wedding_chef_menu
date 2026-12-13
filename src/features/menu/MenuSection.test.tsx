@@ -914,7 +914,7 @@ describe('MenuSection', () => {
     expect(within(initialCat2Section).getByText(`${toKhmerDigits(4)} មុខ`)).toBeInTheDocument();
   });
 
-  it('renders all 8 seeded categories with section headers, Khmer counts, and zero prices', () => {
+  it('renders all 9 seeded categories with section headers, Khmer counts, and zero prices', () => {
     const sortedCategories = getPublishedCategories(CATEGORIES);
     const publishedDishes = getPublishedDishes(DISHES);
 

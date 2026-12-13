@@ -8,7 +8,8 @@ type CategorySlug =
   | 'soups'
   | 'sides'
   | 'rice'
-  | 'desserts';
+  | 'desserts'
+  | 'drinks';
 
 export type DishPhotoSource = 'unique' | 'placeholder';
 
@@ -184,4 +185,12 @@ export const DISHES: readonly Dish[] = [
   createDish(121, 'dish-121', 'សាច់ជ្រូកលីងជ្រក់សណ្ដែកស្វាយ', 'specials', { isPublished: true, photoSource: 'placeholder' }),
   createDish(122, 'dish-122', 'ត្រីជប៉ុនបំពងទឹកម្រេច', 'specials', { isPublished: true, photoSource: 'placeholder' }),
   createDish(123, 'dish-123', 'ចំហុយកន្ធាយខ្ទឹមស', 'specials', { isPublished: true, photoSource: 'placeholder' }),
+  createDish(124, 'dish-124', 'Ice Americano', 'drinks', { photoSource: 'unique' }),
+  createDish(125, 'dish-125', 'Ice Cappuccino', 'drinks', { photoSource: 'unique' }),
+  createDish(126, 'dish-126', 'Ice Latte', 'drinks', { photoSource: 'unique' }),
+  createDish(127, 'dish-127', 'តែក្រហម', 'drinks', { photoSource: 'unique' }),
+  createDish(128, 'dish-128', 'តែក្រូចឆ្មា', 'drinks', { photoSource: 'unique' }),
+  createDish(129, 'dish-129', 'តែបៃតង', 'drinks', { photoSource: 'unique' }),
+  createDish(130, 'dish-130', 'ផាសិនទឹកដោះគោ', 'drinks', { photoSource: 'unique' }),
+  createDish(131, 'dish-131', 'ផាសិនសូដា', 'drinks', { photoSource: 'unique' }),
 ];

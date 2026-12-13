@@ -44,7 +44,7 @@ describe('bookPdfLayout', () => {
     expect(DISH_COLUMNS).toBe(2);
   });
 
-  it('compacts the full 115-dish catalog continuously, preserves all published dishes and numbering, and aligns TOC pages', () => {
+  it('compacts the full 123-dish catalog continuously, preserves all published dishes and numbering, and aligns TOC pages', () => {
     const model = buildDigitalBookModel({
       shopInfo: SITE_INFO,
       categories: CATEGORIES,
@@ -53,7 +53,7 @@ describe('bookPdfLayout', () => {
     });
     const layout = buildDigitalBookPdfLayout(model);
 
-    expect(layout.totalPages).toBe(25);
+    expect(layout.totalPages).toBe(27);
     expect(layout.totalPages).toBeLessThan(model.totalPages);
     expect(layout.pages).toHaveLength(layout.totalPages);
     expect(layout.pages[0].kind).toBe('cover');
@@ -92,9 +92,9 @@ describe('bookPdfLayout', () => {
       });
     }
 
-    // Collect all rendered category dishes & verify 115 total, exact order, no duplicates, no unpublished items
+    // Collect all rendered category dishes & verify 123 total, exact order, no duplicates, no unpublished items
     const publishedDishes = DISHES.filter((d) => d.isPublished);
-    expect(publishedDishes).toHaveLength(115);
+    expect(publishedDishes).toHaveLength(123);
 
     const seenDishIds: string[] = [];
     const seenSectionsByCategory = new Map<
@@ -119,8 +119,8 @@ describe('bookPdfLayout', () => {
       }
     }
 
-    expect(seenDishIds).toHaveLength(115);
-    expect(new Set(seenDishIds).size).toBe(115);
+    expect(seenDishIds).toHaveLength(123);
+    expect(new Set(seenDishIds).size).toBe(123);
     expect(seenDishIds).not.toContain('dish-75');
     expect(seenDishIds).not.toContain('dish-11');
     expect(seenDishIds).not.toContain('dish-extra-roti');
@@ -168,6 +168,11 @@ describe('bookPdfLayout', () => {
       { pageNumber: 22, isContinuation: false, startDishIndex: 0, count: 6, total: 18 },
       { pageNumber: 23, isContinuation: true, startDishIndex: 6, count: 6, total: 18 },
       { pageNumber: 24, isContinuation: true, startDishIndex: 12, count: 6, total: 18 },
+    ]);
+
+    expect(mapCategorySlices('drinks')).toEqual([
+      { pageNumber: 25, isContinuation: false, startDishIndex: 0, count: 6, total: 8 },
+      { pageNumber: 26, isContinuation: true, startDishIndex: 6, count: 2, total: 8 },
     ]);
 
     const backCoverToc = layout.tocEntries.find((entry) => entry.kind === 'back-cover');
