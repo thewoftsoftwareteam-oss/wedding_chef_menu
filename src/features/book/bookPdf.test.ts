@@ -1139,7 +1139,7 @@ describe('bookPdf', () => {
     );
     expect(toDataUrlCalls).toHaveLength(layout.totalPages);
     expect(toDataUrlCalls.every((c) => c.type === 'image/jpeg' && c.quality === 0.92)).toBe(true);
-    expect(loadedUrls.filter((u) => u.endsWith('-960.webp'))).toHaveLength(120);
+    expect(loadedUrls.filter((u) => u.endsWith('-960.webp'))).toHaveLength(123);
     expect(loadedUrls).toContain('/wedding_chef_menu/images/fallback.webp');
     expect(loadedUrls.some((u) => u.endsWith('-480.webp'))).toBe(false);
     expect(tracker.createLinearGradient).not.toHaveBeenCalled();
